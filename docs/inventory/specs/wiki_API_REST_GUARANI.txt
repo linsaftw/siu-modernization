@@ -1,0 +1,350 @@
+SIU-Guarani/Version3.23.0/API REST GUARANI - SIU
+document.documentElement.className = document.documentElement.className.replace( /(^|\s)client-nojs(\s|$)/, "$1client-js$2" );
+(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgCanonicalNamespace":"","wgCanonicalSpecialPageName":false,"wgNamespaceNumber":0,"wgPageName":"SIU-Guarani/Version3.23.0/API_REST_GUARANI","wgTitle":"SIU-Guarani/Version3.23.0/API REST GUARANI","wgCurRevisionId":110179,"wgRevisionId":110179,"wgArticleId":62386,"wgIsArticle":true,"wgIsRedirect":false,"wgAction":"view","wgUserName":null,"wgUserGroups":["*"],"wgCategories":[],"wgBreakFrames":false,"wgPageContentLanguage":"es","wgPageContentModel":"wikitext","wgSeparatorTransformTable":[",\t."," \t,"],"wgDigitTransformTable":["",""],"wgDefaultDateFormat":"dmy","wgMonthNames":["","enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],"wgMonthNamesShort":["","ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"],"wgRelevantPageName":"SIU-Guarani/Version3.23.0/API_REST_GUARANI","wgRelevantArticleId":62386,"wgRequestId":"205e8950d43b21d6b51d2ff3","wgIsProbablyEditable":false,"wgRelevantPageIsProbablyEditable":false,"wgRestrictionEdit":[],"wgRestrictionMove":[],"wgWikiEditorEnabledModules":{"toolbar":false,"dialogs":false,"hidesig":true,"preview":false,"previewDialog":false,"publish":false},"wgVisualEditor":{"pageLanguageCode":"es","pageLanguageDir":"ltr","pageVariantFallbacks":"es","usePageImages":false,"usePageDescriptions":false},"wgVisualEditorToolbarScrollOffset":0,"wgVisualEditorUnsupportedEditParams":["undo","undoafter","veswitched"],"wgEditSubmitButtonLabelPublish":false});mw.loader.state({"site.styles":"ready","noscript":"ready","user.styles":"ready","user":"ready","user.options":"loading","user.tokens":"loading","ext.visualEditor.desktopArticleTarget.noscript":"ready","mediawiki.legacy.shared":"ready","mediawiki.legacy.commonPrint":"ready","mediawiki.sectionAnchor":"ready","mediawiki.skinning.interface":"ready","skins.vector.styles":"ready"});mw.loader.implement("user.options@0qprsob",function($,jQuery,require,module){mw.user.options.set({"variant":"es"});});mw.loader.implement("user.tokens@0ptp305",function ( $, jQuery, require, module ) {
+mw.user.tokens.set({"editToken":"+\\","patrolToken":"+\\","watchToken":"+\\","csrfToken":"+\\"});/*@nomin*/
+});mw.loader.load(["site","mediawiki.page.startup","mediawiki.user","mediawiki.hidpi","mediawiki.page.ready","mediawiki.toc","mediawiki.searchSuggest","ext.visualEditor.desktopArticleTarget.init","ext.visualEditor.targetLoader","skins.vector.js"]);});
+SIU-Guarani/Version3.23.0/API REST GUARANI
+De SIU
+SIU-Guarani/Version3.23.0/API REST GUARANI
+					Saltar a:					
+navegación
+, 					
+buscar
+Sumario
+API-REST Guaraní
+1.1
+Configuración de la API-REST
+1.1.1
+Configuración Técnica
+1.1.2
+Configuración de Usuarios y Perfil Funcional
+1.2
+Servicios contenidos en la API
+1.2.1
+Webservices
+1.3
+Personalización de la API
+1.4
+Changelog
+1.4.1
+API-REST Guaraní
+La API REST de SIU-Guaraní engloba un conjunto de servicios que utiliza el módulo para comunicarse (transferir o consumir datos) con otros sistemas. 
+Durante el proceso de instalación y configuración del módulo será necesario configurar qué usuarios se conectarán con el módulo a través de la API 
+NOTA:
+ A partir de la versión 3.23.0 la API REST pasa a versionarse, y sera accedida a través de la URL 
+http://<url_gestion>/rest/v2/
+Configuración de la API-REST
+La configuración de la API es uno de los pasos detallados en el proceso de instalación del sistema. Más precisamente ocupa el paso n° 12 del mismo. 
+Link a los pasos del proceso de instalación del sistemas
+Configuración Técnica
+Verificar que en el archivo 
+<path_gestion>/instalacion/toba.conf
+ las 
+RewriteRule
+ estén configuradas de la siguiente manera para el proyecto Guaraní:
+&#160; &#160; &#160; &#160; 
+#Proyecto: guarani
+&#160; &#160; &#160; &#160; Alias 
+gestion
+trunk 
+&quot;/usr/local/app/www/&quot;
+&#160; &#160; &#160; &#160; 
+Directory 
+&quot;/usr/local/app/www/&quot;
+&#160; &#160; &#160; &#160; &#160; &#160; &#160; &#160; 
+&#160; &#160; &#160; &#160; &#160; &#160; &#160; &#160; ........
+&#160; &#160; &#160; &#160; &#160; &#160; &#160; &#160; 
+#API REST
+&#160; &#160; &#160; &#160; &#160; &#160; &#160; &#160; RewriteEngine On
+&#160; &#160; &#160; &#160; &#160; &#160; &#160; &#160; RewriteBase 
+gestion
+trunk
+&#160; &#160; &#160; &#160; &#160; &#160; &#160; &#160; Options FollowSymLinks SymLinksIfOwnerMatch
+&#160; &#160; &#160; &#160; &#160; &#160; &#160; &#160; RewriteRule ^rest\
+&#40;
+&#91;
+\d\.
+&#93;
+&#41;
+&#40;
+&#41;
+$ rest.php
+&#91;
+PT,L,QSA,
+=API_NOMBRE:
+&#93;
+&#160; &#160; &#160; &#160; &#160; &#160; &#160; &#160; RewriteRule ^rest
+&#40;
+&#41;
+$ rest.php
+&#91;
+PT,L,QSA
+&#93;
+&#160; &#160; &#160; &#160; &#160; &#160; &#160; &#160; RewriteRule ^rest$ &#160; &#160; &#160;rest.php
+ &#160; 
+&#91;
+PT,L,QSA
+&#93;
+&#160; &#160; &#160; &#160; &#160; &#160; &#160; &#160; SetEnvIf Authorization 
+&quot;(.*)&quot;
+HTTP_AUTHORIZATION
+&#160; &#160; &#160; &#160; 
+Directory
+Se debe configurar la directiva 
+https
+ en el archivo 
+<path_gestion>/instalacion/web_server.ini
+, si es https poner en "on" sino en "off", ej usando https:
+&#91;
+server_config
+&#93;
+https = 
+&quot;on&quot;
+Se debe configurar el archivo 
+<path_gestion>/instalacion/i__desarrollo/p__guarani/rest/servidor.ini
+ para la definición de las rutas de las versiones de la API REST:
+; Método de autenticación, puede ser basic o digest
+autenticacion = digest
+&#91;
+settings
+&#93;
+formato_respuesta = json
+url_protegida = 
+; Configuración de paths para las versiones de la api
+&#91;
+&#93;
+path_api
+path_gestion
+php
+rest
+path_api_pers
+path_gestion
+personalizacion
+php
+rest
+; Se debe agregar la siguiente configuración para hacer uso de la api v2
+&#91;
+&#93;
+path_api
+path_gestion
+php
+rest
+path_api_pers
+path_gestion
+personalizacion
+php
+rest
+Se debe configurar el archivo 
+<path_gestion>proyecto.ini
+ agregando dentro de la variable 
+proyecto
+ las sub-variables 
+api_major
+ y 
+api_minor
+ (Obligatorias).
+Luego agregamos la variables 
+api_v1
+ y 
+api_v2
+ con sus respectivos api_major y api_minor.
+&#91;
+proyecto
+&#93;
+api_major = 
+api_minor = 
+;Versión de API Rest, debe ser formato x.y
+&#91;
+api_v1
+&#93;
+api_major = 
+api_minor = 
+&#91;
+api_v2
+&#93;
+api_major = 
+api_minor = 
+Configuración de Usuarios y Perfil Funcional
+Se debe configurar el archivo 
+<path_gestion>/instalacion/i__desarrollo/p__guarani/rest/servidor_usuarios.ini
+ para la definición de usuarios que consumirán la API REST SIU-Guaraní.
+Se recomienda tener diferentes usuarios para los sistemas Tehuelche, Sanaviron-Quilmes, 3W y SICer.
+El formato es:
+&#91;
+usuario_externo
+&#93;
+password = 
+&quot;<pass_usuario_externo>&quot;
+<usuario_externo>
+: Usuario para consumir la API REST SIU-Guaraní, ej: sq para un usuario de Sanaviron-Quilmes que quiera consumir la API REST SIU-Guaraní.
+<pass_usuario_externo>
+: Password del usuario <usuario_externo>.
+Por ejemplo:
+&#91;
+admin
+&#93;
+password = 
+&quot;123456789*-a&quot;
+&#91;
+tehuelche
+&#93;
+password = 
+&quot;123456789*-a&quot;
+&#91;
+&#93;
+password = 
+&quot;123456789*-a&quot;
+&#91;
+&#93;
+password = 
+&quot;123456789*-a&quot;
+&#91;
+sidcer
+&#93;
+password = 
+&quot;123456789*-a&quot;
+&#91;
+verificador
+&#93;
+password = 
+&quot;123456789*-a&quot;
+&#91;
+preinscriptos
+&#93;
+password = 
+&quot;123456789*-a&quot;
+Así mismo, se deberá crear el archivo 
+<path_gestion>/instalacion/i__desarrollo/p__guarani/rest/recursos_usuarios.php
+ a partir de su respectivo template 
+<path_gestion>/php/rest/recursos_usuarios_template.php
+ (el mismo es un archivo autodocumentado).
+ php
+rest
+recursos_usuarios_template.php instalacion
+i__desarrollo
+p__guarani
+rest
+recursos_usuarios.php
+Y se deben agregar los usuarios que se configuraron en el paso anterior (
+<path_gestion>/instalacion/i__desarrollo/p__guarani/rest/servidor_usuarios.ini
+Siguiendo el ejemplo anterior:
+?php
+&#160;
+ Agregar los usuarios correspondientes 
+&#160;
+ que coincidan con los configurados en el archivo 
+&quot;instalacion/i__desarrollo/p__guarani/rest/servidor_usuarios.ini&quot;
+&#160;
+$usuarios_admin
+ = 
+&#91;
+'admin'
+&#93;
+$usuarios_tehuelche
+ = 
+&#91;
+'tehuelche'
+&#93;
+$usuarios_sq
+ = 
+&#91;
+'sq'
+&#93;
+$usuarios_3w
+ = 
+&#91;
+'3w'
+&#93;
+$usuarios_sidcer
+ = 
+&#91;
+'sidcer'
+&#93;
+$usuarios_verificador
+ = 
+&#91;
+'verificador'
+&#93;
+$usuarios_preinscriptos
+ = 
+&#91;
+'preinscriptos'
+&#93;
+...............
+También será necesario configurar la API para poder comunicar los módulos de gestión y autogestión. Para realizar esta configuración consultar 
+ este link
+Servicios contenidos en la API
+Webservices
+El listado completo de los webservices de la API pueden verlos en este link: 
+https://documentacion.siu.edu.ar/apis/?spec=guarani_v2
+Personalización de la API
+¿Necesitás crear nuevos servicios REST? Mira 
+ esta documentación
+ para saber cómo hacer esta personalización.
+Changelog
+ Se modifica 
+fecha_evaluacion_ha
+ por 
+fecha_evaluacion_ha_hasta
+ en los servicios 
+PUT /v2/convocatorias/{id_convocatoria}
+ y 
+GET /v2/convocatorias/{id_convocatoria}/definicion
+ Se agregan 
+fecha_inicio_tramite
+ y 
+nro_expediente
+ al servicio 
+GET /v2​/personas​/{persona}​/datosanalitico
+ A partir de SIU-Guaraní 3.23.0 se cambian los tipos de documentos enviados a SIU-Araí Documentos. 
+Documentación
+< Volver
+<!-- 
+NewPP limit report
+Cached time: 20261203235529
+Cache expiry: 86400
+Dynamic content: false
+CPU time usage: 0.083 seconds
+Real time usage: 0.084 seconds
+Preprocessor visited node count: 109/1000000
+Preprocessor generated node count: 206/1000000
+Post‐expand include size: 0/2097152 bytes
+Template argument size: 0/2097152 bytes
+Highest expansion depth: 2/40
+Expensive parser function count: 0/100
+-->
+<!--
+Transclusion expansion time report (%,ms,calls,template)
+100.00%    0.000      1 -total
+-->
+<!-- Saved in parser cache with key wikisiu-wiki_:pcache:idhash:62386-0!canonical and timestamp 20261203235528 and revision id 110179
+ -->
+						Obtenido de «
+https://documentacion.siu.edu.ar/wiki/index.php?title=SIU-Guarani/Version3.23.0/API_REST_GUARANI&oldid=110179
+»					
+Menú de navegación
+Herramientas personales
+Acceder
+Espacios de nombres
+Página
+Discusión
+Variantes
+Vistas
+Leer
+Ver historial
+Más
+Buscar
+Herramientas
+Lo que enlaza aquí
+Cambios relacionados
+Páginas especiales
+Versión para imprimir
+Enlace permanente
+Información de la página
+Comunidad SIU
+ Se editó esta página por última vez el 16 dic 2022 a las 11:29.
+Normativa de privacidad
+Acerca de SIU
+Exoneraciones
+(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgPageParseReport":{"limitreport":{"cputime":"0.083","walltime":"0.084","ppvisitednodes":{"value":109,"limit":1000000},"ppgeneratednodes":{"value":206,"limit":1000000},"postexpandincludesize":{"value":0,"limit":2097152},"templateargumentsize":{"value":0,"limit":2097152},"expansiondepth":{"value":2,"limit":40},"expensivefunctioncount":{"value":0,"limit":100},"timingprofile":["100.00%    0.000      1 -total"]},"cachereport":{"timestamp":"20261203235529","ttl":86400,"transientcontent":false}}});});
+(window.RLQ=window.RLQ||[]).push(function(){mw.config.set({"wgBackendResponseTime":195});});

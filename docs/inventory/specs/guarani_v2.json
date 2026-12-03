@@ -1,0 +1,3687 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "title": "Referencia de API para guarani",
+        "version": "v2.1"
+    },
+    "basePath": "\/guarani\/rest\/v2",
+    "produces": [
+        "application\/json"
+    ],
+    "schemes": [
+        "http"
+    ],
+    "paths": {
+        "\/alumnos": {
+            "get": {
+                "tags": [
+                    "alumnos"
+                ],
+                "method": "get",
+                "summary": "Información de un alumno",
+                "description": "Devuelve información de un alumno.<br>",
+
+                "parameters": [
+                    {
+                        "name": "tipo_documento",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Tipo de Documento del alumno",
+                        "required": true
+                    },
+                    {
+                        "name": "numero_documento",
+                        "in": "query",
+                        "type": "string",
+                        "description": "N\u00famero de Documento del alumno",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#\/definitions\/Alumno"
+                        }
+                    },
+                    "404": {
+                        "description": "El alumno no existe"
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    }
+                }
+            }
+        },
+        "\/alumnos-cambios-calidades": {
+            "get": {
+                "tags": [
+                    "alumnos-cambios-calidades"
+                ],
+                "method": "get",
+                "summary": "Alumnos con cambios de calidades en un per\u00edodo de tiempo.",
+                "description": "Devuelve una lista de alumnos con cambios de calidades en un per\u00edodo de tiempo.<br>",
+
+                "parameters": [
+                    {
+                        "name": "fecha_desde",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por fecha desde, formato Y-m-d.",
+                        "required": true
+                    },
+                    {
+                        "name": "fecha_hasta",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por fecha hasta, formato Y-m-d.",
+                        "required": true
+                    },
+                    {
+                        "name": "persona",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por una persona"
+                    },
+                    {
+                        "name": "propuesta",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por una propuesta"
+                    },
+                    {
+                        "name": "plan",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por un plan"
+                    },
+                    {
+                        "name": "plan_cobrable",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por si es plan cobrable (S\/N), por defecto trae todos los planes"
+                    },
+                    {
+                        "name": "nro_transaccion",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por el Nro de transacci\u00f3n"
+                    },
+                    {
+                        "name": "motivo_calidad",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por el motivo de cambio de calidad (1 = Alta Alumno\/2 = Egreso\/3 = Pasivo\/4 = Abandono\/5 = Rechazado por Requisitos\/7 = Rechazado por cambio de carrera\/8 = Rechazado por Abandono de Carrera\/ 9 = Rechazo Administrativo\/10 = Falta de pago\/11 = Activo - Migraci\u00f3n\/12 = Pasivo - Migraci\u00f3n\/13 = Rechazo de inscripci\u00f3n anulado), por defecto trae todos los motivos"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Arreglo de alumnos con cambios de calidades en un per\u00edodo de tiempo",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/AlumnosCambiosCalidades"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    },
+                    "403": {
+                        "description": "Error en los permisos"
+                    }
+                }
+            }
+        },
+        "\/alumnos-no-regulares": {
+            "get": {
+                "tags": [
+                    "alumnos-no-regulares"
+                ],
+                "method": "get",
+                "summary": "Alumnos no regulares en un per\u00edodo de tiempo con fecha de perdida de regularidad y readmisi\u00f3n.",
+                "description": "Devuelve una lista de alumnos no regulares en un per\u00edodo de tiempo con fecha de perdida de regularidad y readmisi\u00f3n.<br>",
+
+                "parameters": [
+                    {
+                        "name": "fecha_desde",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por fecha desde, formato Y-m-d.",
+                        "required": true
+                    },
+                    {
+                        "name": "fecha_hasta",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por fecha hasta, formato Y-m-d.",
+                        "required": true
+                    },
+                    {
+                        "name": "persona",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por una persona"
+                    },
+                    {
+                        "name": "propuesta",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por una propuesta"
+                    },
+                    {
+                        "name": "plan",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por un plan"
+                    },
+                    {
+                        "name": "plan_cobrable",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por si es plan cobrable (S\/N), por defecto trae todos los planes"
+                    },
+                    {
+                        "name": "nro_transaccion",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por el Nro de transacci\u00f3n"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Arreglo de alumnos no regulares en un per\u00edodo de tiempo con fecha de perdida de regularidad y readmisi\u00f3n",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/AlumnosNoRegulares"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    },
+                    "403": {
+                        "description": "Error en los permisos"
+                    }
+                }
+            }
+        },
+        "\/alumnos-pasivos": {
+            "get": {
+                "tags": [
+                    "alumnos-pasivos"
+                ],
+                "method": "get",
+                "summary": "Alumnos pasivos en un per\u00edodo de tiempo con historial de cambios de calidad.",
+                "description": "Devuelve una lista de alumnos pasivos en un per\u00edodo de tiempo con historial de cambios de calidad.<br>",
+
+                "parameters": [
+                    {
+                        "name": "fecha_desde",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por fecha desde, formato Y-m-d.",
+                        "required": true
+                    },
+                    {
+                        "name": "fecha_hasta",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por fecha hasta, formato Y-m-d.",
+                        "required": true
+                    },
+                    {
+                        "name": "persona",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por una persona"
+                    },
+                    {
+                        "name": "propuesta",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por una propuesta"
+                    },
+                    {
+                        "name": "plan",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por un plan"
+                    },
+                    {
+                        "name": "plan_cobrable",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por si es plan cobrable (S\/N), por defecto trae todos los planes"
+                    },
+                    {
+                        "name": "nro_transaccion",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por el Nro de transacci\u00f3n"
+                    },
+                    {
+                        "name": "motivo_calidad",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por el motivo de cambio de calidad (1 = Alta Alumno\/2 = Egreso\/3 = Pasivo\/4 = Abandono\/5 = Rechazado por Requisitos\/7 = Rechazado por cambio de carrera\/8 = Rechazado por Abandono de Carrera\/ 9 = Rechazo Administrativo\/10 = Falta de pago\/11 = Activo - Migraci\u00f3n\/12 = Pasivo - Migraci\u00f3n\/13 = Rechazo de inscripci\u00f3n anulado), por defecto trae todos los motivos"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Arreglo de alumnos pasivos en un per\u00edodo de tiempo con historial de cambios de calidad",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/AlumnosPasivos"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    },
+                    "403": {
+                        "description": "Error en los permisos"
+                    }
+                }
+            }
+        },
+        "\/alumnos\/{alumno}\/certificados\/{certificado}": {
+            "get": {
+                "tags": [
+                    "alumnos"
+                ],
+                "method": "get",
+                "summary": "Valido o no el certificado $certificado",
+                "description": "Devuelve si el certificado pasado por par\u00e1metro es valida para el alumno<br>",
+
+                "parameters": [
+                    {
+                        "name": "alumno",
+                        "in": "path",
+                        "description": "ID del recurso alumnos",
+                        "type": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "certificado",
+                        "in": "path",
+                        "description": "ID del recurso certificados",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#\/definitions\/AlumnoCertificado"
+                        }
+                    },
+                    "404": {
+                        "description": "El alumno no existe o el certificado es inv\u00e1lido"
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    },
+                    "500": {
+                        "description": "Error Interno en el servidor"
+                    }
+                }
+            }
+        },
+        "\/comisiones": {
+            "get": {
+                "tags": [
+                    "comisiones"
+                ],
+                "method": "get",
+                "summary": "Comisiones activas",
+                "description": "Devuelve una lista de comisiones activas.<br> El dato de horarios y docentes es opcional, hay que pasarlo como par\u00e1metro.<br> Los Filtros se definen como <b>condicion;valor<\/b>, donde <b>condicion<\/b> puede ser: <br\/> entre, es_mayor_que, desde, es_mayor_igual_que, es_menor_que, es_menor_igual_que, hasta, es_igual_a, es_distinto_de, contiene, no_contiene, comienza_con, termina_con",
+
+                "parameters": [
+                    {
+                        "name": "nombre",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Nombre de la comision (Filtro)"
+                    },
+                    {
+                        "name": "actividad",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Nombre de la actividad (Filtro)"
+                    },
+                    {
+                        "name": "actividad_codigo",
+                        "in": "query",
+                        "type": "string",
+                        "description": "(defecto: null) Pertenecientes a la actividad con este c\u00f3digo"
+                    },
+                    {
+                        "name": "con_horarios",
+                        "in": "query",
+                        "type": "string",
+                        "description": "(defecto: 0) [1\/0] Incluir campos de horarios"
+                    },
+                    {
+                        "name": "con_docentes",
+                        "in": "query",
+                        "type": "string",
+                        "description": "(defecto: 0) [1\/0] Incluir campos de docentes"
+                    },
+                    {
+                        "name": "order",
+                        "in": "query",
+                        "type": "string",
+                        "description": "(defecto: +actividad) +\/-[actividad,comision] Ordenar por nombres de actividad y\/o comisi\u00f3n"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "(defecto: 20) Limitar a esta cantidad de registros"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "(defecto: 0) P\u00e1gina"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Comision"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "\/comisiones\/{id_comision}": {
+            "get": {
+                "tags": [
+                    "comisiones"
+                ],
+                "method": "get",
+                "summary": "Datos de la comisi\u00f3n {id_comision}",
+                "description": "Devuelve los datos de la comisi\u00f3n {id_comision}, incluyendo los horarios y docentes. <br> No controla que la comisi\u00f3n est\u00e9 activa.<br> Devuelve tambi\u00e9n un arreglo con los docentes de la comisi\u00f3n y su responsabilidad en la misma.<br> Para que devuelva los docentes, el mismo debe estar activo y el per\u00edodo lectivo tambi\u00e9n.",
+
+                "parameters": [
+                    {
+                        "name": "id_comision",
+                        "in": "path",
+                        "description": "ID del recurso comisiones",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#\/definitions\/Comision"
+                        }
+                    },
+                    "404": {
+                        "description": "La comisi\u00f3n {id_comision} no existe"
+                    }
+                }
+            }
+        },
+        "\/comisiones\/{id_comision}\/docentes": {
+            "get": {
+                "tags": [
+                    "comisiones"
+                ],
+                "method": "get",
+                "summary": "Docentes de la comisi\u00f3n {id_comision}",
+                "description": "Devuelve la lista de docentes de la comision {id_comision} junto a su responsabilidad en la misma.<br> Para que devuelva el docente, el per\u00edodo lectivo debe estar activo.",
+
+                "parameters": [
+                    {
+                        "name": "id_comision",
+                        "in": "path",
+                        "description": "ID del recurso comisiones",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/DocenteComision"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "La comisi\u00f3n {id_comision} no existe"
+                    }
+                }
+            }
+        },
+        "\/convocatorias": {
+            "get": {
+                "tags": [
+                    "convocatorias"
+                ],
+                "method": "get",
+                "summary": "Convocatorias",
+                "description": "Devuelve una lista de convocatorias.<br> Los Filtros se definen como <b>condicion;valor<\/b>, donde <b>condicion<\/b> puede ser: <br\/> entre, es_mayor_que, desde, es_mayor_igual_que, es_menor_que, es_menor_igual_que, hasta, es_igual_a, es_distinto_de, contiene, no_contiene, comienza_con, termina_con",
+
+                "parameters": [
+                    {
+                        "name": "titulo",
+                        "in": "query",
+                        "type": "string",
+                        "description": "T\u00edtulo de la convocatoria (Filtro)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Convocatoria"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "\/convocatorias\/{id_convocatoria}": {
+            "put": {
+                "tags": [
+                    "convocatorias"
+                ],
+                "method": "put",
+                "summary": "Modificaci\u00f3n de la convocatoria {id_convocatoria}",
+                "description": "Modifica los datos del relevamiento asociado a una convocatoria.<br>",
+
+                "parameters": [
+                    {
+                        "name": "id_convocatoria",
+                        "in": "path",
+                        "description": "ID del recurso convocatorias",
+                        "type": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "convocatoria",
+                        "in": "body",
+                        "type": "DefinicionConvocatoriaPut",
+                        "description": "Datos de la convocatoria",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#\/definitions\/DefinicionConvocatoriaPut"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "La convocatoria se modific\u00f3 con \u00e9xito"
+                    },
+                    "400": {
+                        "description": "Errores de validaci\u00f3n"
+                    },
+                    "404": {
+                        "description": "Convocatoria no encontrada"
+                    },
+                    "500": {
+                        "description": "Fall\u00f3 la modificaci\u00f3n de la convocatoria"
+                    }
+                }
+            }
+        },
+        "\/convocatorias\/{id_convocatoria}\/aspirantes": {
+            "get": {
+                "tags": [
+                    "convocatorias"
+                ],
+                "method": "get",
+                "summary": "Aspirantes a la convocatoria {id_convocatoria}",
+                "description": "Devuelve la lista de los aspirantes a la convocatoria {id_convocatoria}.<br>",
+
+                "parameters": [
+                    {
+                        "name": "id_convocatoria",
+                        "in": "path",
+                        "description": "ID del recurso convocatorias",
+                        "type": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "cuil",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por el CUIL del aspirante"
+                    },
+                    {
+                        "name": "con_reaperturas",
+                        "in": "query",
+                        "type": "string",
+                        "description": "S = devuelve solo aspirantes con reaperturas, N = devuelve solo aspirantes sin reaperturas, por defecto devuelve todos los aspirantes."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/AspiranteConvocatoria"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "La convocatoria {id_convocatoria} no existe"
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    }
+                }
+            }
+        },
+        "\/convocatorias\/{id_convocatoria}\/definicion": {
+            "get": {
+                "tags": [
+                    "convocatorias"
+                ],
+                "method": "get",
+                "summary": "Definici\u00f3n de la convocatoria {id_convocatoria}",
+                "description": "Permite obtener la definici\u00f3n del relevamiento asociado con una convocatoria.<br>",
+
+                "parameters": [
+                    {
+                        "name": "id_convocatoria",
+                        "in": "path",
+                        "description": "ID del recurso convocatorias",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/DefinicionConvocatoria"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "La convocatoria {id_convocatoria} no existe"
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    }
+                }
+            }
+        },
+        "\/cursos": {
+            "get": {
+                "tags": [
+                    "cursos"
+                ],
+                "method": "get",
+                "summary": "Cursos",
+                "description": "",
+
+                "parameters": [
+                    {
+                        "name": "plataforma",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Id de Plataforma"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "(defecto: 20) Limitar a esta cantidad de registros"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "P\u00e1gina"
+                    },
+                    {
+                        "name": "order",
+                        "in": "query",
+                        "type": "string",
+                        "description": "(defecto: +id_curso) +\/-[id_curso,id_curso_externo] Ordena por el\/los campos"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Curso"
+                            }
+                        }
+                    }
+                }
+            },
+            "post": {
+                "tags": [
+                    "cursos"
+                ],
+                "method": "post",
+                "summary": "Creaci\u00f3n del curso",
+                "description": "",
+
+                "parameters": [
+                    {
+                        "name": "curso",
+                        "in": "body",
+                        "type": "CursoPost",
+                        "description": "Campos de un curso.",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#\/definitions\/CursoPost"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "El curso se cre\u00f3 con exito"
+                    },
+                    "400": {
+                        "description": "Errores de validaci\u00f3n"
+                    },
+                    "404": {
+                        "description": "Plataforma no encontrada"
+                    },
+                    "500": {
+                        "description": "Fall\u00f3 la creaci\u00f3n del curso"
+                    }
+                }
+            }
+        },
+        "\/cursos\/{id_curso}": {
+            "get": {
+                "tags": [
+                    "cursos"
+                ],
+                "method": "get",
+                "summary": "Datos del curso {id_curso}",
+                "description": "Retorna los datos del curso {id_curso} y los identificadores de las comisiones asociadas",
+
+                "parameters": [
+                    {
+                        "name": "id_curso",
+                        "in": "path",
+                        "description": "ID del recurso cursos",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#\/definitions\/Curso"
+                        }
+                    },
+                    "404": {
+                        "description": "El curso {id_curso} no existe"
+                    }
+                }
+            },
+            "put": {
+                "tags": [
+                    "cursos"
+                ],
+                "method": "put",
+                "summary": "Modificaci\u00f3n del curso {id_curso}",
+                "description": "Los cambios se realizar\u00e1n sobre el curso {id_curso}",
+
+                "parameters": [
+                    {
+                        "name": "id_curso",
+                        "in": "path",
+                        "description": "ID del recurso cursos",
+                        "type": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "curso",
+                        "in": "body",
+                        "type": "CursoPut",
+                        "description": "Campos de un curso.",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#\/definitions\/CursoPut"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "El curso se modific\u00f3 con \u00e9xito"
+                    },
+                    "400": {
+                        "description": "Errores de validaci\u00f3n"
+                    },
+                    "404": {
+                        "description": "Plataforma no encontrada"
+                    },
+                    "500": {
+                        "description": "Fall\u00f3 la creaci\u00f3n del curso"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "cursos"
+                ],
+                "method": "delete",
+                "summary": "Baja del curso {id_curso}",
+                "description": "Da de baja f\u00edsicamente a un curso, junto a sus datos asociados",
+
+                "parameters": [
+                    {
+                        "name": "id_curso",
+                        "in": "path",
+                        "description": "ID del recurso cursos",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "El curso ha sido eliminado"
+                    },
+                    "404": {
+                        "description": "El curso {id_curso} no existe"
+                    }
+                }
+            }
+        },
+        "\/cursos\/{id_curso}\/alumnos": {
+            "get": {
+                "tags": [
+                    "cursos"
+                ],
+                "method": "get",
+                "summary": "Alumnos del curso {id_curso}",
+                "description": "Alumnos comprendidos por el curso {id_curso} de acuerdo a las comisiones que lo componen.",
+
+                "parameters": [
+                    {
+                        "name": "id_curso",
+                        "in": "path",
+                        "description": "ID del recurso cursos",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/AlumnoCurso"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "El curso {id_curso} no existe"
+                    }
+                }
+            }
+        },
+        "\/cursos\/{id_curso}\/comisiones\/{id_comision}": {
+            "put": {
+                "tags": [
+                    "cursos"
+                ],
+                "method": "put",
+                "summary": "Asociaci\u00f3n de la comisi\u00f3n {id_comision} al curso {id_curso}",
+                "description": "Asocia una comisi\u00f3n al curso. Es idempotente, lo que implica que si la comisi\u00f3n ya se encuentra asociada al curso, la operaci\u00f3n igual se considera exitosa. La comisi\u00f3n debe estar activa.",
+
+                "parameters": [
+                    {
+                        "name": "id_curso",
+                        "in": "path",
+                        "description": "ID del recurso cursos",
+                        "type": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "id_comision",
+                        "in": "path",
+                        "description": "ID del recurso comisiones",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "La comisi\u00f3n se encuentra asociada con el curso"
+                    },
+                    "404": {
+                        "description": "El curso {id_curso} no existe o La comisi\u00f3n {id_comision} no existe o no est\u00e1 activa. No se puede asociar"
+                    }
+                }
+            },
+            "delete": {
+                "tags": [
+                    "cursos"
+                ],
+                "method": "delete",
+                "summary": "Desvinculaci\u00f3n de la comisi\u00f3n {id_comision} del curso {id_curso}",
+                "description": "Remueve la asociaci\u00f3n de una comisi\u00f3n {id_comision} con el curso {id_curso}.<br> Es idempotente, esto implica que si la comisi\u00f3n no se encuentra asociada al curso, la operaci\u00f3n igual se considera exitosa.",
+
+                "parameters": [
+                    {
+                        "name": "id_curso",
+                        "in": "path",
+                        "description": "ID del recurso cursos",
+                        "type": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "id_comision",
+                        "in": "path",
+                        "description": "ID del recurso comisiones",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "La comisi\u00f3n {id_comision} ya no se encuentra asociada con el curso"
+                    },
+                    "404": {
+                        "description": "La comisi\u00f3n {id_comision} no est\u00e1 asociada al curso. El curso {id_curso} no existe. No es sem\u00e1nticamente un error (puede suceder si se env\u00eda el delete m\u00e1s de una vez)."
+                    }
+                }
+            }
+        },
+        "\/docentes": {
+            "get": {
+                "tags": [
+                    "docentes"
+                ],
+                "method": "get",
+                "summary": "Docentes activos",
+                "description": "Devuelve una lista de docentes activos.<br> Los filtros para el tipo de dato <b>string<\/b> se definen como <b>condicion;valor<\/b>, donde <b>condicion<\/b> puede ser: <br\/> entre, es_mayor_que, desde, es_mayor_igual_que, es_menor_que, es_menor_igual_que, hasta, es_igual_a, es_distinto_de, contiene, no_contiene, comienza_con, termina_con.",
+
+                "parameters": [
+                    {
+                        "name": "apellido",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Apellido del docente (filtro)"
+                    },
+                    {
+                        "name": "nombres",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Nombres del docente (filtro)"
+                    },
+                    {
+                        "name": "tipo_documento",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Tipo de documento del docente (filtro)"
+                    },
+                    {
+                        "name": "nro_documento",
+                        "in": "query",
+                        "type": "string",
+                        "description": "N\u00famero de documento del docente (filtro)"
+                    },
+                    {
+                        "name": "order",
+                        "in": "query",
+                        "type": "string",
+                        "description": "(defecto: +apellido,+nombres) +\/-[apellido,nombres,legajo] Ordena por apellido, nombres y\/o legajo"
+                    },
+                    {
+                        "name": "limit",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "(defecto: 20, ilimitado: 0) Limita a esta cantidad de registros"
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "P\u00e1gina"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Docente"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "\/docentes\/{id_docente}": {
+            "get": {
+                "tags": [
+                    "docentes"
+                ],
+                "method": "get",
+                "summary": "Datos del docente {id_docente} y comisiones en las que tiene alguna responsabilidad",
+                "description": "Devuelve los datos del docente {id_docente} e informaci\u00f3n de las comisiones en las que tiene alguna responsabilidad.<br> El docente debe estar activo. Las comisiones en las que tiene alguna responsabilidad pueden no estar activas.",
+
+                "parameters": [
+                    {
+                        "name": "id_docente",
+                        "in": "path",
+                        "description": "ID del recurso docentes",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#\/definitions\/Docente"
+                        }
+                    },
+                    "404": {
+                        "description": "El docente {id_docente} no existe"
+                    }
+                }
+            }
+        },
+        "\/docentes\/{id_docente}\/comisiones": {
+            "get": {
+                "tags": [
+                    "docentes"
+                ],
+                "method": "get",
+                "summary": "Comisiones vinculadas al docente {id_docente}",
+                "description": "Devuelve informaci\u00f3n de las comisiones en las que el docente {id_docente} tiene una responsabilidad.<br> El docente debe estar activo.<br> Las comisiones que se muestran no necesariamente est\u00e1n activas y corresponden a per\u00edodos lectivos vigentes.",
+
+                "parameters": [
+                    {
+                        "name": "id_docente",
+                        "in": "path",
+                        "description": "ID del recurso docentes",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/ResponsabilidadComision"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "El docente {id_docente} no existe"
+                    }
+                }
+            }
+        },
+        "\/docentes\/{id_docente}\/mesas": {
+            "get": {
+                "tags": [
+                    "docentes"
+                ],
+                "method": "get",
+                "summary": "Mesas de examen vinculadas al docente {id_docente}",
+                "description": "Devuelve informaci\u00f3n de las mesas de examen en las que el docente {id_docente} tiene un rol.<br> El docente debe estar activo.<br> Las mesas de examen que se muestran no necesariamente est\u00e1n activas y corresponden a turnos vigentes.",
+
+                "parameters": [
+                    {
+                        "name": "id_docente",
+                        "in": "path",
+                        "description": "ID del recurso docentes",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/RolLlamadoMesa"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "El docente {id_docente} no existe"
+                    }
+                }
+            }
+        },
+        "\/info": {
+            "get": {
+                "tags": [
+                    "info"
+                ],
+                "method": "get",
+                "summary": "Devuelve informaci\u00f3n acerca de la API",
+                "description": "Devuelve informaci\u00f3n acerca de la API.<br>",
+
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "OK",
+                        "schema": {
+                            "$ref": "#\/definitions\/info"
+                        }
+                    },
+                    "500": {
+                        "description": "Error de configuraci\u00f3n del server"
+                    }
+                }
+            }
+        },
+        "\/inscripciones": {
+            "get": {
+                "tags": [
+                    "inscripciones"
+                ],
+                "method": "get",
+                "summary": "Inscripciones a cursada",
+                "description": "Devuelve una lista de inscripciones a cursada.<br>",
+
+                "parameters": [
+                    {
+                        "name": "comision",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro de una comision en particular"
+                    },
+                    {
+                        "name": "nro_transaccion",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por n\u00famero de transaccion"
+                    },
+                    {
+                        "name": "historicas",
+                        "in": "query",
+                        "type": "boolean",
+                        "description": "Filtro por inscripciones hist\u00f3ricas (true) o vigentes (false). Por defecto trae vigentes (false)."
+                    },
+                    {
+                        "name": "estado_inscripcion",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Aceptadas y pendientes (AP), Rechazadas y dadas de baja (RB) o Todas las Inscripciones (T). Por defecto trae todas (T)."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Inscripcion"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    }
+                }
+            }
+        },
+        "\/inscripciones-mesas": {
+            "get": {
+                "tags": [
+                    "inscripciones-mesas"
+                ],
+                "method": "get",
+                "summary": "Inscripciones a ex\u00e1menes",
+                "description": "Devuelve una lista de inscripciones a ex\u00e1menes.<br>",
+
+                "parameters": [
+                    {
+                        "name": "llamado_mesa",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por un llamado de mesa de examen"
+                    },
+                    {
+                        "name": "nro_transaccion",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por n\u00famero de transacci\u00f3n"
+                    },
+                    {
+                        "name": "historicas",
+                        "in": "query",
+                        "type": "boolean",
+                        "description": "(defecto: false) Filtro por inscripciones hist\u00f3ricas (true) o vigentes (false)"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/InscripcionMesa"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "\/inscripciones\/{id_inscripcion}": {
+            "get": {
+                "tags": [
+                    "inscripciones"
+                ],
+                "method": "get",
+                "summary": "Datos de la inscripci\u00f3n a cursada {id_inscripcion}",
+                "description": "Devuelve los datos de la inscripci\u00f3n a cursada {id_inscripcion}. <br>",
+
+                "parameters": [
+                    {
+                        "name": "id_inscripcion",
+                        "in": "path",
+                        "description": "ID del recurso inscripciones",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#\/definitions\/Inscripcion"
+                        }
+                    },
+                    "404": {
+                        "description": "La inscripci\u00f3n a cursada {id_inscripcion} no existe"
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    }
+                }
+            }
+        },
+        "\/licencias-estudiantiles": {
+            "get": {
+                "tags": [
+                    "licencias-estudiantiles"
+                ],
+                "method": "get",
+                "summary": "Licencias Estudiantiles",
+                "description": "Devuelve una lista de <b>Licencias Estudiantiles<\/b>.<br> Si se filtra por <b>fecha_desde<\/b> o <b>fecha_hasta<\/b> entonces solo devolver\u00e1 <b>Licencias Estudiantiles<\/b> cuyo alcance sea <b>Rango de Fechas<\/b>.",
+
+                "parameters": [
+                    {
+                        "name": "persona",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por una persona"
+                    },
+                    {
+                        "name": "plan",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Filtro por un plan"
+                    },
+                    {
+                        "name": "fecha_desde",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por fecha desde, formato Y-m-d. Solo filtra licencias con alcance <b>Rango de Fechas<\/b>"
+                    },
+                    {
+                        "name": "fecha_hasta",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por fecha hasta, formato Y-m-d. Solo filtra licencias con alcance <b>Rango de Fechas<\/b>"
+                    },
+                    {
+                        "name": "estado",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por estado (Aceptado\/Pendiente\/Rechazado), por defecto trae todos los estados"
+                    },
+                    {
+                        "name": "plan_cobrable",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por si es plan cobrable (S\/N), por defecto trae todos los planes"
+                    },
+                    {
+                        "name": "licencia_financiera",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por si es licencia financiera (S\/N), por defecto trae todas las licencias"
+                    },
+                    {
+                        "name": "permite_rendir_examen",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Filtro por si permite rendir examen (S\/N), por defecto trae todas las licencias"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Arreglo de Licencias Estudiantiles",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/LicenciaEstudiantil"
+                            }
+                        }
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    },
+                    "403": {
+                        "description": "Error en los permisos"
+                    }
+                }
+            }
+        },
+        "\/morosos": {
+            "post": {
+                "tags": [
+                    "morosos"
+                ],
+                "method": "post",
+                "summary": "Recibe notificaciones de mora de pagos de cursadas en Cursos de Extensi\u00f3n o Posgrados desde SQ.",
+                "description": "",
+
+                "parameters": [
+                    {
+                        "name": "notificaciones_mora",
+                        "in": "body",
+                        "type": "Notificacion",
+                        "description": "Campos de una notificaci\u00f3n.",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#\/definitions\/Notificacion"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Exito - Se notificaron exitosamente todos los morosos"
+                    },
+                    "400": {
+                        "description": "Errores de validaci\u00f3n"
+                    },
+                    "500": {
+                        "description": "Fall\u00f3 la notificaci\u00f3n de morosos"
+                    }
+                }
+            }
+        },
+        "\/notificaciones-pagos": {
+            "post": {
+                "tags": [
+                    "notificaciones-pagos"
+                ],
+                "method": "post",
+                "summary": "Recibe notificaciones de cobranzas o de vencimientos emitidas por SQ.",
+                "description": "",
+
+                "parameters": [
+                    {
+                        "name": "notificacion_pago",
+                        "in": "body",
+                        "type": "Notificacion_pago",
+                        "description": "Campos de una notificaci\u00f3n.",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#\/definitions\/Notificacion_pago"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "Exito - Se notific\u00f3 exitosamente el pago"
+                    },
+                    "400": {
+                        "description": "Errores de validaci\u00f3n"
+                    },
+                    "404": {
+                        "description": "La inscripci\u00f3n con N\u00ba transacci\u00f3n {transaccion} no existe"
+                    },
+                    "500": {
+                        "description": "Fall\u00f3 la notificaci\u00f3n del pago"
+                    }
+                }
+            }
+        },
+        "\/oferta-cursos": {
+            "get": {
+                "tags": [
+                    "oferta-cursos"
+                ],
+                "method": "get",
+                "summary": "oferta_cursos",
+                "description": "Devuelve una lista de comisiones que corresponden a propuestas de tipo curso y que tienen per\u00edodo de inscripci\u00f3n vigente o a\u00fan no comenzado.",
+
+                "parameters": [
+                    {
+                        "name": "inscripcion_vigente",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "(defecto: 1) 1 SI - 0 NO"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Oferta_cursos"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "\/personas": {
+            "get": {
+                "tags": [
+                    "personas"
+                ],
+                "method": "get",
+                "summary": "Personas",
+                "description": "Devuelve una lista de personas. Buscar por pa\u00eds tipo y n\u00famero de documento, o usuario<br>",
+
+                "parameters": [
+                    {
+                        "name": "usuario",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Usuario"
+                    },
+                    {
+                        "name": "pais",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Pa\u00eds"
+                    },
+                    {
+                        "name": "tipo_documento",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Tipo de documento de la persona"
+                    },
+                    {
+                        "name": "numero_documento",
+                        "in": "query",
+                        "type": "string",
+                        "description": "N\u00famero de documento de la persona"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Contacto"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "La persona no existe"
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    }
+                }
+            }
+        },
+        "\/personas\/{persona}\/agenda": {
+            "get": {
+                "tags": [
+                    "personas"
+                ],
+                "method": "get",
+                "summary": "Personas",
+                "description": "Devuelve la agenda del d\u00eda de una persona.<br>",
+
+                "parameters": [
+                    {
+                        "name": "persona",
+                        "in": "path",
+                        "description": "ID del recurso personas",
+                        "type": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "fecha",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Fecha a buscar actividades"
+                    },
+                    {
+                        "name": "modalidad",
+                        "in": "query",
+                        "type": "bool",
+                        "description": "solo busca presenciales."
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Agenda"
+                            }
+                        }
+                    },
+                    "": {
+                        "description": "La persona no existe"
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    }
+                }
+            }
+        },
+        "\/personas\/{persona}\/datosanalitico": {
+            "get": {
+                "tags": [
+                    "personas"
+                ],
+                "method": "get",
+                "summary": "Personas",
+                "description": "Devuelve la historia academica de una persona.<br>",
+
+                "parameters": [
+                    {
+                        "name": "persona",
+                        "in": "path",
+                        "description": "ID del recurso personas",
+                        "type": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "codigo_titulo_araucano",
+                        "in": "query",
+                        "type": "string",
+                        "description": "C\u00f3digo del t\u00edtulo Araucano"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Historia"
+                            }
+                        }
+                    },
+                    "": {
+                        "description": "La persona no existe"
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    }
+                }
+            }
+        },
+        "\/personas\/{persona}\/datospersonales": {
+            "get": {
+                "tags": [
+                    "personas"
+                ],
+                "method": "get",
+                "summary": "Personas",
+                "description": "Devuelve datos de una persona.<br>",
+
+                "parameters": [
+                    {
+                        "name": "persona",
+                        "in": "path",
+                        "description": "ID del recurso personas",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Persona"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "La persona no existe"
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    }
+                }
+            }
+        },
+        "\/planes-versiones": {
+            "get": {
+                "tags": [
+                    "planes-versiones"
+                ],
+                "method": "get",
+                "summary": "PlanVersion",
+                "description": "Devuelve una lista de planes-versiones activos vigentes, activos no vigentes y nuevos<br> Los Filtros se definen como <b>condicion;valor<\/b>, donde <b>condicion<\/b> puede ser: <br\/> entre, es_mayor_que, desde, es_mayor_igual_que, es_menor_que, es_menor_igual_que, hasta, es_igual_a, es_distinto_de, contiene, no_contiene, comienza_con, termina_con",
+
+                "parameters": [
+                    {
+                        "name": "propuesta_nombre",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Nombre de la Propuesta"
+                    },
+                    {
+                        "name": "propuesta_codigo",
+                        "in": "query",
+                        "type": "string",
+                        "description": "C\u00f3digo de la Propuesta"
+                    },
+                    {
+                        "name": "plan_nombre",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Nombre del Plan"
+                    },
+                    {
+                        "name": "plan_codigo",
+                        "in": "query",
+                        "type": "string",
+                        "description": "C\u00f3digo del Plan"
+                    },
+                    {
+                        "name": "version_nombre",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Nombre de la Versi\u00f3n"
+                    },
+                    {
+                        "name": "version_codigo",
+                        "in": "query",
+                        "type": "string",
+                        "description": "C\u00f3digo de la Versi\u00f3n"
+                    },
+                    {
+                        "name": "titulo_araucano",
+                        "in": "query",
+                        "type": "string",
+                        "description": "C\u00f3digo Araucano del T\u00edtulo"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/PlanVersion"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "\/planes-versiones\/{id_plan_version}\/actividades": {
+            "get": {
+                "tags": [
+                    "planes-versiones"
+                ],
+                "method": "get",
+                "summary": "Actividades del plan version{$id_plan_version}",
+                "description": "Actividades correspondientes a un determinado plan version",
+
+                "parameters": [
+                    {
+                        "name": "id_plan_version",
+                        "in": "path",
+                        "description": "ID del recurso planes-versiones",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Actividades"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "El plan version {$id_plan_version} no existe"
+                    }
+                }
+            }
+        },
+        "\/preinscriptos": {
+            "get": {
+                "tags": [
+                    "preinscriptos"
+                ],
+                "method": "get",
+                "summary": "Personas",
+                "description": "Devuelve una lista de preinscriptos. Buscar por pa\u00eds, tipo y n\u00famero de documento, o usuario<br>",
+
+                "parameters": [
+                    {
+                        "name": "usuario",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Usuario"
+                    },
+                    {
+                        "name": "pais",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Pa\u00eds"
+                    },
+                    {
+                        "name": "tipo_documento",
+                        "in": "query",
+                        "type": "integer",
+                        "description": "Tipo de documento de la persona"
+                    },
+                    {
+                        "name": "numero_documento",
+                        "in": "query",
+                        "type": "string",
+                        "description": "N\u00famero de documento de la persona"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Preinscripto"
+                            }
+                        }
+                    },
+                    "404": {
+                        "description": "La persona no existe"
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    }
+                }
+            }
+        },
+        "\/preinscriptos\/{id_preinscripcion}\/agenda": {
+            "get": {
+                "tags": [
+                    "preinscriptos"
+                ],
+                "method": "get",
+                "summary": "Personas",
+                "description": "Devuelve la agenda del d\u00eda de un preinscripto.<br>",
+
+                "parameters": [
+                    {
+                        "name": "id_preinscripcion",
+                        "in": "path",
+                        "description": "ID del recurso preinscriptos",
+                        "type": "string",
+                        "required": true
+                    },
+                    {
+                        "name": "fecha",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Fecha a buscar actividades"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Turno"
+                            }
+                        }
+                    },
+                    "": {
+                        "description": "La persona no existe"
+                    },
+                    "400": {
+                        "description": "Error en los par\u00e1metros"
+                    }
+                }
+            }
+        },
+        "\/propuestas-formativas": {
+            "get": {
+                "tags": [
+                    "propuestas-formativas"
+                ],
+                "method": "get",
+                "summary": "Propuestas formativas",
+                "description": "Devuelve una lista de propuestas formativas.<br> Los Filtros se definen como <b>condicion;valor<\/b>, donde <b>condicion<\/b> puede ser: <br\/> entre, es_mayor_que, desde, es_mayor_igual_que, es_menor_que, es_menor_igual_que, hasta, es_igual_a, es_distinto_de, contiene, no_contiene, comienza_con, termina_con",
+
+                "parameters": [
+                    {
+                        "name": "propuesta_codigo",
+                        "in": "query",
+                        "type": "string",
+                        "description": "C\u00f3digo de la propuesta (Filtro)"
+                    },
+                    {
+                        "name": "propuesta_nombre",
+                        "in": "query",
+                        "type": "string",
+                        "description": "Nombre de la propuesta (Filtro)"
+                    },
+                    {
+                        "name": "ra_codigo",
+                        "in": "query",
+                        "type": "string",
+                        "description": "C\u00f3digo de la Responsable Acad\u00e9mica (Filtro)"
+                    },
+                    {
+                        "name": "ra_nombre",
+                        "in": "query",
+                        "type": "string",
+                        "description": "C\u00f3digo de la Responsable Acad\u00e9mica (Filtro)"
+                    },
+                    {
+                        "name": "order",
+                        "in": "query",
+                        "type": "string",
+                        "description": "(defecto: +propuesta_nombre) +\/-[propuesta_codigo,propuesta_nombre] Ordenar por c\u00f3digo\/nombre de propuesta"
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "type": "array",
+                            "items": {
+                                "$ref": "#\/definitions\/Propuesta"
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        "\/propuestas-formativas\/{id_propuesta}": {
+            "get": {
+                "tags": [
+                    "propuestas-formativas"
+                ],
+                "method": "get",
+                "summary": "Datos de la propuesta formativa {id_propuesta}",
+                "description": "Devuelve los datos de la propuesta formativa {id_propuesta}. <br>",
+
+                "parameters": [
+                    {
+                        "name": "id_propuesta",
+                        "in": "path",
+                        "description": "ID del recurso propuestas-formativas",
+                        "type": "string",
+                        "required": true
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "",
+                        "schema": {
+                            "$ref": "#\/definitions\/Propuesta"
+                        }
+                    },
+                    "404": {
+                        "description": "La propuesta formativa {id_propuesta} no existe"
+                    }
+                }
+            }
+        },
+        "\/reaperturas-convocatorias": {
+            "post": {
+                "tags": [
+                    "reaperturas-convocatorias"
+                ],
+                "method": "post",
+                "summary": "Recibe reaperturas a convocatorias a becas emitidas por Tehuelche.",
+                "description": "",
+
+                "parameters": [
+                    {
+                        "name": "reapertura_convocatoria",
+                        "in": "body",
+                        "type": "ReaperturasConvocatorias",
+                        "description": "Campos de una reapertura a convocatoria.",
+                        "required": true,
+                        "schema": {
+                            "$ref": "#\/definitions\/ReaperturasConvocatorias"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "\u00c9xito"
+                    },
+                    "400": {
+                        "description": "Errores de validaci\u00f3n"
+                    },
+                    "403": {
+                        "description": "Error en los permisos"
+                    },
+                    "404": {
+                        "description": "No existe el <b>id_convocatoria<\/b> o el <b>cuil<\/b>"
+                    },
+                    "422": {
+                        "description": "se llev\u00f3 a cabo una reapertura para el <b>cuil<\/b> y el <b>id_convocatoria<\/b> dado"
+                    },
+                    "500": {
+                        "description": "Fall\u00f3"
+                    }
+                }
+            }
+        },
+        "\/status": {
+            "get": {
+                "tags": [
+                    "status"
+                ],
+                "method": "get",
+                "summary": "Datos de conexi\u00f3n con la API",
+                "description": "Devuelve c\u00f3digo de estado 200 (OK) si la API se encuentra activa.<br>",
+
+                "parameters": [],
+                "responses": {
+                    "200": {
+                        "description": "Se pudo conectar correctamente con la API"
+                    },
+                    "404": {
+                        "description": "No se pudo conectar con la API"
+                    }
+                }
+            }
+        }
+    },
+    "definitions": {
+        "Notificacion_pago": {
+            "id": "Notificacion_pago",
+            "required": [],
+            "properties": {
+                "transaccion": {
+                    "type": "integer"
+                },
+                "estado": {
+                    "type": "string",
+                    "enum": [
+                        "P",
+                        "V"
+                    ]
+                },
+                "concepto": {
+                    "type": "string",
+                    "enum": [
+                        "C",
+                        "P"
+                    ]
+                }
+            }
+        },
+        "InscripcionMesa": {
+            "id": "InscripcionMesa",
+            "required": [],
+            "properties": {
+                "inscripcion": {
+                    "type": "integer"
+                },
+                "nro_transaccion": {
+                    "type": "integer"
+                },
+                "apellido": {
+                    "type": "string"
+                },
+                "nombres": {
+                    "type": "string"
+                },
+                "genero": {
+                    "type": "string"
+                },
+                "nro_documento": {
+                    "type": "string"
+                },
+                "tipo_documento": {
+                    "type": "integer"
+                },
+                "pais_documento": {
+                    "type": "integer"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "telefono": {
+                    "type": "string"
+                },
+                "fecha_inscripcion": {
+                    "type": "string"
+                },
+                "estado": {
+                    "type": "string"
+                },
+                "llamado_mesa": {
+                    "type": "integer"
+                }
+            }
+        },
+        "Notificacion": {
+            "id": "Notificacion",
+            "required": [],
+            "properties": {
+                "fecha": {
+                    "type": "string"
+                },
+                "transacciones": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "Inscripcion": {
+            "id": "Inscripcion",
+            "required": [],
+            "properties": {
+                "inscripcion": {
+                    "type": "integer"
+                },
+                "nro_transaccion": {
+                    "type": "integer"
+                },
+                "apellido": {
+                    "type": "string"
+                },
+                "nombres": {
+                    "type": "string"
+                },
+                "genero": {
+                    "type": "string"
+                },
+                "nro_documento": {
+                    "type": "string"
+                },
+                "tipo_documento": {
+                    "type": "integer"
+                },
+                "pais_documento": {
+                    "type": "integer"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "telefono": {
+                    "type": "string"
+                },
+                "fecha_inscripcion": {
+                    "type": "string"
+                },
+                "estado": {
+                    "type": "string"
+                },
+                "propuesta": {
+                    "type": "integer"
+                },
+                "id_actividad": {
+                    "type": "integer"
+                },
+                "id_comision": {
+                    "type": "integer"
+                },
+                "sq_token": {
+                    "type": "string"
+                }
+            }
+        },
+        "Contacto": {
+            "id": "Contacto",
+            "required": [],
+            "properties": {
+                "email": {
+                    "type": "string"
+                },
+                "telefono": {
+                    "type": "string"
+                },
+                "persona": {
+                    "type": "integer"
+                }
+            }
+        },
+        "Persona": {
+            "id": "Persona",
+            "required": [],
+            "properties": {
+                "apellido": {
+                    "type": "string"
+                },
+                "nombres": {
+                    "type": "string"
+                },
+                "nombres_elegido": {
+                    "type": "string"
+                },
+                "apellido_nombres_ley": {
+                    "type": "string"
+                },
+                "genero": {
+                    "type": "string"
+                },
+                "fecha_nacimiento": {
+                    "type": "string"
+                },
+                "nacionalidad": {
+                    "type": "string"
+                },
+                "legajo": {
+                    "type": "string"
+                },
+                "pais_origen": {
+                    "type": "string"
+                },
+                "codigo_pais_procedencia": {
+                    "type": "string"
+                },
+                "nombre_pais_procedencia": {
+                    "type": "string"
+                },
+                "codigo_provincia_procedencia": {
+                    "type": "string"
+                },
+                "nombre_provincia_procedencia": {
+                    "type": "string"
+                },
+                "codigo_localidad_procedencia": {
+                    "type": "string"
+                },
+                "nombre_localidad_procedencia": {
+                    "type": "string"
+                },
+                "direccion_procedencia": {
+                    "type": "string"
+                },
+                "telefono_fijo": {
+                    "type": "string"
+                },
+                "telefono_celular": {
+                    "type": "string"
+                },
+                "mail": {
+                    "type": "string"
+                },
+                "documento": {
+                    "type": "string"
+                }
+            }
+        },
+        "Historia": {
+            "id": "Historia",
+            "required": [],
+            "properties": {
+                "titulo_araucano": {
+                    "type": "string"
+                },
+                "titulo_nombre": {
+                    "type": "string"
+                },
+                "responsable_academica": {
+                    "type": "string"
+                },
+                "propuesta": {
+                    "type": "string"
+                },
+                "propuesta_nombre": {
+                    "type": "string"
+                },
+                "plan_alumno": {
+                    "type": "string"
+                },
+                "titulo_esta_cumplido": {
+                    "type": "string"
+                },
+                "nro_resolucion_ministerial": {
+                    "type": "string"
+                },
+                "nro_resolucion_coneau": {
+                    "type": "string"
+                },
+                "nro_resolucion_spu": {
+                    "type": "string"
+                },
+                "nro_disposicion_spu": {
+                    "type": "string"
+                },
+                "nro_resolucion_institucion": {
+                    "type": "string"
+                },
+                "fecha_ingreso": {
+                    "type": "string"
+                },
+                "fecha_egreso": {
+                    "type": "string"
+                },
+                "tiene_sanciones": {
+                    "type": "string"
+                },
+                "titulo_anterior_nivel": {
+                    "type": "string"
+                },
+                "titulo_anterior_origen": {
+                    "type": "string"
+                },
+                "titulo_anterior_nacionalidad": {
+                    "type": "string"
+                },
+                "titulo_anterior_institucion": {
+                    "type": "string"
+                },
+                "titulo_anterior_denominacion": {
+                    "type": "string"
+                },
+                "titulo_anterior_revalidado": {
+                    "type": "string"
+                },
+                "titulo_anterior_nro_resolucion": {
+                    "type": "string"
+                },
+                "titulo_apto_ejercicio": {
+                    "type": "string"
+                },
+                "plan_vigente": {
+                    "type": "string"
+                },
+                "tipo": {
+                    "type": "string"
+                },
+                "actividad_nombre": {
+                    "type": "string"
+                },
+                "actividad_codigo": {
+                    "type": "string"
+                },
+                "creditos": {
+                    "type": "string"
+                },
+                "fecha": {
+                    "type": "string"
+                },
+                "nota": {
+                    "type": "string"
+                },
+                "resultado": {
+                    "type": "string"
+                },
+                "folio_fisico": {
+                    "type": "string"
+                },
+                "acta_resolucion": {
+                    "type": "string"
+                },
+                "promedio": {
+                    "type": "string"
+                },
+                "promedio_sin_aplazos": {
+                    "type": "string"
+                },
+                "forma_aprobacion": {
+                    "type": "string"
+                },
+                "es_optativa": {
+                    "type": "string"
+                },
+                "fecha_inicio_tramite": {
+                    "type": "string"
+                },
+                "nro_expediente": {
+                    "type": "string"
+                }
+            }
+        },
+        "Agenda": {
+            "id": "Agenda",
+            "required": [],
+            "properties": {
+                "tipo_actividad": {
+                    "type": "string"
+                },
+                "tipo_persona": {
+                    "type": "string"
+                },
+                "legajo": {
+                    "type": "string"
+                },
+                "actividad": {
+                    "type": "string"
+                },
+                "horario": {
+                    "type": "string"
+                },
+                "ubicacion": {
+                    "type": "string"
+                },
+                "modalidad": {
+                    "type": "string"
+                }
+            }
+        },
+        "Institucion": {
+            "id": "Institucion",
+            "required": [],
+            "properties": {
+                "institucion": {
+                    "type": "integer"
+                },
+                "codigo": {
+                    "type": "string"
+                },
+                "nombre": {
+                    "type": "string"
+                },
+                "nombre_abreviado": {
+                    "type": "string"
+                }
+            }
+        },
+        "ResponsableAcademica": {
+            "id": "ResponsableAcademica",
+            "required": [],
+            "properties": {
+                "responsable_academica": {
+                    "type": "integer"
+                },
+                "codigo": {
+                    "type": "string"
+                },
+                "nombre": {
+                    "type": "string"
+                },
+                "institucion": {
+                    "$ref": "#\/definitions\/Institucion"
+                }
+            }
+        },
+        "TipoPropuesta": {
+            "id": "TipoPropuesta",
+            "required": [],
+            "properties": {
+                "tipo": {
+                    "type": "integer"
+                },
+                "descripcion": {
+                    "type": "string"
+                }
+            }
+        },
+        "Propuesta": {
+            "id": "Propuesta",
+            "required": [],
+            "properties": {
+                "propuesta": {
+                    "type": "integer"
+                },
+                "propuesta_nombre_abreviado": {
+                    "type": "string"
+                },
+                "plan": {
+                    "type": "integer"
+                },
+                "plan_cobrable": {
+                    "type": "string"
+                },
+                "nro_transaccion": {
+                    "type": "integer"
+                }
+            }
+        },
+        "Oferta_cursos": {
+            "id": "Oferta_cursos",
+            "required": [],
+            "properties": {
+                "propuesta": {
+                    "type": "integer"
+                },
+                "propuesta_nombre": {
+                    "type": "string"
+                },
+                "actividad": {
+                    "type": "integer"
+                },
+                "actividad_nombre": {
+                    "type": "string"
+                },
+                "comision": {
+                    "type": "integer"
+                },
+                "comision_nombre": {
+                    "type": "string"
+                },
+                "ubicacion_nombre": {
+                    "type": "string"
+                },
+                "periodo_lectivo_nombre": {
+                    "type": "string"
+                },
+                "es_inscripcion_cerrada": {
+                    "type": "string"
+                },
+                "cupo_minimo": {
+                    "type": "integer"
+                },
+                "cupo_maximo": {
+                    "type": "integer"
+                },
+                "modalidades_cursada": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Modalidad"
+                    }
+                },
+                "horarios": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Horario"
+                    }
+                },
+                "es_cobrable": {
+                    "type": "string"
+                },
+                "costos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Costo"
+                    }
+                },
+                "estado": {
+                    "type": "string"
+                },
+                "docentes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Docente_"
+                    }
+                },
+                "periodo_inscripcion": {
+                    "$ref": "#\/definitions\/Periodo_inscripcion"
+                },
+                "periodo_dictado": {
+                    "$ref": "#\/definitions\/Periodo_dictado"
+                }
+            }
+        },
+        "Modalidad": {
+            "id": "Modalidad",
+            "required": [],
+            "properties": {
+                "valor": {
+                    "type": "integer"
+                },
+                "descripcion": {
+                    "type": "string"
+                }
+            }
+        },
+        "Horario": {
+            "id": "Horario",
+            "required": [],
+            "properties": {
+                "dia": {
+                    "type": "string"
+                },
+                "inicio": {
+                    "type": "string"
+                },
+                "fin": {
+                    "type": "string"
+                },
+                "tipo": {
+                    "type": "string"
+                },
+                "aula": {
+                    "type": "string"
+                }
+            }
+        },
+        "Costo": {
+            "id": "Costo",
+            "required": [],
+            "properties": {
+                "importe": {
+                    "type": "number"
+                },
+                "moneda": {
+                    "type": "string"
+                }
+            }
+        },
+        "Docente_": {
+            "id": "Docente_",
+            "required": [],
+            "properties": {
+                "docente": {
+                    "type": "string"
+                },
+                "cargo": {
+                    "type": "string"
+                }
+            }
+        },
+        "Periodo_inscripcion": {
+            "id": "Periodo_inscripcion",
+            "required": [],
+            "properties": {
+                "inicio": {
+                    "type": "string"
+                },
+                "fin": {
+                    "type": "string"
+                }
+            }
+        },
+        "Periodo_dictado": {
+            "id": "Periodo_dictado",
+            "required": [],
+            "properties": {
+                "inicio": {
+                    "type": "string"
+                },
+                "fin": {
+                    "type": "string"
+                }
+            }
+        },
+        "LicenciaEstudiantil": {
+            "id": "LicenciaEstudiantil",
+            "required": [],
+            "properties": {
+                "licencia": {
+                    "type": "integer"
+                },
+                "persona": {
+                    "type": "integer"
+                },
+                "licencia_financiera": {
+                    "type": "string"
+                },
+                "permite_rendir_examen": {
+                    "type": "string"
+                },
+                "alcance": {
+                    "type": "integer"
+                },
+                "alcance_descr": {
+                    "type": "string"
+                },
+                "fecha_desde": {
+                    "type": "string"
+                },
+                "fecha_hasta": {
+                    "type": "string"
+                },
+                "estado": {
+                    "type": "string"
+                },
+                "motivo": {
+                    "type": "integer"
+                },
+                "motivo_descr": {
+                    "type": "string"
+                },
+                "observaciones": {
+                    "type": "string"
+                },
+                "propuestas": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Propuesta"
+                    }
+                }
+            }
+        },
+        "Status": {
+            "id": "Status",
+            "required": [],
+            "properties": {
+                "resultado": {
+                    "type": "string"
+                }
+            }
+        },
+        "AlumnosPasivos": {
+            "id": "AlumnosPasivos",
+            "required": [],
+            "properties": {
+                "persona": {
+                    "type": "integer"
+                },
+                "propuesta": {
+                    "type": "integer"
+                },
+                "propuesta_nombre_abreviado": {
+                    "type": "string"
+                },
+                "plan": {
+                    "type": "integer"
+                },
+                "plan_cobrable": {
+                    "type": "string"
+                },
+                "nro_transaccion": {
+                    "type": "integer"
+                },
+                "historial": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/HistorialPasivos"
+                    }
+                }
+            }
+        },
+        "HistorialPasivos": {
+            "id": "HistorialPasivos",
+            "required": [],
+            "properties": {
+                "fecha_pasivo": {
+                    "type": "string"
+                },
+                "fecha_activo": {
+                    "type": "string"
+                },
+                "motivo_calidad": {
+                    "type": "integer"
+                },
+                "motivo_calidad_nombre": {
+                    "type": "string"
+                },
+                "motivo_calidad_descripcion": {
+                    "type": "string"
+                }
+            }
+        },
+        "Docente": {
+            "id": "Docente",
+            "required": [],
+            "properties": {
+                "docente": {
+                    "type": "integer"
+                },
+                "legajo": {
+                    "type": "string"
+                },
+                "pais_documento": {
+                    "type": "integer"
+                },
+                "tipo_documento": {
+                    "type": "integer"
+                },
+                "nro_documento": {
+                    "type": "string"
+                },
+                "apellido": {
+                    "type": "string"
+                },
+                "nombres": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                }
+            }
+        },
+        "ResponsabilidadComision": {
+            "id": "ResponsabilidadComision",
+            "required": [],
+            "properties": {
+                "responsabilidad": {
+                    "type": "string"
+                },
+                "comision": {
+                    "$ref": "#\/definitions\/Comision"
+                }
+            }
+        },
+        "Ubicacion": {
+            "id": "Ubicacion",
+            "required": [],
+            "properties": {
+                "ubicacion": {
+                    "type": "integer"
+                },
+                "nombre": {
+                    "type": "string"
+                }
+            }
+        },
+        "Actividad": {
+            "id": "Actividad",
+            "required": [],
+            "properties": {
+                "codigo": {
+                    "type": "string"
+                },
+                "nombre": {
+                    "type": "string"
+                }
+            }
+        },
+        "MesaExamen": {
+            "id": "MesaExamen",
+            "required": [],
+            "properties": {
+                "mesa_examen": {
+                    "type": "integer"
+                },
+                "nombre": {
+                    "type": "string"
+                },
+                "catedra": {
+                    "type": "string"
+                },
+                "nombre_modalidades": {
+                    "type": "string"
+                },
+                "nombre_instancias": {
+                    "type": "string"
+                },
+                "ubicacion": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Ubicacion"
+                    }
+                },
+                "actividad": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Actividad"
+                    }
+                }
+            }
+        },
+        "LlamadoMesa": {
+            "id": "LlamadoMesa",
+            "required": [],
+            "properties": {
+                "llamado_mesa": {
+                    "type": "integer"
+                },
+                "fecha": {
+                    "type": "string"
+                },
+                "hora_inicio": {
+                    "type": "string"
+                },
+                "hora_finalizacion": {
+                    "type": "string"
+                },
+                "cupo": {
+                    "type": "integer"
+                },
+                "mesa_examen": {
+                    "$ref": "#\/definitions\/MesaExamen"
+                }
+            }
+        },
+        "RolLlamadoMesa": {
+            "id": "RolLlamadoMesa",
+            "required": [],
+            "properties": {
+                "rol": {
+                    "type": "string"
+                },
+                "llamado_mesa": {
+                    "$ref": "#\/definitions\/LlamadoMesa"
+                }
+            }
+        },
+        "AlumnosCambiosCalidades": {
+            "id": "AlumnosCambiosCalidades",
+            "required": [],
+            "properties": {
+                "persona": {
+                    "type": "integer",
+                    "example": 127
+                },
+                "propuesta": {
+                    "type": "integer",
+                    "example": 34
+                },
+                "propuesta_nombre_abreviado": {
+                    "type": "string",
+                    "example": "Paleontolog\u00eda"
+                },
+                "plan": {
+                    "type": "integer",
+                    "example": 37
+                },
+                "plan_cobrable": {
+                    "type": "string",
+                    "example": "S"
+                },
+                "nro_transaccion": {
+                    "type": "integer",
+                    "example": 1797
+                },
+                "historial": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/HistorialCambiosCalidades"
+                    }
+                }
+            }
+        },
+        "HistorialCambiosCalidades": {
+            "id": "HistorialCambiosCalidades",
+            "required": [],
+            "properties": {
+                "fecha": {
+                    "type": "string",
+                    "example": "2024-01-25 10:09:16.964312-03"
+                },
+                "calidad": {
+                    "type": "string",
+                    "example": "P"
+                },
+                "motivo_calidad": {
+                    "type": "integer",
+                    "example": 10
+                },
+                "motivo_calidad_nombre": {
+                    "type": "string",
+                    "example": "Falta de pago"
+                },
+                "motivo_calidad_descripcion": {
+                    "type": "string",
+                    "example": "Baja por falta de pago"
+                }
+            }
+        },
+        "Convocatoria": {
+            "id": "Convocatoria",
+            "required": [],
+            "properties": {
+                "convocatoria": {
+                    "type": "integer"
+                },
+                "titulo": {
+                    "type": "string"
+                }
+            }
+        },
+        "DatoCensal": {
+            "id": "DatoCensal",
+            "required": [],
+            "properties": {
+                "campo": {
+                    "type": "string"
+                },
+                "etiqueta": {
+                    "type": "string"
+                },
+                "valor": {
+                    "type": "string"
+                }
+            }
+        },
+        "Nacionalidad": {
+            "id": "Nacionalidad",
+            "required": [],
+            "properties": {
+                "valor": {
+                    "type": "string"
+                },
+                "descripcion": {
+                    "type": "string"
+                }
+            }
+        },
+        "DatosAcademicos": {
+            "id": "DatosAcademicos",
+            "required": [],
+            "properties": {
+                "propuesta": {
+                    "type": "integer"
+                },
+                "descripcion": {
+                    "type": "string"
+                },
+                "promedio_con_aplazos": {
+                    "type": "float"
+                },
+                "promedio_sin_aplazos": {
+                    "type": "float"
+                },
+                "cantidad_actividades_aprobadas": {
+                    "type": "integer"
+                }
+            }
+        },
+        "DocumentoAspirante": {
+            "id": "DocumentoAspirante",
+            "required": [],
+            "properties": {
+                "requisito": {
+                    "type": "integer"
+                },
+                "nombre": {
+                    "type": "string"
+                },
+                "extension": {
+                    "type": "string"
+                },
+                "uuid_rdi": {
+                    "type": "string"
+                },
+                "obligatorio": {
+                    "type": "string"
+                },
+                "no_posee": {
+                    "type": "string"
+                }
+            }
+        },
+        "Reapertura": {
+            "id": "Reapertura",
+            "required": [],
+            "properties": {
+                "fecha_reapertura": {
+                    "type": "string",
+                    "example": "2024-01-10 11:45:36"
+                },
+                "fecha_respuesta": {
+                    "type": "string",
+                    "example": "2024-01-20 10:28:00"
+                },
+                "datos_censales": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/DatoCensal"
+                    },
+                    "example": [
+                        {
+                            "campo": "cantidad_hijos",
+                            "etiqueta": "Cantidad de hijos",
+                            "valor": "2"
+                        }
+                    ]
+                },
+                "documentos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/DocumentoAspirante"
+                    },
+                    "example": [
+                        {
+                            "requisito": 502,
+                            "nombre": "Recibo de Sueldo",
+                            "extension": "pdf",
+                            "uuid_rdi": "52be88c7-5a90-49b1-9604-8810303456",
+                            "obligatorio": "S",
+                            "no_posee": "N"
+                        }
+                    ]
+                }
+            }
+        },
+        "Alcance": {
+            "id": "Alcance",
+            "required": [],
+            "properties": {
+                "valor": {
+                    "type": "integer"
+                },
+                "descripcion": {
+                    "type": "string"
+                },
+                "entidades": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Entidades"
+                    }
+                }
+            }
+        },
+        "Entidades": {
+            "id": "Entidades",
+            "required": [],
+            "properties": {
+                "valor": {
+                    "type": "integer"
+                },
+                "descripcion": {
+                    "type": "string"
+                }
+            }
+        },
+        "AspiranteConvocatoria": {
+            "id": "AspiranteConvocatoria",
+            "required": [],
+            "properties": {
+                "pais_documento": {
+                    "type": "integer"
+                },
+                "tipo_documento": {
+                    "type": "integer"
+                },
+                "nro_documento": {
+                    "type": "string"
+                },
+                "apellido": {
+                    "type": "string"
+                },
+                "nombres": {
+                    "type": "string"
+                },
+                "genero": {
+                    "type": "string"
+                },
+                "identidad_genero": {
+                    "type": "integer"
+                },
+                "identidad_genero_otro": {
+                    "type": "string"
+                },
+                "fecha_nacimiento": {
+                    "type": "string"
+                },
+                "nacionalidad": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Nacionalidad"
+                    }
+                },
+                "cuil": {
+                    "type": "string"
+                },
+                "email": {
+                    "type": "string"
+                },
+                "datos_censales": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/DatoCensal"
+                    }
+                },
+                "datos_academicos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/DatosAcademicos"
+                    }
+                },
+                "formulario": {
+                    "type": "integer"
+                },
+                "hash": {
+                    "type": "string"
+                },
+                "fecha_respuesta": {
+                    "type": "string",
+                    "example": "2024-01-05 09:30:00"
+                },
+                "documentos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/DocumentoAspirante"
+                    },
+                    "example": [
+                        {
+                            "requisito": 501,
+                            "nombre": "Comprobante de Alquiler",
+                            "extension": null,
+                            "uuid_rdi": null,
+                            "obligatorio": "N",
+                            "no_posee": "S"
+                        },
+                        {
+                            "requisito": 502,
+                            "nombre": "Recibo de Sueldo",
+                            "extension": "pdf",
+                            "uuid_rdi": "f90b06eb-73de-4bd3-bddc-5601f7343522",
+                            "obligatorio": "S",
+                            "no_posee": "N"
+                        }
+                    ]
+                },
+                "reaperturas": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Reapertura"
+                    }
+                }
+            }
+        },
+        "DefinicionConvocatoria": {
+            "id": "DefinicionConvocatoria",
+            "required": [],
+            "properties": {
+                "titulo": {
+                    "type": "string"
+                },
+                "descripcion": {
+                    "type": "string"
+                },
+                "fecha_desde": {
+                    "type": "string"
+                },
+                "fecha_hasta": {
+                    "type": "string"
+                },
+                "fecha_evaluacion_ha_desde": {
+                    "type": "string"
+                },
+                "fecha_evaluacion_ha_hasta": {
+                    "type": "string"
+                },
+                "activo": {
+                    "type": "string"
+                },
+                "kolla_id_habilitacion": {
+                    "type": "integer"
+                },
+                "kolla_unidad_gestion": {
+                    "type": "integer"
+                },
+                "edad_desde": {
+                    "type": "integer"
+                },
+                "edad_hasta": {
+                    "type": "integer"
+                },
+                "trabaja": {
+                    "type": "string"
+                },
+                "tiene_hijos": {
+                    "type": "string"
+                },
+                "alquila": {
+                    "type": "string"
+                },
+                "tiene_cobertura_de_salud": {
+                    "type": "string"
+                },
+                "vive_cursa_misma_localidad": {
+                    "type": "string"
+                },
+                "alcance": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Alcance"
+                    }
+                },
+                "modalidades": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Modalidad"
+                    }
+                },
+                "ubicaciones": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/Ubicacion"
+                    }
+                },
+                "datos_censales": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/DatoCensalDefinicion"
+                    }
+                },
+                "documentos": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/DocumentoDefinicion"
+                    },
+                    "example": [
+                        {
+                            "requisito": 501,
+                            "nombre": "Comprobante de Alquiler",
+                            "obligatorio": "N"
+                        },
+                        {
+                            "requisito": 502,
+                            "nombre": "Recibo de Sueldo",
+                            "obligatorio": "S"
+                        }
+                    ]
+                }
+            }
+        },
+        "DatoCensalDefinicion": {
+            "id": "DatoCensalDefinicion",
+            "required": [],
+            "properties": [
+                {
+                    "etiqueta": {
+                        "type": "string"
+                    }
+                }
+            ]
+        },
+        "DocumentoDefinicion": {
+            "id": "DocumentoDefinicion",
+            "required": [],
+            "properties": {
+                "requisito": {
+                    "type": "integer"
+                },
+                "nombre": {
+                    "type": "string"
+                },
+                "obligatorio": {
+                    "type": "string"
+                }
+            }
+        },
+        "DefinicionConvocatoriaPut": {
+            "id": "DefinicionConvocatoriaPut",
+            "required": [],
+            "properties": {
+                "fecha_desde": {
+                    "type": "string"
+                },
+                "fecha_hasta": {
+                    "type": "string"
+                },
+                "fecha_evaluacion_ha_desde": {
+                    "type": "string"
+                },
+                "fecha_evaluacion_ha_hasta": {
+                    "type": "string"
+                },
+                "descripcion": {
+                    "type": "string"
+                }
+            }
+        },
+        "Alumno": {
+            "id": "Alumno",
+            "required": [],
+            "properties": {
+                "email": {
+                    "type": "string",
+                    "example": "example@gmail.com"
+                },
+                "telefono": {
+                    "type": "string",
+                    "example": "011|1598456321"
+                }
+            }
+        },
+        "AlumnoCertificado": {
+            "id": "AlumnoCertificado",
+            "required": [],
+            "properties": {
+                "cumple_condiciones": {
+                    "type": "boolean",
+                    "example": true
+                }
+            }
+        },
+        "Curso": {
+            "id": "Curso",
+            "required": [],
+            "properties": {
+                "id_curso": {
+                    "type": "integer"
+                },
+                "id_curso_externo": {
+                    "type": "integer"
+                },
+                "plataforma": {
+                    "$ref": "#\/definitions\/Plataforma"
+                },
+                "comisiones": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    }
+                }
+            }
+        },
+        "CursoPost": {
+            "id": "CursoPost",
+            "required": [],
+            "properties": {
+                "plataforma": {
+                    "type": "integer"
+                },
+                "id_curso_externo": {
+                    "type": "integer"
+                }
+            }
+        },
+        "CursoPut": {
+            "id": "CursoPut",
+            "required": [],
+            "properties": {
+                "plataforma": {
+                    "type": "integer"
+                },
+                "id_curso_externo": {
+                    "type": "integer"
+                }
+            }
+        },
+        "InscripcionCurso": {
+            "id": "InscripcionCurso",
+            "required": [],
+            "properties": {
+                "estado": {
+                    "type": "string"
+                },
+                "descripcion": {
+                    "type": "string"
+                }
+            }
+        },
+        "AlumnoCurso": {
+            "id": "AlumnoCurso",
+            "required": [],
+            "properties": {
+                "legajo": {
+                    "type": "string"
+                },
+                "documento_tipo": {
+                    "type": "string"
+                },
+                "documento_nro": {
+                    "type": "string"
+                },
+                "apellido": {
+                    "type": "string"
+                },
+                "nombres": {
+                    "type": "string"
+                },
+                "instancias": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "inscripcion": {
+                    "$ref": "#\/definitions\/InscripcionCurso"
+                }
+            }
+        },
+        "Plataforma": {
+            "id": "Plataforma",
+            "required": [],
+            "properties": {
+                "id": {
+                    "type": "integer"
+                },
+                "nombre": {
+                    "type": "string"
+                }
+            }
+        },
+        "Preinscripto": {
+            "id": "Preinscripto",
+            "required": [],
+            "properties": {
+                "usuario": {
+                    "type": "string"
+                },
+                "id_preinscripcion": {
+                    "type": "string"
+                }
+            }
+        },
+        "Turno": {
+            "id": "Turno",
+            "required": [],
+            "properties": {
+                "turno": {
+                    "type": "integer"
+                },
+                "nombre": {
+                    "type": "string"
+                }
+            }
+        },
+        "info": {
+            "id": "info",
+            "required": [],
+            "properties": {
+                "nombre": {
+                    "type": "string"
+                },
+                "version": {
+                    "type": "string"
+                },
+                "api_version": {
+                    "type": "string"
+                },
+                "api_major": {
+                    "type": "string"
+                },
+                "api_minor": {
+                    "type": "string"
+                }
+            }
+        },
+        "ReaperturasConvocatorias": {
+            "id": "ReaperturasConvocatorias",
+            "required": [],
+            "properties": {
+                "id_convocatoria": {
+                    "type": "integer",
+                    "example": 46
+                },
+                "cuil": {
+                    "type": "string",
+                    "example": "20302587419"
+                },
+                "fecha_hasta": {
+                    "type": "string",
+                    "example": "2024-03-30"
+                },
+                "observaciones": {
+                    "type": "string",
+                    "example": "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Suspendisse cursus massa ac sodales facilisis."
+                },
+                "datos_censales": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "example": [
+                        "cantidad_hijos",
+                        "cantidad_familia",
+                        "trabajo_existe"
+                    ]
+                },
+                "documentos": {
+                    "type": "array",
+                    "items": {
+                        "type": "integer"
+                    },
+                    "example": [
+                        501,
+                        502,
+                        503
+                    ]
+                }
+            }
+        },
+        "Comision": {
+            "id": "Comision",
+            "required": [],
+            "properties": {
+                "comision": {
+                    "type": "integer"
+                },
+                "nombre": {
+                    "type": "string"
+                },
+                "catedra": {
+                    "type": "string"
+                },
+                "modalidades": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "instancias": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    }
+                },
+                "turno": {
+                    "$ref": "#\/definitions\/Turno"
+                },
+                "ubicacion": {
+                    "$ref": "#\/definitions\/Ubicacion"
+                },
+                "actividad": {
+                    "$ref": "#\/definitions\/Actividad"
+                },
+                "periodo_lectivo": {
+                    "$ref": "#\/definitions\/PeriodoLectivo"
+                },
+                "horarios": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/HorarioComision"
+                    }
+                },
+                "docentes": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/DocenteComision"
+                    }
+                }
+            }
+        },
+        "HorarioComision": {
+            "id": "HorarioComision",
+            "required": [],
+            "properties": {
+                "dia": {
+                    "type": "string"
+                },
+                "inicio": {
+                    "type": "string"
+                },
+                "fin": {
+                    "type": "string"
+                }
+            }
+        },
+        "PeriodoLectivo": {
+            "id": "PeriodoLectivo",
+            "required": [],
+            "properties": {
+                "periodo_lectivo": {
+                    "type": "integer"
+                },
+                "nombre": {
+                    "type": "string"
+                }
+            }
+        },
+        "DocenteComision": {
+            "id": "DocenteComision",
+            "required": [],
+            "properties": {
+                "responsabilidad": {
+                    "type": "string"
+                },
+                "docente": {
+                    "type": "integer"
+                },
+                "legajo": {
+                    "type": "string"
+                },
+                "documento": {
+                    "type": "string"
+                },
+                "apellido": {
+                    "type": "string"
+                },
+                "nombres": {
+                    "type": "string"
+                }
+            }
+        },
+        "AlumnosNoRegulares": {
+            "id": "AlumnosNoRegulares",
+            "required": [],
+            "properties": {
+                "persona": {
+                    "type": "integer"
+                },
+                "propuesta": {
+                    "type": "integer"
+                },
+                "propuesta_nombre_abreviado": {
+                    "type": "string"
+                },
+                "plan": {
+                    "type": "integer"
+                },
+                "plan_cobrable": {
+                    "type": "string"
+                },
+                "nro_transaccion": {
+                    "type": "integer"
+                },
+                "historial": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/HistorialNoRegulares"
+                    }
+                }
+            }
+        },
+        "HistorialNoRegulares": {
+            "id": "HistorialNoRegulares",
+            "required": [],
+            "properties": {
+                "fecha_perdida_regularidad": {
+                    "type": "string"
+                },
+                "fecha_readmision": {
+                    "type": "string"
+                },
+                "causas": {
+                    "type": "array",
+                    "items": {
+                        "$ref": "#\/definitions\/causasNoRegulares"
+                    }
+                }
+            }
+        },
+        "causasNoRegulares": {
+            "id": "causasNoRegulares",
+            "required": [],
+            "properties": {
+                "causa": {
+                    "type": "integer"
+                },
+                "causa_nombre": {
+                    "type": "string"
+                }
+            }
+        },
+        "Plan": {
+            "id": "Plan",
+            "required": [],
+            "properties": {
+                "plan": {
+                    "type": "integer"
+                },
+                "codigo": {
+                    "type": "string"
+                },
+                "nombre": {
+                    "type": "string"
+                },
+                "estado": {
+                    "type": "string"
+                }
+            }
+        },
+        "PropuestaPlan": {
+            "id": "PropuestaPlan",
+            "required": [],
+            "properties": {
+                "propuesta": {
+                    "type": "integer"
+                },
+                "codigo": {
+                    "type": "string"
+                },
+                "nombre": {
+                    "type": "string"
+                },
+                "tipo": {
+                    "type": "string"
+                }
+            }
+        },
+        "PlanVersion": {
+            "id": "PlanVersion",
+            "required": [],
+            "properties": {
+                "plan_version": {
+                    "type": "integer"
+                },
+                "codigo": {
+                    "type": "string"
+                },
+                "nombre": {
+                    "type": "string"
+                },
+                "estado": {
+                    "type": "string"
+                },
+                "fecha_entrada_vigencia": {
+                    "type": "string"
+                },
+                "propuesta": {
+                    "$ref": "#\/definitions\/PropuestaPlan"
+                },
+                "plan": {
+                    "$ref": "#\/definitions\/Plan"
+                }
+            }
+        },
+        "Actividades": {
+            "id": "Actividades",
+            "required": [],
+            "properties": {
+                "codigo": {
+                    "type": "string"
+                },
+                "nombre": {
+                    "type": "string"
+                },
+                "optativa": {
+                    "type": "boolean"
+                }
+            }
+        }
+    }
+}
