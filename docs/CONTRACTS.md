@@ -1,0 +1,9 @@
+# Contratos del coordinador (fuente de verdad para agentes)
+- Backend: `backend/` Java 25, Spring Boot 4.0.10, Maven Wrapper. Paquete raiz `ar.linsaftw.demo`; un paquete por modulo (ownership exclusivo):
+  preinscripcion(G01) inscripcion(G02,G03) catalogo(G07) notas(G06) acceso(G04) araucano(A01) interop(W01) tablero(W02) simulador(W03) pagos(E01) tickets(AI01) adaptadores(puertos+REST v1/v2 compat) comun(shared, solo coordinador).
+- API propia `/api/demo/v1/<modulo>/...`; nunca endpoints nuevos bajo `/rest/v1|v2`. OpenAPI en `contracts/demo-v1.yaml` (solo coordinador/agente OpenAPI edita).
+- Migraciones Flyway `backend/src/main/resources/db/migration/V<rango>__*.sql`, rangos: comun 1-99, acceso 100-199, catalogo 200-299, preinscripcion 300-399, inscripcion 400-499, notas 500-599, araucano 600-699, interop 700-799, tablero 800-899, simulador 900-999, pagos 1000-1099, tickets 1100-1199. Cada migracion reversible con `U` documentado en `db/rollback/`.
+- Frontend: `frontend/` React+TS+Vite, un directorio por modulo `src/features/<modulo>`; rutas y shell solo coordinador. Marca original "Campus Abierto Demo", no logo SIU.
+- Tests: JUnit5 + Testcontainers PostgreSQL 17 (fijo), sin H2. Playwright en `e2e/`. Datos sinteticos deterministas semilla 2027 en `fixtures/`.
+- Lockfiles (`pom.xml`, `package-lock.json`, `composer.lock`) los edita solo el coordinador; pedir dependencias en `docs/swarm/deps-requests.md`.
+- Prohibido: datos reales, correo real, pagos reales, marca SIU como afiliacion.
