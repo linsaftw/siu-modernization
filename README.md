@@ -97,3 +97,7 @@ Resumen a 2026-12-04 (HEAD `93d5b96`), corrida real de `make verify`:
 ## Licencia
 
 El código propio del repositorio se publica como código abierto bajo Apache License 2.0 (decisión del titular, 2026-12-04). Los componentes de terceros conservan sus propios términos (en particular SIU-TOBA, con "LICENCIA DE USO" propia). Ver [LICENSE](LICENSE) y [NOTICE](NOTICE).
+
+## Repositorio hermano
+
+La compatibilidad con Toba se mide en [linsaftw/siu-toba-modern](https://github.com/linsaftw/siu-toba-modern) (fork con atribucion; paridad en `modern/PARITY.md`, hoy menor al 1%). Guarani REST solo es compatible en status/info; el resto responde 501.
