@@ -481,7 +481,11 @@ uso: scripts/dev.sh <comando>
   verify-batch [--sha SHA] [--force]  un build por SHA, un owner del lock; reusa PASS del SHA si existe
   verify               backend + frontend + e2e (todos, exit 1 si alguno no pasa)
   verify-backend | verify-frontend | verify-e2e | compat (T=Clase para un test)
-  backend | frontend | e2e | toba (V=3.5.2|3.4.3) | benchmark
+  backend | frontend | e2e | toba (V=3.5.2|3.4.3)
+  benchmark            benchmarks/compare.sh: Java vs Node, 10/100/500 VU, 3-5 reps, umbral p95 +10%
+  smoke                health de SMOKE_URLS y evidencia en .artifacts/<run-id>/
+  collect-evidence <run_dir>   archiva y verifica otro run (sha256) en un run propio
+  reproduce <run_dir>          verifica hashes y muestra start_sha/comando; no ejecuta nada
   demo | demo-down     stack demo (demo-down sin -v); demo-urls imprime puertos de .env; frontend-hash
                        hash del arbol frontend/ (build arg del web, label org.siu.frontend-tree)
   Todo lo pesado: flock unico, guarda de disco (MIN_GB=$MIN_GB), run-id en .artifacts/runs/<id>/ (RUN_ID=...).
@@ -508,7 +512,10 @@ case "${1:-help}" in
   e2e|verify-e2e)             run_gate e2e ;;
   compat)           run_gate compat ;;
   toba)             run_gate toba ;;
-  benchmark)        run_gate benchmark ;;
+  benchmark)        shift; heavy_lock; exec "$ROOT/benchmarks/compare.sh" "$@" ;;
+  smoke)            shift; exec "$ROOT/scripts/evidence/run.sh" smoke "$@" ;;
+  collect-evidence) shift; exec "$ROOT/scripts/evidence/run.sh" collect "$@" ;;
+  reproduce)        shift; exec "$ROOT/scripts/evidence/run.sh" reproduce "$@" ;;
   frontend-hash)    frontend_hash ;;
   demo-urls)        cmd_demo_urls ;;
   _check-bundle)    shift; cmd_check_bundle "$@" ;;

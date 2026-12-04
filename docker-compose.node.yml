@@ -1,0 +1,30 @@
+# Override para el backend Node (backend-node/) junto al PostgreSQL del stack demo.
+# Uso: docker compose -f docker-compose.yml -f docker-compose.node.yml up -d --build --wait node
+#
+# - Servicio `node` nuevo; `db` se reutiliza tal cual (mismo volumen, misma base).
+# - `up --wait` espera el healthcheck de `db` (service_healthy) y el de `node`.
+# - Solo se recrea el servicio cuyo config o imagen cambio: no usar down/up por corrida.
+# - Puerto publicado solo en loopback (127.0.0.1), como el resto del stack.
+# - Ninguna credencial real: DEMO_DB_PASSWORD sale de .env sintetico.
+services:
+  node:
+    build:
+      context: ./backend-node
+      dockerfile: Dockerfile
+    image: siu-demo-node:local
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: "8080"
+      DATABASE_URL: postgresql://${DEMO_DB_USER:-campus}:${DEMO_DB_PASSWORD:?define DEMO_DB_PASSWORD in .env}@db:5432/${DEMO_DB_NAME:-campus_demo}
+    ports:
+      - "127.0.0.1:${DEMO_NODE_PORT:-18080}:8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/demo/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s

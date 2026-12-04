@@ -10,7 +10,8 @@ ARGS ?=
 
 .DEFAULT_GOAL := help
 .PHONY: help doctor bootstrap env status status-json changed quick verify verify-backend verify-frontend verify-e2e \
-        compat baseline benchmark checkpoint logs demo demo-urls demo-down seed compose-config reset-demo
+        compat baseline benchmark checkpoint logs demo demo-urls demo-down seed compose-config reset-demo \
+        verify-batch stop-demo restore-demo
 
 help:
 	@echo "make doctor            herramientas, JDK 25, disco, lock, estado del repo"
@@ -33,6 +34,9 @@ help:
 	@echo "make demo-down         baja el stack demo sin borrar volumenes"
 	@echo "                       clon en paralelo: COMPOSE_PROJECT_NAME=<otro> DEMO_WEB_PORT=<p> DEMO_APP_PORT=<p> DEMO_DB_VOLUME=<otro>-db make demo"
 	@echo "make reset-demo CONFIRM=yes   borra el volumen demo y reconstruye (destructivo)"
+	@echo "make verify-batch [ARGS=--sha SHA]  un build por SHA para el lote"
+	@echo "make stop-demo         alias explicito de demo-down (sin -v)"
+	@echo "make restore-demo SNAPSHOT=<dir> CONFIRM=yes  verifica snapshot sintetico (carga pendiente)"
 
 doctor:
 	@$(DEV) doctor
@@ -57,7 +61,24 @@ quick:
 	@$(DEV) quick
 
 compose-config: env
-	@$(COMPOSE) -f docker-compose.yml config -q && echo "compose config: ok"
+	@$(COMPOSE) -f docker-compose.yml -f docker-compose.node.yml config -q && echo "compose config: ok"
+
+# Un batch = un build por SHA; reusa PASS del SHA si existe (ver scripts/dev.sh verify-batch).
+verify-batch: env compose-config
+	@$(DEV) verify-batch $(ARGS)
+
+# Baja el stack demo sin borrar volumenes (demo-down no usa -v).
+stop-demo:
+	@$(DEV) demo-down
+
+# Verifica un snapshot sintetico (SNAPSHOT=<dir con sha256sums.txt>) antes de cualquier carga.
+# La carga real a la BD todavia no esta implementada: el target falla despues de verificar.
+restore-demo: env
+	@test -n "$(SNAPSHOT)" || (echo "uso: make restore-demo SNAPSHOT=<run-dir-sintetico> CONFIRM=yes"; exit 2)
+	@test "$(CONFIRM)" = "yes" || (echo "refusing: set CONFIRM=yes (la restauracion sera destructiva sobre la BD demo)"; exit 2)
+	@scripts/evidence/run.sh verify "$(SNAPSHOT)" || exit 1
+	@jq -e '.kind == "snapshot" and .synthetic == true' "$(SNAPSHOT)/manifest.json" >/dev/null || (echo "refusing: el snapshot no esta marcado sintetico"; exit 1)
+	@echo "restore-demo: hashes OK; carga a la BD demo NO implementada aun (ver docs/swarm/infra-requests.md)"; exit 3
 
 verify: env compose-config
 	@$(DEV) verify || { echo "make verify: FALLO (ver resumen arriba)"; exit 1; }
