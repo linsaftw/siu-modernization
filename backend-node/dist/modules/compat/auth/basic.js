@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-const REALM = 'Guarani compat (sintetico)';
-export const CABECERA_WWW_AUTHENTICATE = `Basic realm="${REALM}", charset="UTF-8"`;
+/** Igual al oraculo Java (curl -i). El hook global de platform/http tambien lo fija en todo 401. */
+export const CABECERA_WWW_AUTHENTICATE = 'Basic realm="Realm"';
 /** Compara digests SHA-256 de longitud fija para no filtrar longitud con timingSafeEqual. */
 function igualSeguro(a, b) {
     const da = createHash('sha256').update(a, 'utf8').digest();

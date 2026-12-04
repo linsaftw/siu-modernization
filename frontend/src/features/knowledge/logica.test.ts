@@ -56,12 +56,12 @@ describe('agruparRadar', () => {
 
 describe('filtrarBiblioteca', () => {
   const items = [
-    { titulo: 'Redes neuronales', doi: '10.1000/abc' },
-    { titulo: 'Mecánica cuántica', doi: '10.2000/xyz' },
+    { titulo: 'Redes neuronales', doiCrudo: '10.1000/abc' },
+    { titulo: 'Mecánica cuántica', doiCrudo: '10.2000/xyz' },
   ]
   it('vacio devuelve todo y el filtro ignora mayusculas', () => {
     expect(filtrarBiblioteca(items, '')).toHaveLength(2)
-    expect(filtrarBiblioteca(items, 'REDES').map((i) => i.doi)).toEqual(['10.1000/abc'])
+    expect(filtrarBiblioteca(items, 'REDES').map((i) => i.doiCrudo)).toEqual(['10.1000/abc'])
     expect(filtrarBiblioteca(items, '10.2000')).toHaveLength(1)
   })
 })

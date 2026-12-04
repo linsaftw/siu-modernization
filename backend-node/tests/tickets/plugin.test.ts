@@ -63,11 +63,13 @@ describe('validacion de cuerpos (TicketRequest / DecisionRequest)', () => {
 });
 
 describe('plugin Fastify de tickets', () => {
-  it('sin sesion responde 401 NO_AUTENTICADO', async () => {
+  it('sin sesion responde 401 vacio y sin Content-Type, como el oraculo', async () => {
     const instancia = await armar(undefined);
     const res = await instancia.inject({ method: 'POST', url: BASE_TICKETS, payload: CUERPO_VALIDO });
+    // Oraculo Java (POST tickets sin sesion): 401, sin Content-Type y cuerpo vacio.
     expect(res.statusCode).toBe(401);
-    expect(res.json()).toEqual({ codigo: 'NO_AUTENTICADO', mensaje: 'Se requiere autenticacion' });
+    expect(res.headers['content-type']).toBeUndefined();
+    expect(res.body).toBe('');
   });
 
   it('crear responde 201 la primera vez y 200 con la misma clave', async () => {

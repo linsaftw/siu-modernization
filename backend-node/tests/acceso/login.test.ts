@@ -9,6 +9,7 @@ import type { ConnectablePool, ReleasableClient } from '../../src/platform/db/po
 import type { ClaveHasher } from '../../src/modules/acceso/clave-hasher.js';
 import type { LimitadorTasa } from '../../src/modules/acceso/limitador-tasa.js';
 import { errorToResponse } from '../../src/platform/http/errors.js';
+import { registrarCabecerasOraculo } from '../../src/platform/http/cabeceras.js';
 import { AlmacenSesiones, NOMBRE_COOKIE_SESION } from '../../src/platform/auth/sesion.js';
 import { accesoPlugin, BASE_ACCESO } from '../../src/modules/acceso/index.js';
 
@@ -64,6 +65,8 @@ const limitadorAbierto: LimitadorTasa = { permitir: () => true } as unknown as L
 
 async function construir(opciones: { almacen?: AlmacenSesiones; limitador?: LimitadorTasa; auditoria?: unknown[][] } = {}): Promise<FastifyInstance> {
   const app = Fastify({ logger: false });
+  // Mismas cabeceras que buildServer (Content-Type sin charset, seguridad del oraculo).
+  registrarCabecerasOraculo(app);
   app.setErrorHandler((error: unknown, _request, reply) => {
     const r = errorToResponse(error);
     for (const [nombre, valor] of Object.entries(r.headers)) {
@@ -134,10 +137,13 @@ describe('acceso: sesion, csrf, logout', () => {
     const headers = { cookie: c.cookie, 'x-csrf-token': c.token };
     const claveMala = await app.inject({ method: 'POST', url: `${BASE_ACCESO}/sesiones`, headers, payload: { usuario: 'alumno.a', clave: 'Clave-Incorrecta-2027' } });
     const inexistente = await app.inject({ method: 'POST', url: `${BASE_ACCESO}/sesiones`, headers, payload: { usuario: 'no.existe.sintetico', clave: 'Clave-Incorrecta-2027' } });
+    // Oraculo Java (curl con CSRF valido): 401, application/json, cuerpo exacto.
     expect(claveMala.statusCode).toBe(401);
+    expect(claveMala.headers['content-type']).toBe('application/json');
+    expect(claveMala.body).toBe('{"codigo":"CREDENCIALES_INVALIDAS","mensaje":"Usuario o clave incorrectos."}');
     expect(inexistente.statusCode).toBe(claveMala.statusCode);
+    expect(inexistente.headers['content-type']).toBe('application/json');
     expect(inexistente.body).toBe(claveMala.body);
-    expect(claveMala.body).toContain('CREDENCIALES_INVALIDAS');
   });
 
   it('mutacion sin token CSRF es 403 aunque la ruta sea publica', async () => {

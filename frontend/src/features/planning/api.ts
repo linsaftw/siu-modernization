@@ -4,12 +4,12 @@ import { cabeceraCsrf } from '../acceso/csrf'
 export const BASE_PLANNING = '/api/demo/v1/planning'
 
 export class ErrorPlanning extends Error {
-  constructor(
-    readonly status: number,
-    readonly codigo: string,
-    mensaje: string,
-  ) {
+  readonly status: number
+  readonly codigo: string
+  constructor(status: number, codigo: string, mensaje: string) {
     super(mensaje)
+    this.status = status
+    this.codigo = codigo
   }
 }
 

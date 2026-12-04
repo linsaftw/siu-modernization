@@ -150,6 +150,7 @@ export default function KnowledgePage() {
           onLlamada={(r429) =>
             setConsumo((c) => ({ llamadas: c.llamadas + 1, respuestas429: c.respuestas429 + (r429 ? 1 : 0) }))
           }
+        />
         <AportesPanel
           aportes={aportes}
           setAportes={setAportes}
@@ -428,7 +429,7 @@ function ConsultaPanel({
   scopeId,
   onError,
   onLlamada,
-}: PanelProps & {
+}: Omit<PanelProps, 'onOk'> & {
   onLlamada: (r429: boolean) => void
 }) {
   const [consulta, setConsulta] = useState('')

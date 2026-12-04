@@ -127,7 +127,7 @@ const planningPlugin: FastifyPluginAsync<PlanningOpciones> = async (app: Fastify
       .code(r.statusCode)
       .headers(r.headers)
       .type('application/problem+json')
-      .send(toProblemDetail(r.statusCode, r.body.codigo, r.body.mensaje));
+      .send(toProblemDetail(r.statusCode, r.body !== undefined && 'codigo' in r.body ? r.body.codigo ?? 'SIN_CUERPO' : 'SIN_CUERPO',r.body !== undefined && 'mensaje' in r.body ? r.body.mensaje : ''));
   });
 
   function principal(request: FastifyRequest, roles: readonly Rol[]): { tenantId: string; sesion: PrincipalAcceso } {

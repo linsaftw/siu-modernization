@@ -61,10 +61,16 @@ export function rutasConcretas(filas: readonly RutaInventario[]): RutaInventario
   return filas.filter((f) => /^(GET|POST|PUT|PATCH|DELETE)$/.test(f.verbo));
 }
 
-/** Sustituye {param} por valores sinteticos. Lanza si falta un parametro: no se inventa un id. */
+/**
+ * Sustituye {param} por valores sinteticos. Busca primero la clave calificada por el segmento
+ * anterior (`ordenes.id`, `comisiones.id`) y despues la generica (`id`): un mismo nombre de
+ * placeholder puede referirse a entidades distintas. Lanza si falta un parametro: no se inventa un id.
+ */
 export function instanciarRuta(plantilla: string, valores: Readonly<Record<string, string>>): string {
-  return plantilla.replace(/\{([^}]+)\}/g, (_, nombre: string) => {
-    const v = valores[nombre];
+  return plantilla.replace(/\{([^}]+)\}/g, (_, nombre: string, desplazamiento: number) => {
+    const previo = plantilla.slice(0, desplazamiento).replace(/\/$/, '');
+    const segmento = previo.slice(previo.lastIndexOf('/') + 1);
+    const v = valores[`${segmento}.${nombre}`] ?? valores[nombre];
     if (v === undefined) {
       throw new Error(`parametro sin valor sintetico: {${nombre}} en ${plantilla}`);
     }

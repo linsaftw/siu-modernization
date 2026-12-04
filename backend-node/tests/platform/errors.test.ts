@@ -27,7 +27,7 @@ describe('errorToResponse', () => {
   it('error 4xx de Fastify (statusCode) usa el codigo estable de su status', () => {
     const res = errorToResponse(Object.assign(new Error('Body too large'), { statusCode: 413 }));
     expect(res.statusCode).toBe(413);
-    expect(res.body.codigo).toBe('PAYLOAD_DEMASIADO_GRANDE');
+    expect((res.body as { codigo?: string } | undefined)?.codigo).toBe('PAYLOAD_DEMASIADO_GRANDE');
   });
 
   it('toProblemDetail produce la forma RFC 9457 usada por los handlers ProblemDetail', () => {
@@ -49,11 +49,13 @@ describe('servidor HTTP de la plataforma', () => {
     await app.close();
   });
 
-  it('ruta inexistente responde 404 con el formato { codigo, mensaje }', async () => {
+  it('ruta inexistente sin sesion responde 401 vacio, como el oraculo', async () => {
     const app = buildServer({ config: testConfig(), logging: false });
     const res = await app.inject({ method: 'GET', url: '/no-existe' });
-    expect(res.statusCode).toBe(404);
-    expect(res.json()).toEqual({ codigo: 'NO_ENCONTRADO', mensaje: 'Ruta no encontrada' });
+    // Oraculo Java (curl sin sesion): 401, sin Content-Type y sin cuerpo.
+    expect(res.statusCode).toBe(401);
+    expect(res.headers['content-type']).toBeUndefined();
+    expect(res.body).toBe('');
     await app.close();
   });
 

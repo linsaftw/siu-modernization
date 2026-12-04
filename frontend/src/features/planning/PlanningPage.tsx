@@ -177,9 +177,9 @@ function InformePlanificacion({ metricas }: { metricas: MetricaInforme[] }) {
   const [titulo, setTitulo] = useState('')
   const [mensaje, setMensaje] = useState<string | null>(null)
 
-  const ejecutar = async (accion: () => Promise<Informe>) => {
+  const ejecutar = async (accion: () => Promise<{ datos: Informe }>) => {
     try {
-      setInforme(await accion())
+      setInforme((await accion()).datos)
       setMensaje(null)
     } catch (e) {
       setMensaje(e instanceof ErrorPlanning ? e.message : 'No se pudo completar la operacion.')

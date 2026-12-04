@@ -3,7 +3,8 @@ import { buildLoggerOptions, pathOnly } from '../observability/logger.js';
 import { redactar } from '../redaccion.js';
 import { CABECERA_CSRF, verificarCsrf } from '../auth/csrf.js';
 import { AlmacenSesiones, leerCookie, NOMBRE_COOKIE_SESION } from '../auth/sesion.js';
-import { errorToResponse } from './errors.js';
+import { AppError, cuerpoSpringDefault, errorToResponse } from './errors.js';
+import { registrarCabecerasOraculo } from './cabeceras.js';
 import { accesoPlugin, BASE_ACCESO } from '../../modules/acceso/index.js';
 import { ClaveHasher } from '../../modules/acceso/clave-hasher.js';
 import { LimitadorTasa } from '../../modules/acceso/limitador-tasa.js';
@@ -41,6 +42,8 @@ export function buildServer(options) {
         return503OnClosing: true,
         trustProxy: false,
     });
+    // Cabeceras de seguridad y Content-Type igual al oraculo Java (global, no por modulo).
+    registrarCabecerasOraculo(app);
     app.addHook('onResponse', async (request, reply) => {
         request.log.info({
             method: request.method,
@@ -48,17 +51,29 @@ export function buildServer(options) {
             statusCode: reply.statusCode,
         }, 'request completed');
     });
-    // CSRF para toda la API propia. acceso valida sus rutas dentro de su plugin; aqui cubrimos el resto.
-    app.addHook('onRequest', async (request) => {
+    // Sin sesion, el oraculo responde 401 vacio antes que el CSRF (Spring Security). Con sesion,
+    // un mutante sin token CSRF valido es 403 con cuerpo Spring por defecto. acceso valida sus
+    // rutas dentro de su plugin; aqui cubrimos el resto de la API propia.
+    app.addHook('onRequest', async (request, reply) => {
         const ruta = pathOnly(request.url);
-        if (!ruta.startsWith(PREFIJO_API) || ruta === BASE_ACCESO || ruta.startsWith(`${BASE_ACCESO}/`)) {
+        if (!ruta.startsWith(PREFIJO_API) || ruta === HEALTH_PATH || ruta === BASE_ACCESO || ruta.startsWith(`${BASE_ACCESO}/`)) {
             return;
         }
         const registro = almacen.obtener(leerCookie(request.headers.cookie, NOMBRE_COOKIE_SESION));
-        verificarCsrf(request.method, request.headers[CABECERA_CSRF], registro);
+        if (registro === undefined) {
+            return reply.code(401).send();
+        }
+        try {
+            verificarCsrf(request.method, request.headers[CABECERA_CSRF], registro);
+        }
+        catch (error) {
+            if (!(error instanceof AppError))
+                throw error;
+            return reply.code(403).send(cuerpoSpringDefault(403, ruta));
+        }
     });
     app.setErrorHandler((error, request, reply) => {
-        const response = errorToResponse(error);
+        const response = errorToResponse(error, { ruta: pathOnly(request.url) });
         if (response.statusCode >= 500) {
             // Solo nombre y codigo: los mensajes de error pueden incluir datos de entrada.
             const name = error instanceof Error ? error.name : 'unknown';
@@ -70,12 +85,22 @@ export function buildServer(options) {
         for (const [name, value] of Object.entries(response.headers)) {
             void reply.header(name, value);
         }
-        void reply.code(response.statusCode).type('application/json; charset=utf-8');
+        void reply.code(response.statusCode);
+        // 401 sin sesion: sin cuerpo ni Content-Type (como Spring Security). Ver docs/CONTRACTS.md.
+        if (response.body === undefined)
+            return reply.send();
+        if (response.headers['content-type'] === undefined)
+            void reply.type('application/json; charset=utf-8');
         return reply.send(response.body);
     });
-    app.setNotFoundHandler((_request, reply) => {
-        const body = { codigo: 'NO_ENCONTRADO', mensaje: 'Ruta no encontrada' };
-        return reply.code(404).send(body);
+    // Ruta inexistente: cuerpo Spring por defecto (como el oraculo Java con sesion).
+    // Sin sesion el oraculo responde 401 vacio incluso para rutas inexistentes (Spring Security va antes).
+    app.setNotFoundHandler((request, reply) => {
+        const ruta = pathOnly(request.url);
+        if (almacen.obtener(leerCookie(request.headers.cookie, NOMBRE_COOKIE_SESION)) === undefined) {
+            return reply.code(401).send();
+        }
+        return reply.code(404).send(cuerpoSpringDefault(404, ruta));
     });
     app.get(HEALTH_PATH, async () => ({
         estado: 'ok',

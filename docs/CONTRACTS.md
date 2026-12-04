@@ -29,3 +29,12 @@
 - Migraciones Node: mismo SQL unico y mismos rangos; el migrador Node (slot 07) debe leer el historial Flyway existente sin reset ni `outOfOrder` global.
 - Propiedad de paths por slot: `docs/OWNERSHIP.yml`. Plan de slots: `docs/node/PLAN.json`. Inventario de rutas Java: `docs/node/ROUTES.md`.
 - Backend Node: ver `docs/adr/0016-backend-node-typescript.md` (propuesta, sin digest de imagen verificado).
+
+## Formato de errores (paridad con el oraculo Java, backend-node)
+Implementado en `backend-node/src/platform/http/errors.ts` (`errorToResponse(error, { ruta })`, `cuerpoSpringDefault`) y aplicado en el `setErrorHandler` y `setNotFoundHandler` de `platform/http/server.ts`. Medido contra el oraculo con `scripts/diff/diff-routes.ts`: run `err-20261204T180707Z` (pass 0 -> 27, diff 82 -> 73, sin_fixture 98 -> 80).
+- **401 sin sesion (todos los modulos):** cuerpo vacio y sin `Content-Type`. Java responde asi por Spring Security (`WWW-Authenticate` lo fija la capa de cabeceras).
+- **Ruta inexistente y validacion generica (400 de Fastify) fuera de los modulos ProblemDetail:** cuerpo Spring por defecto `{ timestamp, status, error, path }`, como Java con sesion.
+- **ProblemDetail** (`application/problem+json`) para `notas`, `catalogo`, `simulador`, `inscripcion`, `preinscripcion` y `/guarani/rest/*`: campos `title`, `status`, `detail`, `instance` (ruta sin query). `type` se omite cuando seria `about:blank` (Spring lo omite). `codigo` se incluye en `notas` y en errores de dominio de los demas modulos; se omite en `catalogo` y `simulador` (evidencia Java).
+- **`{ "codigo", "mensaje" }`** (`application/json`) para el resto (`acceso`, `interop`, `tablero`, `tickets`, `pagos`, `araucano`, rutas desconocidas).
+- Los modulos que llaman `errorToResponse(error)` sin `ruta` reciben el formato `codigo` (comportamiento anterior); pasar `{ ruta }` para el formato por modulo.
+- Fuera de esta regla (no son de formato de error): codigos de estado de rutas inexistentes con sesion (Java responde 400 en `pagos`, 406 en `notas/exportacion`), y cabeceras `WWW-Authenticate`/`Cache-Control` (capa de cabeceras).

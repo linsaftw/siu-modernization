@@ -15,9 +15,8 @@ export interface ResultadoBasic {
   readonly motivo?: 'sin_cabecera' | 'esquema_invalido' | 'base64_invalido' | 'sin_configurar' | 'credenciales_invalidas';
 }
 
-const REALM = 'Guarani compat (sintetico)';
-
-export const CABECERA_WWW_AUTHENTICATE = `Basic realm="${REALM}", charset="UTF-8"`;
+/** Igual al oraculo Java (curl -i). El hook global de platform/http tambien lo fija en todo 401. */
+export const CABECERA_WWW_AUTHENTICATE = 'Basic realm="Realm"';
 
 /** Compara digests SHA-256 de longitud fija para no filtrar longitud con timingSafeEqual. */
 function igualSeguro(a: string, b: string): boolean {

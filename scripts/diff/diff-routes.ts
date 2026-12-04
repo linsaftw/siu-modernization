@@ -59,7 +59,8 @@ function requerirEnv(nombre: string): string {
 /** Cliente con cookie jar propio: cada destino (oraculo, Node) mantiene sus sesiones. */
 class Cliente {
   private cookies = new Map<string, string>();
-  constructor(readonly base: string) {}
+  readonly base: string;
+  constructor(base: string) { this.base = base; }
 
   async enviar(
     verbo: string,
@@ -119,6 +120,29 @@ class Cliente {
   }
 }
 
+/** Perfil de prueba segun el rol y la autenticacion declarados en docs/node/routes.tsv. */
+function perfilPara(f: RutaInventario): string {
+  if (f.auth.includes('Basic')) return 'compat';
+  if (f.auth.includes('publica') || /\/(status|info)$/.test(f.ruta)) return 'anonimo';
+  if (f.rol.includes('ADMIN') || f.rol.includes('MAINTAINER')) return 'admin';
+  if (f.rol.includes('ANALISTA')) return 'analista';
+  if (f.rol.includes('DOCENTE')) return 'docente';
+  return 'alumno';
+}
+
+/** Sesiones cacheadas por destino y perfil: un login por perfil, no uno por ruta. */
+const sesiones = new Map<string, Cliente>();
+
+async function sesionPara(base: string, cred: Credencial): Promise<Cliente> {
+  const clave = `${base}|${cred.perfil}`;
+  const existente = sesiones.get(clave);
+  if (existente) return existente;
+  const nueva = new Cliente(base);
+  await nueva.iniciarSesion(cred);
+  sesiones.set(clave, nueva);
+  return nueva;
+}
+
 async function main(): Promise<void> {
   const raiz = resolve(import.meta.dirname, '..', '..');
   const salida = resolve(argumento('--salida') ?? join(raiz, '.artifacts', 'diff-sin-nombre'));
@@ -133,7 +157,7 @@ async function main(): Promise<void> {
   const perfiles = new Map(credenciales.map((c) => [c.perfil, c]));
 
   const casos: Caso[] = rutasConcretas(filas).map((f: RutaInventario) => ({
-    id: f.id, verbo: f.verbo, plantilla: f.ruta, perfil: f.auth.includes('publica') ? 'anonimo' : 'alumno',
+    id: f.id, verbo: f.verbo, plantilla: f.ruta, perfil: perfilPara(f),
   }));
 
   const resultados: Resultado[] = [];
@@ -157,18 +181,33 @@ async function main(): Promise<void> {
       resultados.push({ estado: 'sin_fixture', caso });
       continue;
     }
-    // Cada destino usa su propia sesion y su propio CSRF.
-    const [a, b] = await Promise.all([oraculo, node].map(async (cli) => {
-      const sesion = new Cliente(cli.base);
-      if (cred) await sesion.iniciarSesion(cred);
-      const cabeceras = esMutacion ? await sesion.cabecerasCsrf() : {};
+    const ejecutar = (): Promise<[RespuestaComparable, RespuestaComparable]> => Promise.all([oraculo, node].map(async (cli) => {
+      // Compat Guarani: Basic sin sesion. Resto: sesion cacheada por destino y perfil (evita 429 del limitador).
+      const compat = caso.perfil === 'compat' && cred !== undefined;
+      const sesion = compat || !cred ? new Cliente(cli.base) : await sesionPara(cli.base, cred);
+      const cabeceras: Record<string, string> = esMutacion ? await sesion.cabecerasCsrf() : {};
+      if (compat && cred) {
+        cabeceras['authorization'] = 'Basic ' + Buffer.from(`${cred.usuario}:${cred.clave}`).toString('base64');
+      }
       if (esMutacion && caso.verbo === 'POST') {
         cabeceras['idempotency-key'] = `qa-${caso.id}-${caso.verbo}`;
       }
-      return sesion.enviar(caso.verbo, ruta, { cuerpo: esMutacion ? cuerpo : undefined, cabeceras });
-    }));
+      return sesion.enviar(caso.verbo, ruta, { cuerpo: esMutacion ? cuerpo : undefined, cabeceras, sesion: !compat });
+    })) as Promise<[RespuestaComparable, RespuestaComparable]>;
+    let [a, b] = await ejecutar();
+    // Sesion caducada o invalidada por un caso previo: se renueva una vez y se reintenta.
+    if (cred && caso.perfil !== 'compat' && (a.status === 401 || b.status === 401)) {
+      sesiones.clear();
+      [a, b] = await ejecutar();
+    }
+    // Un DELETE de sesion cierra la sesion cacheada: el siguiente caso vuelve a iniciarla.
+    if (caso.verbo === 'DELETE' && caso.plantilla.endsWith('/acceso/sesiones')) sesiones.clear();
     if (a.status === 501 || b.status === 501) {
       resultados.push({ estado: 'gap', caso, motivo: `501 oraculo=${a.status} node=${b.status}` });
+      continue;
+    }
+    if (a.status === 429 || b.status === 429) {
+      resultados.push({ estado: 'gap', caso, motivo: `429 limitador de tasa oraculo=${a.status} node=${b.status}` });
       continue;
     }
     const dif = compararRespuestas(a, b);

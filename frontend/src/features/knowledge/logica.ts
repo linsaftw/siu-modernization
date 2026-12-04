@@ -86,8 +86,8 @@ export function agruparRadar(fuentes: readonly FuenteRadar[]): FilaRadar[] {
 }
 
 /** Filtra la biblioteca local por texto (titulo o DOI), sin distinguir mayusculas. */
-export function filtrarBiblioteca<T extends { titulo: string; doi: string }>(items: readonly T[], texto: string): T[] {
+export function filtrarBiblioteca<T extends { titulo: string; doiCrudo: string }>(items: readonly T[], texto: string): T[] {
   const q = texto.trim().toLocaleLowerCase('es')
   if (q === '') return [...items]
-  return items.filter((i) => i.titulo.toLocaleLowerCase('es').includes(q) || i.doi.toLocaleLowerCase('es').includes(q))
+  return items.filter((i) => i.titulo.toLocaleLowerCase('es').includes(q) || i.doiCrudo.toLocaleLowerCase('es').includes(q))
 }
