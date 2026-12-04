@@ -69,7 +69,7 @@ describe('compat v2: GAP explicito, nunca 2xx', () => {
     for (const h of gaps) {
       const r = await h.ejecutar(ctx(), sol({ alumno: 'x', id_curso: 'x', id_comision: 'x', id_convocatoria: 'x', id_inscripcion: 'x', id_preinscripcion: 'x', persona: 'x', id_docente: 'x', id_plan_version: 'x', certificado: 'x' }, {}));
       expect(r.status, `${h.op.metodo} ${h.op.ruta}`).toBe(501);
-      expect(r.body).toMatchObject({ title: 'COMPAT_NO_IMPLEMENTADO', status: 501 });
+      expect((r as { body?: unknown }).body).toMatchObject({ title: 'COMPAT_NO_IMPLEMENTADO', status: 501 });
     }
   });
 
@@ -112,6 +112,6 @@ describe('compat v2: operaciones reales', () => {
     expect(ok).toEqual({ status: 200, body: SEMILLA[0]?.datos });
     const no = await h.ejecutar(ctx(), sol({ id_propuesta: 'P-999' }));
     expect(no.status).toBe(404);
-    expect(no.body).toMatchObject({ title: 'COMPAT_RECURSO_NO_ENCONTRADO', status: 404 });
+    expect((no as { body?: unknown }).body).toMatchObject({ title: 'COMPAT_RECURSO_NO_ENCONTRADO', status: 404 });
   });
 });

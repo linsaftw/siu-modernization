@@ -82,7 +82,8 @@ describe('import CSV (B01)', () => {
 
 describe('export y CSV injection (B03)', () => {
   it('neutraliza formulas con apostrofo', () => {
-    expect(escaparCelda('=HYPERLINK("x")')).toBe(`"'=HYPERLINK(""x"")"`);
+    expect(escaparCelda('=HYPERLINK("x")')).toBe(`'=HYPERLINK("x")`);
+    expect(exportarCsv(['a'], [['=HYPERLINK("x")']])).toBe('a\n"\'=HYPERLINK(""x"")"\n');
     expect(escaparCelda('+1')).toBe("'+1");
     expect(escaparCelda('@SUM(A1)')).toBe("'@SUM(A1)");
   });
