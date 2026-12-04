@@ -189,7 +189,9 @@ function registrarModulos(
   app.register(recuperacionPlugin, {
     pool,
     hasher: new ClaveHasher(),
-    cerrarSesiones: async () => {},
+    cerrarSesiones: async (usuarioId, institucionId) => {
+      almacen.cerrarDeUsuario(usuarioId, institucionId);
+    },
     opciones: {
       ...OPCIONES_RECUPERACION_POR_DEFECTO,
       recuperacionPorIp: enteroEnv(process.env['RECUPERACION_MAX_IP'], OPCIONES_RECUPERACION_POR_DEFECTO.recuperacionPorIp),

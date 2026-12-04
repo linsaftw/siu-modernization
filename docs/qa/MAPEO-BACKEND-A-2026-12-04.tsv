@@ -13,7 +13,7 @@ AccesoIntegracionTest#autorizacionPorRolYTenancyEnServidor	acceso	backend-node/t
 AccesoIntegracionTest#rutaSinSesionDevuelve401	acceso	backend-node/tests/acceso/login.test.ts > rutas protegidas sin sesion responden 401	MIGRADA
 AccesoIntegracionTest#recuperacionNoEnumeraYTokenEsDeUnSoloUso	acceso	backend-node/tests/acceso/recuperacion.test.ts > token de un solo uso	MIGRADA
 AccesoIntegracionTest#tokenVencidoEsRechazado	acceso	backend-node/tests/acceso/recuperacion.test.ts > token vencido en la BD se rechaza	MIGRADA
-AccesoIntegracionTest#reseteoCierraSesionesPreviasDelUsuario	acceso	(pendiente) backend-node/tests/acceso/reseteo-sesiones.db.test.ts > reseteo cierra sesiones previas	FALTANTE; bloqueado: el esquema PostgreSQL Node no tiene tabla acc_sesion ni almacén real conectado para invalidar sesiones
+AccesoIntegracionTest#reseteoCierraSesionesPreviasDelUsuario	acceso	backend-node/tests/acceso/reseteo-sesiones.db.test.ts > confirmar el reseteo deja en 401 la sesion abierta	NUEVA_EQUIVALENTE	Corregido hueco real: cerrarSesiones era no-op en server.ts; ahora AlmacenSesiones.cerrarDeUsuario. El test falla sin el cableo (mutacion verificada).
 AccesoIntegracionTest#logoutInvalidaLaSesionEnServidor	acceso	backend-node/tests/acceso/login.test.ts > logout invalida la sesion en servidor	MIGRADA
 AccesoIntegracionTest#auditoriaEsDeSoloInsercion	acceso	backend-node/tests/acceso/auditoria.db.test.ts > auditoria es de solo insercion	NUEVA_EQUIVALENTE
 AccesoIntegracionTest#usuarioSinclaveDeDemoNoSePersisteEnClaro	acceso	backend-node/tests/acceso/semilla.test.ts > solo persiste el hash de la clave demo	MIGRADA
@@ -47,7 +47,7 @@ InscripcionApiTest#listaDeEsperaSeConsultaYSeDaDeBajaPorHttp	inscripcion	backend
 InscripcionLoginRealIntegracionTest#alumnoAListaOfertasConLoginReal	inscripcion	backend-node/tests/inscripcion/login-real.db.test.ts > alumnoAListaOfertasConLoginReal	NUEVA_EQUIVALENTE
 InscripcionLoginRealIntegracionTest#alumnoAInscribeConComprobanteYRepetirLaClaveNoDuplica	inscripcion	backend-node/tests/inscripcion/login-real.db.test.ts > alumnoAInscribeConComprobanteYRepetirLaClaveNoDuplica	NUEVA_EQUIVALENTE
 InscripcionLoginRealIntegracionTest#alumnoBNoVeNiModificaDatosDeA	inscripcion	backend-node/tests/inscripcion/login-real.db.test.ts > alumnoBNoVeNiModificaDatosDeA	MIGRADA
-InscripcionLoginRealIntegracionTest#rolNoAlumnoRecibe403AlLeerYAlInscribirse	inscripcion	(pendiente) rol no alumno no representable; resolver de inscripcion acepta solo IdentidadAlumno	FALTANTE
+InscripcionLoginRealIntegracionTest#rolNoAlumnoRecibe403AlLeerYAlInscribirse	inscripcion	backend-node/tests/inscripcion/rol-no-alumno-login-real.db.test.ts > docente: leer la oferta e inscribirse responden 403 rol_no_alumno	NUEVA_EQUIVALENTE
 InscripcionLoginRealIntegracionTest#sinSesionRecibe401	inscripcion	backend-node/tests/inscripcion/reglas.test.ts > sin identidad de alumno responde 401	NUEVA_EQUIVALENTE	no con login real
 InscripcionConcurrenciaTest#cienPeticionesSobreUltimoCupoNuncaSobrevenden	inscripcion	backend-node/tests/inscripcion/concurrencia.db.test.ts > cienPeticionesSobreUltimoCupoNuncaSobrevenden	MIGRADA	FALLA: too many clients en baseline
 InscripcionConcurrenciaTest#cienHilosConLaMismaClaveDevuelvenUnaSolaSolicitud	inscripcion	backend-node/tests/inscripcion/concurrencia.db.test.ts > cienHilosConLaMismaClaveDevuelvenUnaSolaSolicitud	MIGRADA	FALLA: too many clients en baseline
