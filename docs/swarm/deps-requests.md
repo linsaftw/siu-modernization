@@ -38,3 +38,9 @@ Estado: pendientes. Ningún cambio aplicado. Origen: pasada de seguridad y licen
 - Usado por: `backend-node/src/modules/acceso/clave-hasher.ts` (import `{ compare, hash }`).
 - Verificar al incorporar: que `compare` acepte prefijos `$2a$`, `$2b$` y `$2y$` generados por Spring Security.
 - Estado: pedido, no instalado. Sin `npm install` en esta unidad; el modulo no compila hasta que se agregue.
+## 6. bcrypt para hash de claves del modulo acceso (recuperacion y semilla)
+
+- Motivo: `ClaveHasher.java` usa BCrypt costo 12; la semilla y el reseteo deben producir hashes `$2` compatibles con la BD compartida. `backend-node` no tiene libreria bcrypt.
+- Pedido: agregar `bcryptjs` (JS puro, sin binarios nativos) como dependencia de `backend-node`, costo 12. Alternativa: `bcrypt` (nativo).
+- Uso: implementar `HasherClaves` (`backend-node/src/modules/acceso/recuperacion.ts`) con `hashear` y `coincide`. Bcrypt solo considera 72 bytes.
+- Estado: pendiente de coordinador; los tests de recuperacion usan un hasher falso.
