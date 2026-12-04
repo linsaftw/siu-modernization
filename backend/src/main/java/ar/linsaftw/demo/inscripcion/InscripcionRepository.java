@@ -26,7 +26,8 @@ class InscripcionRepository {
 
 	private static final String SELECT_SOLICITUD = """
 			SELECT id, institucion_id, alumno_id, oferta_id, estado, origen, creada_at, cancelada_at
-			FROM inscripcion_solicitud""";
+			FROM inscripcion_solicitud
+			""";
 
 	private static final String SELECT_ESPERA = """
 			SELECT id, institucion_id, oferta_id, alumno_id, estado

@@ -72,7 +72,7 @@ class ConfiguracionAcceso {
 
     @Bean
     @Order(1)
-    SecurityFilterChain accesoSecurityFilterChain(HttpSecurity http) throws Exception {
+    SecurityFilterChain accesoSecurityFilterChain(HttpSecurity http, SessionRegistry registro) throws Exception {
         http.securityMatcher(BASE + "/**")
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, BASE + "/csrf").permitAll()
@@ -83,6 +83,8 @@ class ConfiguracionAcceso {
                         .requestMatchers(BASE + "/analisis/**").hasAnyRole("ANALISTA", "ADMIN")
                         .anyRequest().denyAll())
                 .csrf(Customizer.withDefaults())
+                // ConcurrentSessionFilter: sin esto expireNow() del registro nunca se aplica (reset cierra sesiones previas).
+                .sessionManagement(s -> s.maximumSessions(-1).sessionRegistry(registro))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .exceptionHandling(e -> e
