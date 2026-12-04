@@ -30,7 +30,8 @@ class InscripcionRepository {
 
 	private static final String SELECT_ESPERA = """
 			SELECT id, institucion_id, oferta_id, alumno_id, estado
-			FROM inscripcion_lista_espera """;
+			FROM inscripcion_lista_espera
+			""";
 
 	private final JdbcClient jdbc;
 
