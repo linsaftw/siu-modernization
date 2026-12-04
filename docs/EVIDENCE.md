@@ -297,3 +297,9 @@ Todo con datos sinteticos, una corrida por item salvo indicacion.
 | Toba Node | tsc + vitest en ../siu-toba-node | 0 errores; 85/85. Paridad CLI Node vs baseline PHP: 0/65 (sin paridad de comportamiento) |
 
 Limites conocidos: el E2E no es idempotente (G01/G02 dejan estado en alumnos; limpiar `alumno.%` o usar usuarios nuevos antes de repetir); el mapeo backend sigue con filas pendientes en C (56) y FALTANTE en A (2).
+
+## Lote final (SHA 88ccad8f170d, 2026-12-04)
+- `make verify-batch RUN_ID=final3-88ccad8`: tsc exit 0; Vitest backend-node exit 0 (106 archivos, 797 tests); Vitest frontend exit 0 (225); diferencial exit 0, 180 pass / 0 diff / 0 gap (report.json sha256 53c9f776b2f3205a...). Veredicto PASS. Resumen: `.artifacts/final3-88ccad8/resumen.json`.
+- E2E Playwright (360/768/1440) contra Node: 231/231, 0 skips, 1.4 min. Requiere LOGIN_MAX_IP/USUARIO altos y ARAUCANO_* en el Node bajo prueba y `limpiar-alumnos-e2e.sh` antes.
+- Corridas fallidas previas por entorno (no codigo): final-6e4925a (PG "too many clients" al paralelizar Vitest; corregido con --maxWorkers=4 en Makefile); final2-88ccad8 (3 diffs de cursos por estado persistido en DB de Node; se reinicio limpio); E2E sin banderas (15 fallos por 429).
+- Duracion del lote completo: 48 s en la corrida fallida (tsc+vitest+diferencial). Sin baseline Java comparable, el -50% de tiempo sigue sin demostrar.
