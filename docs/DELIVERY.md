@@ -147,3 +147,10 @@ Limpieza: se borro el clon `siu-clean-check6` y los jars de cookies temporales. 
 3. Inscripcion G02/G03: idempotencia y cupos con bloqueo de fila (tests `InscripcionIdempotenciaTest`, `InscripcionConcurrenciaTest`). No mostrar p95: no medido.
 4. Tablero W02: supresion k=5 visible en pantalla (`escritorio-1440--admin-tablero.png`).
 5. Evidencia: 193 backend, 180 frontend, 98 E2E pasados con 4 skipped, mas gaps de §5 con honestidad. Compatibilidad Toba: no implementada.
+
+## Pasada check7 (2026-12-04, sha 6cd00c0)
+
+- `make verify` PASS con arbol limpio: backend 300, frontend 205, e2e 150 (run base 20261204T154604Z-2468378). `scripts/dev.sh compat` PASS 20 tests (run 20261204T155033Z-2510064-compat).
+- `make demo` desde volumen limpio (`DEMO_DB_VOLUME=siu-demo-limpio-db`): web 200, `/guarani/rest/v2/status` 200, `/guarani/rest/v2/personas` 401 sin credenciales y 200 con HTTP Basic sintetico, `alumnos-pasivos` 200, actuator health UP.
+- Hallazgo: con un volumen `siu-demo-db` de una corrida anterior (migraciones posteriores ya aplicadas) la app NO arranca: Flyway rechaza 204, 402, 601 y 602 como "resolved migration not applied" (fuera de orden). En un checkout limpio no ocurre. Actualizar una demo existente requiere volumen nuevo (o `-outOfOrder`, no habilitado). No se borro el volumen viejo.
+- Guarani: 83 de 83 operaciones con datos sinteticos y forma conforme al spec publico. No es compatibilidad real: no hay baseline Guarani.
