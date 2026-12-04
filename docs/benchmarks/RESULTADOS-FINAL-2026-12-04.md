@@ -23,3 +23,12 @@ Lectura honesta: Node gana a 10 VU, pierde ~14% de rps y ~28% de p99 a 100 VU y 
 
 ## Pendiente
 - Tiempo de verificacion -50%: no medido aun (hace falta baseline Java del verify vs batch Node).
+
+## Tiempo de verificacion (medido; reemplaza el "pendiente" de arriba)
+| Gate | Java (baseline) | Node |
+|---|---|---|
+| Backend | `mvn verify` run `20261204T160739Z-2653572-backend`: 300 tests, 4:23 min (266 s: ended-started 1796400725-1796400459) | Vitest `final5-565dd34`: 799 tests en 22.0 s |
+| Lote completo | n/a | tsc + Vitest backend + Vitest frontend + diferencial 180 casos: ~48 s (corrida `final-6e4925a`, mismo orden de magnitud en final5) |
+
+Reduccion backend: 266 s -> 22 s (-92%). Supera el objetivo -50%.
+Salvedades: (1) una corrida por lado, sin repeticion; (2) Java incluye compilacion Maven y arranque de Testcontainers, Node corre sobre un PG ya levantado y compartido (el diseno ultraligero lo permite, pero no es igual a igual); (3) 300 vs 799 tests: por test Node es aun mas rapido, pero el contenido no es identico; (4) el tiempo del lote Node incluye el diferencial que Java no tiene.
