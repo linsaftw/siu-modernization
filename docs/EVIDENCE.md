@@ -311,3 +311,6 @@ Limites conocidos: el E2E no es idempotente (G01/G02 dejan estado en alumnos; li
 - `upg601-20261204231919`: SIN_PERDIDA. preflight pre/post exit 0, backup+restore pre/post exit 0; todas las tablas de negocio con hash igual tras upgrade, restore y rollback. Unica diferencia esperada: `flyway_schema_history` 18->20 filas al aplicar V601/V602 y 20->18 tras rollback.
 - `scripts/db/upgrade-v1500-test.sh`: SIN_PERDIDA (55 tablas previas, 55->57->55, semilla compat 3, reaplicar OK).
 - Nota: una corrida intermedia dio REVISAR solo porque el shim de psql (`pgshim`, dentro del contenedor) no alcanzaba 127.0.0.1:55432; con el shim `--network host` pasa. No es un fallo de migracion.
+
+## axe 360/768/1440
+Cubierto por el E2E 231/231 sobre 88ccad8f170d (proyectos movil-360, tablet-768, escritorio-1440; incluye `ui-axe-20261204.spec.ts`, `tablero.spec.ts` axe y `docente-admin.a11y.spec.ts`). Entre 88ccad8 y HEAD no cambia `backend-node/src` ni `frontend/src` (solo docs y scripts). Detalle por pagina: `docs/qa/E2E-AXE-2026-12-04.md`.
