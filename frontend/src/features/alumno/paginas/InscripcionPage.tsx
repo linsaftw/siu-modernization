@@ -8,7 +8,19 @@ import {
   type InscripcionAlumno,
   type OpcionCarrera,
 } from '../api/alumnoApi'
-import { AsyncState, Button, DataTable, FormField, PageHeader, Panel, PortalShell, Receipt, Status, type ColumnaTabla } from '../../../ui'
+import {
+  AsyncState,
+  Button,
+  DataTable,
+  Dialog,
+  FormField,
+  PageHeader,
+  Panel,
+  PortalShell,
+  Receipt,
+  Status,
+  type ColumnaTabla,
+} from '../../../ui'
 
 const ETIQUETA_ESTADO: Record<EstadoInscripcion, string> = {
   CONFIRMADA: 'Confirmada',
@@ -54,6 +66,8 @@ export default function InscripcionPage() {
   const [comprobante, setComprobante] = useState<Comprobante | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmandoBaja, setConfirmandoBaja] = useState<string | null>(null)
+  // Comision pendiente de confirmar: la inscripcion no se envia hasta que el alumno confirma en el dialogo.
+  const [pendiente, setPendiente] = useState<Comision | null>(null)
 
   useEffect(() => {
     const controlador = new AbortController()
@@ -182,7 +196,7 @@ export default function InscripcionPage() {
             disabled={bloqueada || procesando}
             aria-disabled={bloqueada || undefined}
             aria-busy={procesando || undefined}
-            onClick={() => void inscribir(c)}
+            onClick={() => setPendiente(c)}
           >
             {procesando
               ? 'Procesando…'
@@ -237,6 +251,12 @@ export default function InscripcionPage() {
     },
   ]
 
+  function confirmarPendiente() {
+    const comision = pendiente
+    setPendiente(null)
+    if (comision) void inscribir(comision)
+  }
+
   const estadoOferta = !carreraId ? 'vacio' : oferta === null ? 'cargando' : 'listo'
 
   return (
@@ -285,6 +305,7 @@ export default function InscripcionPage() {
               )}
             </FormField>
           </AsyncState>
+          {/* TODO(backend): cuando la oferta respete la carrera elegida, quitar esta advertencia (pendiente del agente de backend). */}
           {carreraId ? (
             <p className="ui-field__ayuda" role="note">
               El sistema todavía no filtra la oferta por carrera: se muestran todas las materias abiertas del período.
@@ -307,6 +328,29 @@ export default function InscripcionPage() {
           <p className="ui-field__ayuda">
             Cada inscripción lleva una clave de idempotencia: si repetís el clic, el servidor no la duplica.
           </p>
+          <Dialog
+            abierto={pendiente !== null}
+            onCerrar={() => setPendiente(null)}
+            titulo={pendiente && pendiente.cupoDisponible === 0 ? 'Confirmar lista de espera' : 'Confirmar inscripción'}
+          >
+            {pendiente ? (
+              <div className="ui-stack">
+                <p style={{ margin: 0 }}>
+                  {pendiente.cupoDisponible === 0
+                    ? `No hay cupo en ${pendiente.materia} (${pendiente.codigoMateria}). Si confirmás, quedás en lista de espera.`
+                    : `Vas a inscribirte en ${pendiente.materia} (${pendiente.codigoMateria}).`}
+                </p>
+                <div className="ui-row">
+                  <Button variante="secundario" onClick={() => setPendiente(null)}>
+                    Cancelar
+                  </Button>
+                  <Button onClick={confirmarPendiente}>
+                    {pendiente.cupoDisponible === 0 ? 'Confirmar lista de espera' : 'Confirmar inscripción'}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </Dialog>
         </Panel>
 
         <Panel titulo="Mis inscripciones">

@@ -111,7 +111,8 @@ interface EnvioRespuestaDto { confirmacion: ConfirmacionVistaDto; reenvio: boole
 interface OfertaDto { ofertaId: string; codigo: string; nombre: string; cupoTotal: number; lugaresLibres: number; abierta: boolean; bajaHasta: string | null }
 interface ReciboDto { id: number; solicitudId: string; tipo: 'INSCRIPCION' | 'ANULACION' | string; emitidoAt: string; contenido: string; sha256: string }
 interface SolicitudDto { id: string; ofertaId: string; estado: string; origen: string; creadaAt: string; canceladaAt: string | null }
-interface InscripcionRespuestaDto { estado: string; ofertaId: string; solicitudId: string | null; esperaId: number | null; posicionEspera: number | null; reproducida: boolean }
+// numeroRecibo: lo agrega el backend en el POST cuando existe; si falta, se lee el recibo por solicitud.
+interface InscripcionRespuestaDto { estado: string; ofertaId: string; solicitudId: string | null; esperaId: number | null; posicionEspera: number | null; reproducida: boolean; numeroRecibo?: string | null }
 
 // ---- Peticiones -----------------------------------------------------------------------------
 
@@ -376,7 +377,8 @@ export const apiInscripcion = {
       conSesion: true,
     })
     const enEspera = r.estado === 'EN_ESPERA'
-    const reciboNumero = r.solicitudId && !enEspera ? await reciboInscripcion(r.solicitudId).catch(() => undefined) : undefined
+    const reciboNumero =
+      r.numeroRecibo || (r.solicitudId && !enEspera ? await reciboInscripcion(r.solicitudId).catch(() => undefined) : undefined)
     return {
       id: r.solicitudId ?? `espera-${r.esperaId ?? ofertaId}`,
       materia: r.ofertaId,

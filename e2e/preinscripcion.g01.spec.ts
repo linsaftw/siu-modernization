@@ -73,9 +73,18 @@ test('G01 wizard completo hasta recibo con numero PRE', async ({ page }, testInf
   await page.getByLabel('¿Tenés título secundario?', { exact: true }).selectOption('no')
   await avanzar(page, 'Paso 4 de 5')
 
-  // Paso 4: declaraciones obligatorias.
-  await page.getByLabel(/Acepto el tratamiento de mis datos/).check()
-  await page.getByLabel(/Declaro que los datos informados son veraces/).check()
+  // Paso 4: declaraciones obligatorias. Teclado: cada checkbox nativo se alterna con Space (ida y vuelta)
+  // antes de marcarlo; el estado final es el mismo que con un clic.
+  for (const etiqueta of [/Acepto el tratamiento de mis datos/, /Declaro que los datos informados son veraces/]) {
+    const casilla = page.getByLabel(etiqueta)
+    await casilla.focus()
+    await page.keyboard.press('Space')
+    await expect(casilla).toBeChecked()
+    await page.keyboard.press('Space')
+    await expect(casilla).not.toBeChecked()
+    await page.keyboard.press('Space')
+    await expect(casilla).toBeChecked()
+  }
   await avanzar(page, 'Paso 5 de 5')
 
   // Paso 5: revision y envio.
