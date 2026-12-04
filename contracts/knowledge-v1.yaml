@@ -1,10 +1,25 @@
 # Contrato preliminar Pilar C (IAC) - /api/demo/v1/knowledge/...
 # Fuente de verdad de rutas: este archivo. Pendiente de integrarse en contracts/demo-v1.yaml por el coordinador.
-# Datos sinteticos. Sin implementacion HTTP aun: el modulo expone funciones de dominio testeadas.
+# Datos sinteticos. Implementado en backend-node/src/modules/knowledge/index.ts (tests: backend-node/tests/knowledge/rutas.test.ts).
+# Errores: { codigo, mensaje }. Sesion: principal inyectado por la plataforma (401 si falta).
 openapi: 3.1.0
 info:
   title: Knowledge (IAC) demo API
   version: 1.0.0-draft
+components:
+  schemas:
+    Alcance:
+      type: object
+      required: [scope, scopeId]
+      properties:
+        scope: { type: string, enum: [NATIONAL, INSTITUTION, COURSE, PRIVATE] }
+        scopeId: { type: string, minLength: 1, maxLength: 64 }
+    Error:
+      type: object
+      required: [codigo, mensaje]
+      properties:
+        codigo: { type: string }
+        mensaje: { type: string }
 paths:
   /api/demo/v1/knowledge/search:
     post:
@@ -21,12 +36,20 @@ paths:
                 scopeId: { type: string, maxLength: 64 }
                 consulta: { type: string, maxLength: 500 }
       responses:
-        '200': { description: Fragmentos autorizados (sin retractados) }
-        '403': { description: Sin membresia activa en el scope }
-        '400': { description: Scope invalido }
+        '200': { description: Fragmentos autorizados (aportes APPROVED, sin retractados) }
+        '400': { description: Scope o cuerpo invalido (SCOPE_INVALIDO, SOLICITUD_INVALIDA) }
+        '401': { description: Sin sesion }
+        '403': { description: 'Sin membresia activa en el scope (SIN_MEMBRESIA, MEMBRESIA_REVOCADA)' }
   /api/demo/v1/knowledge/answers:
     post:
-      summary: Responder con claims citados o abstencion
+      summary: Responder con claims citados o abstencion (cuota diaria antes del proveedor)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, scopeId, consulta]
       responses:
         '200':
           description: Estado SUPPORTED, ABSTAINED o ERROR con motivo
@@ -37,15 +60,106 @@ paths:
                 required: [estado]
                 properties:
                   estado: { type: string, enum: [SUPPORTED, ABSTAINED, ERROR] }
+        '403': { description: Sin membresia activa en el scope }
+        '429': { description: Cuota diaria agotada (CUOTA_LLAMADAS, CUOTA_TOKENS) }
+  /api/demo/v1/knowledge/sources:
+    post:
+      summary: Ingerir versiones de fuentes (solo OWNER del scope; DOI canonico, licencia y retractacion)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, scopeId, disciplina, registros]
+              properties:
+                scope: { type: string, enum: [NATIONAL, INSTITUTION, COURSE, PRIVATE] }
+                scopeId: { type: string, maxLength: 64 }
+                disciplina: { type: string, maxLength: 64 }
+                registros:
+                  type: array
+                  minItems: 1
+                  maxItems: 100
+                  items:
+                    type: object
+                    required: [doiCrudo, version, titulo, origen, licencia, retractacion]
+      responses:
+        '201': { description: Versiones persistidas (versionesNuevas, descartados) }
+        '400': { description: Registro invalido }
+        '403': { description: Requiere OWNER }
+        '422': { description: DOI_INVALIDO o CONFLICTO_METADATA }
+  /api/demo/v1/knowledge/editions:
+    post:
+      summary: Edicion comun por (tenant, scope, scopeId, clave); misma clave devuelve la existente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, scopeId, disciplina, versiones]
+      responses:
+        '201': { description: Edicion creada }
+        '200': { description: Edicion existente (creada false) }
+        '403': { description: Sin membresia }
   /api/demo/v1/knowledge/contributions:
     post:
-      summary: Crear aporte explicito (PII bloqueada, licencia obligatoria)
+      summary: Crear aporte explicito (PII bloqueada, licencia abierta obligatoria, rol CONTRIBUTOR o superior)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, scopeId, body, license]
+              properties:
+                body: { type: string, maxLength: 4000 }
+                license: { type: string, enum: [CC-BY-4.0, CC-BY-SA-4.0, CC0-1.0] }
       responses:
         '201': { description: Aporte PENDING_REVIEW }
+        '403': { description: Sin rol CONTRIBUTOR }
         '422': { description: PII_BLOQUEADA o LICENCIA_NO_PERMITIDA }
   /api/demo/v1/knowledge/contributions/{id}/reviews:
     post:
-      summary: Revisar aporte (revisor distinto del autor, revision esperada)
+      summary: Revisar aporte (REVIEWER u OWNER, distinto del autor, revision esperada)
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [decision, expectedRevision]
+              properties:
+                decision: { type: string, enum: [APPROVE, REJECT, OBJECT] }
+                expectedRevision: { type: integer, minimum: 0 }
       responses:
-        '200': { description: Revisado }
+        '200': { description: Revisado (estado APPROVED, REJECTED u OBJECTED) }
+        '403': { description: Sin rol REVIEWER }
+        '404': { description: Aporte inexistente en el tenant }
         '409': { description: CONFLICTO_REVISION }
+        '422': { description: REVISOR_ES_AUTOR }
+  /api/demo/v1/knowledge/contributions/{id}/retraction:
+    post:
+      summary: Retractar aporte (autor u OWNER); sube epoch de cache
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: Retractado (estado RETRACTED, revision, epoch) }
+        '403': { description: Solo autor u OWNER }
+        '404': { description: Aporte inexistente }
+        '409': { description: Ya no es retractable }
+  /api/demo/v1/knowledge/memberships/revoke:
+    post:
+      summary: Revocar membresia (solo OWNER del scope); sube epoch de ACL del tenant
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, scopeId, memberId]
+      responses:
+        '200': { description: Revocada (epoch nuevo) }
+        '403': { description: Requiere OWNER }
