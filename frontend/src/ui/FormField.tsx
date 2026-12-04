@@ -32,7 +32,7 @@ export function FormField({ etiqueta, ayuda, error, children }: FormFieldProps) 
         </p>
       ) : null}
       {error ? (
-        <p id={idError} className="ui-field__error">
+        <p id={idError} className="ui-field__error" role="alert">
           {error}
         </p>
       ) : null}

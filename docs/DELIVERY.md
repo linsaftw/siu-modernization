@@ -87,27 +87,32 @@ Licencias (conteo por SBOM):
 
 ## Reproducibilidad desde checkout limpio
 
-Prueba: `git clone --local` del repo a un directorio nuevo (sin `.env`, sin `.artifacts`, sin `node_modules`), luego `make doctor`, `make bootstrap`, `make verify`, `make demo`, login real y `make demo-down` (sin `-v`). Fecha 2026-12-04, base `e7ec001`.
+Prueba: `git clone --local` del repo a un directorio nuevo (sin `.env`, sin `.artifacts`, sin `node_modules`), `.env` propio con `COMPOSE_PROJECT_NAME=siu-check3`, `DEMO_WEB_PORT=8391`, `DEMO_APP_PORT=9391`, `DEMO_DB_PORT=56391`, `DEMO_DB_VOLUME=siu-check3-db`. Luego `make doctor`, `make bootstrap`, `make verify`, `make demo`, login real y `make demo-down` (sin `-v`). Fecha 2026-12-04.
 
-Clon 1 (HEAD committed, `git status` vacio, `dirty=0`):
+SHA medido: `483593d6537f`, clon `dirty=0`. El clon solo contiene HEAD: no incluye los cambios sin commit del arbol de trabajo (accesibilidad, teclado, `docs/ACCESIBILIDAD.md`). No se hizo commit en esta pasada.
 
 | Paso | Comando | Exit | Tiempo | Veredicto real |
 |---|---|---|---|---|
-| Entorno | `make doctor` | 0 | menos de 1 s | ok git, jq, flock, rg, docker, node, npm, jdk25, daemon, disco 61G |
-| Bootstrap | `make bootstrap` | 0 | 4 s | `.env` creado desde `.env.example`; `npm ci` 97 paquetes |
-| Backend | `make verify` (gate backend) | 0 | 214 s | PASS, 216 tests, 0 fallos |
-| Frontend | `make verify-frontend` | 0 | 8 s | PASS, 182 tests |
-| E2E | `make verify-e2e` | 0 | 133 s | PASS, 108 tests |
-| Agregado | `make verify` (corrida completa) | 2 | 214 s + fallo | FAIL: `run-id ... ya existe` al arrancar frontend. Ver defecto abajo |
-| Demo | `make demo` | 0 | 32 s | stack arriba, seed `0001_seed_marker.sql` aplicado |
-| Salud | `GET /actuator/health` (app) | 200 | | UP |
-| Web | `GET /` (web) | 200 | | |
-| Login | `POST /api/demo/v1/acceso/sesiones` (admin.a, CSRF previo) | 200 | | rol ADMIN |
-| Sesion | `GET /api/demo/v1/acceso/sesion` con cookie | 200 | | admin.a |
-| Tablero | `GET /api/demo/v1/tablero/diccionario` | 200 | | k minimo 5 |
-| Demo down | `make demo-down` | 0 | | contenedores 0, volumen conservado |
+| Entorno | `make doctor` | 0 | menos de 1 s | ok git, jq, flock, rg, docker, node, npm, jdk25, daemon; disco 59G >= 12G |
+| Bootstrap | `make bootstrap` | 0 | 2 s | `.env` desde `.env.example`; `npm ci` del frontend |
+| Verify | `make verify` | 2 | 245 s | FAIL en agregado. Backend PASS 223 tests, 0 fallos (165 s). Frontend PASS 188 tests (8 s). E2E FAIL: 129 tests, 2 fallos (67 s) |
+| Verify E2E (repeticion) | `make verify-e2e` | 2 | 71 s | Mismo resultado: 121 pasan, 2 fallan |
+| Demo | `make demo` | 0 | 29 s | stack arriba, seed aplicado |
+| Salud | `GET :9391/actuator/health` | 200 | | `UP` |
+| Web | `GET :8391/` | 200 | | |
+| Login admin.a | `POST /api/demo/v1/acceso/sesiones` (CSRF previo) | 200 | | `ADMIN`, institucionId 1 |
+| Login analista.a | idem | 200 | | `ANALISTA`; `GET /acceso/sesion` 200 |
+| Login alumno.a | idem | 200 | | `ALUMNO`; `GET /acceso/sesion` 200 |
+| Inscripcion alumno.a | `POST /api/demo/v1/inscripcion/solicitudes` en `OFE-2027-BD1` con `Idempotency-Key` | 201 | | `CONFIRMADA`, solicitudId devuelto |
+| Replay | mismo cuerpo y misma clave | 201 | | respuesta del mismo registro (cabecera `Idempotent-Replayed` no inspeccionada) |
+| Demo down | `make demo-down` | 0 | | contenedores removidos; volumen `siu-check3-db` conservado |
 
-Clon 2 (mismo HEAD con `scripts/dev.sh` del arbol de trabajo copiado encima, sin commit): `make verify` exit 0 en 189 s. Backend PASS 216, frontend PASS 182, e2e PASS 108.
+Defecto del verify en clon limpio: el E2E falla con `login admin.a HTTP 429` y `login analista.a HTTP 429` en `e2e/tablero.spec.ts` (tests 128 y 129, escritorio-1440). Reproducido en dos corridas (verify y verify-e2e). Causa: el limitador de login del backend (`acceso/LimitadorTasa`, 20 logins por usuario cada 15 min, en PostgreSQL) se agota porque el suite de E2E hace logins por worker y por proyecto. No se debilito el limitador. Accion pendiente: reducir logins del suite (reusar sesion por usuario en `e2e/support.ts` o `loginCookies`), con dueño del paquete e2e.
+
+Gate de compatibilidad: `make compat` sigue FAIL (exit 1, tests=0) en el arbol de trabajo: no existen tests `*Compat*`/`*Toba*` (ver `docs/STATUS.md`). No es parte de `make verify`.
+
+Verificacion GitHub: `gh` logueado como `linsaftw` (cuenta de usuario, `type: User`). `LinsaFTW` no es organizacion (404). No existen repos `siu-*` en la cuenta. Creacion de repos privados PENDIENTE de autorizacion del titular.
+
 
 Defecto hallado: en HEAD `new_run_id` usa `RUN_ID` del entorno para cada gate; `make verify` deja el mismo id a los tres gates y el segundo falla con `run-id ... ya existe`. Corregido en el arbol de trabajo (`RUN_BASE` en `scripts/dev.sh`), todavia sin commit. El clon 1 queda FAIL en el agregado hasta committear ese archivo.
 

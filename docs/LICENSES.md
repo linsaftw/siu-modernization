@@ -38,22 +38,21 @@ Esto no es asesoramiento legal. Es un inventario medido, con los huecos marcados
 
 ## 4. Dependencias de terceros (medido en los SBOM)
 
-Fuentes: `docs/sbom/backend-bom.cdx.json` (CycloneDX 1.6, 102 componentes, 0 sin licencia) y `docs/sbom/frontend-bom.cdx.json` (CycloneDX 1.6, regenerado en esta pasada con `@cyclonedx/cyclonedx-npm@4.2.1` desde `frontend/package-lock.json`; 161 componentes, 0 sin licencia).
+Fuentes: `docs/sbom/backend-bom.cdx.json` (CycloneDX 1.6, 102 componentes, 0 sin licencia; regenerado en esta pasada con `cyclonedx-maven-plugin` 2.9.1 por CLI, sin tocar `pom.xml`) y `docs/sbom/frontend-bom.cdx.json` (CycloneDX 1.6, regenerado en esta pasada con `@cyclonedx/cyclonedx-npm@4.2.1` desde `frontend/package-lock.json`; 161 componentes, 0 sin licencia).
 
-Backend (Maven), licencias declaradas por componente:
+Backend (Maven), conteo por licencia declarada (`jq` sobre el SBOM; un componente con dos licencias cuenta en ambas filas):
 
-| Licencia | Componentes |
+| Licencia | Ocurrencias |
 |---|---|
 | Apache-2.0 | 82 |
-| BSD-3-Clause | 8 |
+| BSD-3-Clause | 9 |
+| EPL-2.0 | 6 |
 | MIT | 3 |
-| BSD-2-Clause | 1 |
-| CC0-1.0 | 1 |
-| CC0-1.0 + BSD-2-Clause | 1 |
-| EPL-2.0 | 1 |
-| EPL-2.0 + BSD-3-Clause | 1 |
-| EPL-2.0 + GPL-2.0 with classpath exception | 2 (`jakarta.annotation-api`, `jakarta.transaction-api`) |
-| EPL-2.0 + LGPL-2.1-only | 2 (`logback-classic`, `logback-core`) |
+| BSD-2-Clause | 2 (`HdrHistogram`, `postgresql`) |
+| CC0-1.0 | 2 (`HdrHistogram`, `LatencyUtils`) |
+| GPL-2.0 with classpath exception | 2 (`jakarta.annotation-api`, `jakarta.transaction-api`) |
+| LGPL-2.1-only | 2 (`logback-classic`, `logback-core`) |
+| Sin licencia | 0 |
 
 Frontend (npm), conteo de los componentes del lock (incluye dependencias de desarrollo):
 
@@ -79,7 +78,7 @@ Lectura de los números:
 
 | Ítem | Estado |
 |---|---|
-| SBOM backend `backend-bom.cdx.json` | Presente. Generado con `cyclonedx-maven-plugin` 2.9.1 según sus metadatos. **El plugin no está en `backend/pom.xml`** y no está cacheado en `~/.m2`, así que no se puede regenerar offline. **GAP:** pedido de plugin en `docs/swarm/deps-requests.md` (lo edita el coordinador). |
+| SBOM backend `backend-bom.cdx.json` | Presente. Regenerado en esta pasada con `cd backend && ./mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json -DoutputName=backend-bom -DschemaVersion=1.6` (CLI, `pom.xml` sin cambios; el plugin se descargó a `~/.m2`). **Exit 0**, 102 componentes. Regenerar requiere red o el plugin ya cacheado. **GAP:** el plugin sigue fuera de `backend/pom.xml`; pedido en `docs/swarm/deps-requests.md` (lo edita el coordinador). |
 | SBOM frontend `frontend-bom.cdx.json` | Regenerado en esta pasada con `npx -y @cyclonedx/cyclonedx-npm@4.2.1 --package-lock-only --output-format JSON --spec-version 1.6 frontend/package.json`. Exit 0. |
 | SBOM e2e | **No aplica como manifiesto propio:** `e2e/` no tiene `package.json` ni lock. Sus dependencias (`@playwright/test`, `@axe-core/playwright`) están declaradas en `frontend/package.json`, así que el SBOM frontend las cubre. |
 | Árbol Maven | `docs/sbom/java-tree.txt`, generado con `./mvnw -o -q dependency:tree` (offline, 163 líneas). Sirve de inventario, no reemplaza al SBOM. |

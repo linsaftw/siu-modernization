@@ -19,7 +19,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.Authentication;
 
 /** Flujos completos de notas y actas contra PostgreSQL 17 real. */
-class NotasFlujoIT extends NotasIntegracionBase {
+class NotasFlujoIntegracionTest extends NotasIntegracionBase {
 
 	private static final String BASE = "/api/demo/v1/notas";
 

@@ -1,10 +1,9 @@
 {
   "bomFormat" : "CycloneDX",
   "specVersion" : "1.6",
-  "serialNumber" : "urn:uuid:0ed0e3f0-3e5d-3382-9add-fd4adbfaf507",
+  "serialNumber" : "urn:uuid:88d8ef5d-4391-3b79-ae54-cab4243cd679",
   "version" : 1,
   "metadata" : {
-    "timestamp" : "2026-12-04T01:00:19Z",
     "lifecycles" : [
       {
         "phase" : "build"
@@ -68,11 +67,15 @@
     "properties" : [
       {
         "name" : "maven.goal",
-        "value" : "makeBom"
+        "value" : "makeAggregateBom"
       },
       {
         "name" : "maven.scopes",
         "value" : "compile,provided,runtime,system"
+      },
+      {
+        "name" : "cdx:reproducible",
+        "value" : "enabled"
       }
     ]
   },

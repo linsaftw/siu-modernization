@@ -10,7 +10,7 @@ corte: "2026-12-03"
 filas:
   - id: gate-compat-siu-modernization
     producto: "siu-modernization (gate compat del repo)"
-    version: "HEAD 93d5b96; ultimo run 20261204T041121Z-4064764-compat (sha e7ec001)"
+    version: "sha 483593d; ultimo run 20261204T052010Z-464938-compat (exit=1, 0 tests)"
     php: "no aplica"
     pg: "no aplica"
     esquema: "NOT_RUN"
@@ -18,9 +18,9 @@ filas:
     auth: "NOT_RUN"
     personalizacion: "NOT_RUN"
     status: FAIL
-    evidencia: ".artifacts/gates/compat.json: exit=1, 0 tests con *Compat*,*Toba* (2026-12-04)"
-    detalle: "No hay tests de compat en backend/src/test. Sin PASS hasta que existan y corran en verde."
-    siguiente: "crear tests de compat contra baseline o retirar el gate con decision registrada"
+    evidencia: ".artifacts/runs/20261204T052010Z-464938-compat/compat.log: 'No tests matching pattern *Compat*, *Toba*' (exit=1). Adaptador REST de compat /rest/v1|v2 NO existe en backend/src/main (GAP, ver docs/COMPATIBILITY.md)."
+    detalle: "GAP: no hay adaptador REST de compat implementado, por lo que no hay contrato real que testear. Los tests *IntegracionTest renombrados (NotasFlujoIntegracionTest, TicketPipelineIntegracionTest) no matchean el gate compat; backend PASS 239 tests (run 20261204T051718Z-437874-backend). Sin PASS hasta implementar el adaptador y sus tests *Compat*."
+    siguiente: "implementar adaptador REST compat (paquete adaptadores, pendiente en ROADMAP) y sus tests *CompatTest contra PostgreSQL Testcontainers; o retirar el gate con decision registrada en PRECEDENTS"
 
   - id: toba-3.5.2-baseline-vs-integ
     producto: "SIU-Toba framework (fork modernizado)"

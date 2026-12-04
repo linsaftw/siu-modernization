@@ -72,10 +72,26 @@
   filter: brightness(1.08);
 }
 
+/* index.css fija color en `a` (0,0,1) y `a:hover` (0,1,1). Sin esto, un <a class="ui-button ui-button--primario">
+   pasa a azul oscuro sobre azul en hover (Araucano, "Descargar archivo 1"). Estos selectores (0,2,0) ganan a ambos. */
+.ui-button--primario,
+.ui-button--primario:hover,
+.ui-button--primario:visited,
+.ui-button--primario:focus-visible {
+  color: var(--ui-color-acento-texto);
+}
+
 .ui-button--secundario {
   background: var(--ui-color-superficie);
   color: var(--ui-color-acento);
   border-color: var(--ui-color-acento);
+}
+
+.ui-button--secundario,
+.ui-button--secundario:hover,
+.ui-button--secundario:visited,
+.ui-button--secundario:focus-visible {
+  color: var(--ui-color-acento);
 }
 
 .ui-button--peligro {

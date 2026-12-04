@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { axeWcag22Aa, capturar, sinDesbordeHorizontal, vigilarErrores } from './support'
 
 // Journeys del alumno: G01 preinscripción, G02 inscripción, G04 recuperación de acceso, G05 UX móvil/teclado.
-// Requieren la API /api/demo/v1/alumno del backend. Si no responde, la UI debe mostrar un error accionable.
+// Requieren las APIs por modulo del backend (/api/demo/v1/preinscripcion, /inscripcion, /acceso, /catalogo; ver frontend/src/features/alumno/api/alumnoApi.ts). Si no responde, la UI debe mostrar un error accionable.
 
 const PANTALLAS = [
   { ruta: '/preinscripcion', titulo: /preinscripci/i, slug: 'alumno-preinscripcion', journey: 'G01' },

@@ -24,3 +24,9 @@ Estado: pendientes. Ningún cambio aplicado. Origen: pasada de seguridad y licen
 
 - No hay cambios de versiones: `npm audit` y Trivy no reportan vulnerabilidades en las dependencias actuales.
 - No se pide cambiar licencias: no hay copyleft fuerte; las notas de licencias están en `docs/SECURITY.md`, sección 3.
+
+## 5. Automatizar el SBOM backend (solo para automatizar, coordinador)
+
+- Qué: el SBOM ya se regenera por CLI sin tocar el pom: `cd backend && ./mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json -DoutputName=backend-bom -DschemaVersion=1.6`, luego copiar a `docs/sbom/backend-bom.cdx.json`. Pedido: agregar ese plugin (2.9.1) al `pom.xml` con ejecución `makeAggregateBom` en `package` para que CI lo regenere sin comandos manuales.
+- Por qué: hoy la regeneración depende de un comando manual; la sección 1 pide el mismo cambio en forma de `makeBom`. Esta sección reemplaza el comando Docker de la sección 1 por la CLI probada (exit 0, 102 componentes, JSON 1.6 válido).
+- Cuándo: con el próximo cambio de `pom.xml` que el coordinador ya tenga planeado. No bloquea nada.

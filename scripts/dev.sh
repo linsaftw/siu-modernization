@@ -67,6 +67,10 @@ export_run_env() {  # puertos y proyecto compose propios del run (no pisan el st
   export DEMO_WEB_PORT=$((8300 + off)) DEMO_APP_PORT=$((9300 + off)) DEMO_DB_PORT=$((56100 + off))
   # volumen propio del run: el compose usa un nombre fijo (siu-demo-db) que el stack demo ya tiene con otro historial Flyway
   export DEMO_DB_VOLUME="siu-dev-$(printf '%s' "$1" | tr 'A-Z' 'a-z')-db"
+  # stack descartable de gates: la suite E2E hace muchos logins reales (workers x viewports) y agotaba el
+  # limitador (429 determinista en clon limpio). El demo y produccion mantienen 20/usuario y 30/IP; el
+  # limitador se prueba por separado en backend (tests de acceso) con sus propios limites.
+  export DEMO_ACCESO_LOGIN_POR_IP="${DEMO_ACCESO_LOGIN_POR_IP:-100000}" DEMO_ACCESO_LOGIN_POR_USUARIO="${DEMO_ACCESO_LOGIN_POR_USUARIO:-100000}"
 }
 
 summarize() {  # imprime solo el resumen; el log completo queda en el run-dir

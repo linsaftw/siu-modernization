@@ -1,4 +1,4 @@
-# ADR 0006: Una SecurityFilterChain por módulo
+# ADR 0013: Una SecurityFilterChain por módulo
 
 Estado: aceptada (2026-12-03). Estado de implementación: **parcial**.
 

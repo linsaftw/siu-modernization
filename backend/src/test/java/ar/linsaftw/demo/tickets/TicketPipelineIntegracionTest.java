@@ -28,8 +28,8 @@ import org.testcontainers.utility.DockerImageName;
 
 /** Pipeline AI01 contra PostgreSQL real (Testcontainers, version fijada 17). Datos sinteticos. */
 @SpringBootTest
-@Import(TicketPipelineIT.PostgresConfig.class)
-class TicketPipelineIT {
+@Import(TicketPipelineIntegracionTest.PostgresConfig.class)
+class TicketPipelineIntegracionTest {
 
     @TestConfiguration(proxyBeanMethods = false)
     static class PostgresConfig {
