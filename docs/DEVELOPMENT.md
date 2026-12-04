@@ -27,7 +27,7 @@ Cada corrida queda en `.artifacts/runs/<run-id>/` con `<gate>.log`, `<gate>.json
 
 ## Pesado: reglas
 
-- Todo lo pesado pasa por `scripts/dev.sh` y toma `.artifacts/heavy.lock` (flock). Dos runs no corren a la vez; el segundo espera.
+- Todo lo pesado pasa por `scripts/dev.sh` y toma un lock repo-global (flock en `git rev-parse --git-common-dir`/`siu-heavy.lock`, compartido por todos los worktrees). Se toma antes del guard de disco, la limpieza y el compose. Dos runs no corren a la vez; el segundo espera. `verify-batch` toma el lock una vez para todo el lote.
 - Guarda de disco: si `/` o el repo tienen menos de `MIN_GB` (12) libres, limpia solo lo propio y, si no alcanza, aborta (exit 75) sin borrar datos ajenos.
 - Run-id: cada gate tiene su propio run-id. Sin `RUN_ID`, se genera por UTC y PID (`<ts>-<pid>-<gate>`). Con `RUN_ID=<id>` del entorno, el gate usa `<id>-<gate>` (p. ej. `mi-run-backend`). `make verify` usa una base comun (`RUN_ID` o `<ts>-<pid>`) y deriva `<base>-backend`, `<base>-frontend`, `<base>-e2e`; al final imprime el resumen con veredicto, SHA y conteos por gate. Un id repetido sigue rechazandose (exit 2).
 - Puertos y proyecto compose propios del run: `COMPOSE_PROJECT_NAME=siu-dev-<id>`, puertos derivados del id (web 8300-8399, app 9300-9399, db 56100-56199). El stack de `make demo` usa `.env`.

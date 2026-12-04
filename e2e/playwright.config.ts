@@ -12,7 +12,7 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: [['list'], ['junit', { outputFile: '../.artifacts/e2e/junit.xml' }]],
+  reporter: [['list'], ['junit', { outputFile: process.env.E2E_JUNIT_FILE || '../.artifacts/e2e/junit.xml' }]],
   globalSetup: require.resolve('./global-setup'),
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8765',
