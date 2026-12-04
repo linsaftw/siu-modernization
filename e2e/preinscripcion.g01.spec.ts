@@ -6,6 +6,13 @@ import { CLAVE_DEMO, CUENTA, axeWcag22Aa, capturar, sinDesbordeHorizontal, vigil
 
 const API = '/api/demo/v1'
 
+// El borrador y el envio son por usuario (alumno.a) y unicos por periodo: el flujo corre una sola vez por BD,
+// en serie y en un viewport. Los otros viewports se cubren en alumno.journeys (axe + sin desborde).
+test.describe.configure({ mode: 'serial' })
+test.beforeEach(({}, info) => {
+  test.skip(info.project.name !== 'escritorio-1440', 'G01 wizard: una sola ejecucion por BD (escritorio-1440)')
+})
+
 async function iniciarSesionAlumno(page: Page): Promise<void> {
   const csrf = await page.request.get(`${API}/acceso/csrf`)
   expect(csrf.ok(), `csrf HTTP ${csrf.status()}`).toBeTruthy()
@@ -54,6 +61,7 @@ test('G01 wizard completo hasta recibo con numero PRE', async ({ page }, testInf
 
   // Paso 2: contacto y domicilio.
   await page.getByLabel('Correo electrónico', { exact: false }).fill('maria.gomez@ejemplo.com.ar')
+  await page.getByLabel('Teléfono', { exact: true }).fill('+54 11 5555-0100')
   await page.getByLabel('Calle', { exact: true }).fill('Av. Siempre Viva')
   await page.getByLabel('Altura o número', { exact: true }).fill('742')
   await page.getByLabel('Localidad', { exact: true }).fill('Villa Sintética')

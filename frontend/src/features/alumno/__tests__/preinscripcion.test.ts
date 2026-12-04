@@ -91,8 +91,8 @@ describe('datos personales', () => {
 })
 
 describe('contacto', () => {
-  it('telefono es opcional; si se escribe debe tener 6 a 15 digitos', () => {
-    expect(validarCampo('telefono', completos({ telefono: '' }), HOY)).toBeUndefined()
+  it('telefono es obligatorio (igual que el backend) y debe tener 6 a 15 digitos', () => {
+    expect(validarCampo('telefono', completos({ telefono: '' }), HOY)).toMatch(/tel/i)
     expect(validarCampo('telefono', completos({ telefono: '12-34' }), HOY)).toMatch(/6 y 15/)
   })
 

@@ -421,7 +421,7 @@ export default function PreinscripcionPage() {
             {definicion.clave === 'contacto' ? (
               <>
                 {texto('correo', 'Correo electrónico', { type: 'email', inputMode: 'email', autoComplete: 'email', required: true }, 'Te enviamos avisos y el recibo a esta dirección.')}
-                {texto('telefono', 'Teléfono (opcional)', { type: 'tel', inputMode: 'tel', autoComplete: 'tel' }, 'Con código de área. Ejemplo: +54 11 5555-0100')}
+                {texto('telefono', 'Teléfono', { type: 'tel', inputMode: 'tel', autoComplete: 'tel', required: true }, 'Con código de área. Ejemplo: +54 11 5555-0100')}
                 {texto('domicilioCalle', 'Calle', { autoComplete: 'address-line1', required: true })}
                 {texto('domicilioNumero', 'Altura o número', { required: true })}
                 {texto('localidad', 'Localidad', { autoComplete: 'address-level2', required: true })}

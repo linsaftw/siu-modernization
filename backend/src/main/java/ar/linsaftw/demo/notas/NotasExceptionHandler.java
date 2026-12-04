@@ -2,6 +2,7 @@ package ar.linsaftw.demo.notas;
 
 import java.net.URI;
 import java.util.List;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
@@ -24,6 +25,16 @@ public class NotasExceptionHandler {
 		detalle.setTitle(error.getStatus().getReasonPhrase());
 		detalle.setProperty("codigo", error.getCodigo());
 		return ResponseEntity.status(error.getStatus()).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(detalle);
+	}
+
+	/** Carrera de unicidad (dos pedidos crean lo mismo a la vez): conflicto, no 500. */
+	@ExceptionHandler(DataIntegrityViolationException.class)
+	public ResponseEntity<ProblemDetail> manejarDuplicado(DataIntegrityViolationException error) {
+		ProblemDetail detalle = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT,
+				"El recurso ya existe: otro pedido lo creo a la vez.");
+		detalle.setTitle(HttpStatus.CONFLICT.getReasonPhrase());
+		detalle.setProperty("codigo", "DUPLICADO_CONCURRENTE");
+		return ResponseEntity.status(HttpStatus.CONFLICT).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(detalle);
 	}
 
 	@ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})

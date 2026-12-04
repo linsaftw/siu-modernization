@@ -60,15 +60,26 @@ export async function prepararActaDemo(baseURL: string | undefined): Promise<str
     const existente = await docente.get(`${API}/notas/comisiones/${encodeURIComponent(comisionId)}/acta`)
     if (existente.ok()) return comisionId
 
-    const escala = await postConCsrf(admin, '/notas/escalas', {
-      nombre: 'Escala e2e sintetica',
-      minimo: 0,
-      maximo: 10,
-      decimales: 2,
-      notaAprobacion: 6,
-    })
-    if (!escala.ok()) throw new Error(`crear escala HTTP ${escala.status()}`)
-    const { id: escalaId } = (await escala.json()) as { id: string }
+    const NOMBRE_ESCALA = 'Escala e2e sintetica'
+    // Idempotente ante workers concurrentes: reusar la escala si ya existe (409 o listado).
+    const buscar = async (): Promise<string | undefined> => {
+      const lista = await admin.get(`${API}/notas/escalas`)
+      if (!lista.ok()) return undefined
+      return ((await lista.json()) as { id: string; nombre: string }[]).find((e) => e.nombre === NOMBRE_ESCALA)?.id
+    }
+    let escalaId = await buscar()
+    if (!escalaId) {
+      const escala = await postConCsrf(admin, '/notas/escalas', {
+        nombre: NOMBRE_ESCALA,
+        minimo: 0,
+        maximo: 10,
+        decimales: 2,
+        notaAprobacion: 6,
+      })
+      if (escala.ok()) escalaId = ((await escala.json()) as { id: string }).id
+      else escalaId = await buscar()
+      if (!escalaId) throw new Error(`crear escala HTTP ${escala.status()}`)
+    }
 
     const acta = await postConCsrf(docente, '/notas/actas', {
       comisionId,
@@ -76,7 +87,10 @@ export async function prepararActaDemo(baseURL: string | undefined): Promise<str
       escalaId,
       inscripcionIds: ['e2e-insc-001', 'e2e-insc-002', 'e2e-insc-003'],
     })
-    if (!acta.ok()) throw new Error(`crear acta HTTP ${acta.status()}`)
+    // 409: otro worker creo el acta primero; se verifica que exista.
+    if (!acta.ok() && !(acta.status() === 409 && (await docente.get(`${API}/notas/comisiones/${encodeURIComponent(comisionId)}/acta`)).ok())) {
+      throw new Error(`crear acta HTTP ${acta.status()}`)
+    }
     return comisionId
   } finally {
     await docente.dispose()

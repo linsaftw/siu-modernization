@@ -225,7 +225,7 @@ export function validarCampo(
     }
     case 'telefono': {
       const v = datos.telefono.trim()
-      if (!v) return undefined // opcional
+      if (!v) return 'Ingresá un teléfono de contacto.' // obligatorio en el backend (ReglasCampos)
       if (v.length > 20) return 'El teléfono no puede superar los 20 caracteres.'
       if (!REGEX_TELEFONO.test(v)) return 'El teléfono solo puede tener números, espacios, guiones, paréntesis y un + inicial.'
       const digitos = v.replace(/\D/g, '').length

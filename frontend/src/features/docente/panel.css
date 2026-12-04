@@ -18,6 +18,7 @@
 }
 
 .panel-tabla-wrap {
+  position: relative; /* contiene los .sr-only absolutos de las celdas: no ensanchan la pagina */
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: 8px;
