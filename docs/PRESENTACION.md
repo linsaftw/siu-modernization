@@ -116,13 +116,13 @@ Decirlo antes de que se pregunte:
 - SSO OIDC/SAML no está implementado.
 - `contracts/` (OpenAPI de `/api/demo/v1`) está vacío.
 - Fork de Toba PHP: no existe en este repo.
-- Licencia del código propio: no asignada (`LICENSE`).
+- Licencia del código propio: Apache License 2.0 (texto en `LICENSE`, decisión registrada en `README.md`). Pendiente: confirmar titular y copyright en `LICENSE`/`NOTICE`, que hoy no nombran titular (ver `docs/legal/PROVENANCE.md`).
 - `NotasFlujoIT` y `TicketPipelineIT` no corren en `mvn verify` (NOT_RUN).
 - Benchmarks (`docs/BENCHMARKS.md`): sin números válidos.
 
 ## Minuto 10: cierre
 
-Próximos pasos, en orden: (1) licencia del código propio decidida por el titular; (2) failsafe para `*IT`; (3) un gate de compat que corra de verdad (hoy FAIL); (4) medición G03 con k6 en un stack propio; (5) contrato OpenAPI en `contracts/`.
+Próximos pasos, en orden: (1) confirmar titular y copyright de la licencia Apache-2.0 ya aplicada; (2) failsafe para `*IT`; (3) un gate de compat que corra de verdad (hoy FAIL); (4) medición G03 con k6 en un stack propio; (5) contrato OpenAPI en `contracts/`.
 
 Apagar el stack propio al final:
 

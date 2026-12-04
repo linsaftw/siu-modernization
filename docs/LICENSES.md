@@ -8,12 +8,13 @@ Esto no es asesoramiento legal. Es un inventario medido, con los huecos marcados
 
 | Ítem | Estado | Fuente |
 |---|---|---|
-| Licencia del código propio | **NO ASIGNADA.** El `LICENSE` dice que no se concede ningún permiso de uso, copia, modificación ni redistribución hasta que el titular publique una licencia. | `LICENSE` |
-| Decisión pendiente | El titular debe elegir y redactar la licencia antes de publicar el repo o aceptar contribuciones externas. | `LICENSE` |
+| Licencia del código propio | **Apache License 2.0.** El archivo `LICENSE` contiene el texto completo de Apache-2.0 (verificado: cabecera "Version 2.0, January 2004"). `README.md` registra la decisión del titular (2026-12-04). Corrige la versión anterior de este documento que decía "NO ASIGNADA". | `LICENSE`, `README.md` |
+| Pendiente | `LICENSE` no nombra titular ni año en su apéndice, y `NOTICE` no identifica al titular. El titular debe confirmar el copyright antes de publicar. No se inventa aquí. | `LICENSE`, `NOTICE` |
+| Contribuciones | Apache-2.0 no exige CLA. Decidir si se pide DCO o CLA antes de aceptar contribuciones externas. | `docs/legal/PROVENANCE.md` |
 | Datos | Sintéticos y ficticios. Sin datos personales, correos, pagos ni tarjetas reales. | `NOTICE`, `CLAUDE.md` |
 | Marca | "Campus Abierto Demo". No es producto oficial del SIU, ni de la universidad, ni del Ministerio, ni de SIU-Toba. | `NOTICE` |
 
-**GAP:** sin licencia asignada, el código no es redistribuible por terceros. Acción: decisión del titular (no la toma un agente).
+**Estado:** la licencia está asignada (Apache-2.0). Lo que falta es el titular del copyright en `LICENSE`/`NOTICE`. Acción: confirmación del titular. Los artefactos de terceros siguen sus propias licencias (secciones 2 a 4).
 
 ## 2. SIU-Toba (framework)
 
