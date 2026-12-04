@@ -99,24 +99,39 @@ describe('compat Guarani v1: Basic auth', () => {
   });
 });
 
-describe('compat Guarani v1: gaps 501 (nunca compatibles)', () => {
-  it('certificados (sin fuente Java) responde 501 COMPAT_NO_IMPLEMENTADO con problem+json', async () => {
+describe('compat Guarani v1: certificados y escrituras v2 sin GAP de lectura', () => {
+  it('certificado v1 responde 200 con la regla sintetica (impar -> false)', async () => {
     const app = await crearApp();
     const res = await app.inject({
       method: 'GET',
       url: '/guarani/rest/v1/alumnos/1001/certificados/1',
       headers: AUTH,
     });
-    expect(res.statusCode).toBe(501);
-    expect(res.headers['content-type']).toContain('application/problem+json');
-    expect(res.json()).toMatchObject({ codigo: 'COMPAT_NO_IMPLEMENTADO' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toEqual({ cumple_condiciones: false });
     await app.close();
   });
 
-  it('operaciones v2 sin handler responden 501 y no 200', async () => {
+  it('certificado v1 con id no numerico responde 404 (no 501)', async () => {
+    const app = await crearApp();
+    const res = await app.inject({ method: 'GET', url: '/guarani/rest/v1/alumnos/x/certificados/1', headers: AUTH });
+    expect(res.statusCode).toBe(404);
+    await app.close();
+  });
+
+  it('lectura v2 licencias-estudiantiles responde 200 desde el handler v2 cableado', async () => {
     const app = await crearApp();
     const res = await app.inject({ method: 'GET', url: '/guarani/rest/v2/licencias-estudiantiles', headers: AUTH });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toHaveLength(2);
+    await app.close();
+  });
+
+  it('escritura v2 sin efecto (morosos) responde 501 y nunca 2xx', async () => {
+    const app = await crearApp();
+    const res = await app.inject({ method: 'POST', url: '/guarani/rest/v2/morosos', headers: AUTH, payload: { transacciones: [] } });
     expect(res.statusCode).toBe(501);
+    expect(res.headers['content-type']).toContain('application/problem+json');
     await app.close();
   });
 });

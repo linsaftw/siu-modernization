@@ -14,7 +14,7 @@ export type EstadoHandlerV2 = 'real' | 'parcial' | 'gap';
 
 export interface SolicitudV2 {
   readonly params: Readonly<Record<string, string>>;
-  readonly query: Readonly<Record<string, string>>;
+  readonly query: Readonly<Record<string, string | undefined>>;
   readonly body: unknown;
 }
 

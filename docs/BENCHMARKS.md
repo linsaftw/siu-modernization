@@ -159,3 +159,9 @@ Los valores de `rps` y los percentiles vienen del `summary.json` de cada nivel. 
 4. Dispersión de lectura: medida en 3 repeticiones (sección de repeticiones). 10 VUs va de 3359 a 4369 rps; 500 VUs de 5514 a 6403 rps. Falta separar el efecto de la carga inicial, que en este caso confunde la rep 1 con las 2 y 3.
 
 Ningún número de la corrida `20261204T035659Z` sale de otra fuente. Las cifras de `20261204T032946Z` quedan como medición previa; `20261204T025228Z`, `20261204T032438Z` y `20261204T035153Z` quedan solo como historial.
+
+## Medicion ultraligera (2026-12-04)
+
+- Herramienta: `scripts/dx/measure.sh` (bash+jq, solo lectura de `/proc` y docker). Mide RSS/PSS, pico (VmHWM), CPU y duracion; composicion por subsistema con `-S NOMBRE=REGEX`. Salida JSON en `.artifacts/measure/`.
+- Baseline medido y tabla Java vs Node: `docs/benchmarks/ULTRALIGERA-BASELINE.md`.
+- Resultado: Node idle -12 % RSS frente al contenedor Java; vitest backend-node exit 0 (493 pasan, 32 omitidos sin PostgreSQL). Objetivos -50 % RAM y -50 % verificacion: no demostrados todavia.

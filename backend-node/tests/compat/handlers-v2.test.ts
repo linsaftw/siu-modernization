@@ -80,8 +80,8 @@ describe('compat v2: GAP explicito, nunca 2xx', () => {
     }
   });
 
-  it('certificados v2 sigue en GAP (RUTAS_GAP_501 de rutas.ts)', () => {
-    expect(handler('/guarani/rest/v2/alumnos/{alumno}/certificados/{certificado}', 'GET').estado).toBe('gap');
+  it('certificados v2 ya no es GAP: handler parcial con regla sintetica', () => {
+    expect(handler('/guarani/rest/v2/alumnos/{alumno}/certificados/{certificado}', 'GET').estado).toBe('parcial');
   });
 });
 

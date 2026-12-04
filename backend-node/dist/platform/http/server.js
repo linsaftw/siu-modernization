@@ -1,0 +1,133 @@
+import Fastify, {} from 'fastify';
+import { buildLoggerOptions, pathOnly } from '../observability/logger.js';
+import { redactar } from '../redaccion.js';
+import { CABECERA_CSRF, verificarCsrf } from '../auth/csrf.js';
+import { AlmacenSesiones, leerCookie, NOMBRE_COOKIE_SESION } from '../auth/sesion.js';
+import { errorToResponse } from './errors.js';
+import { accesoPlugin, BASE_ACCESO } from '../../modules/acceso/index.js';
+import { ClaveHasher } from '../../modules/acceso/clave-hasher.js';
+import { LimitadorTasa } from '../../modules/acceso/limitador-tasa.js';
+import catalogoPlugin from '../../modules/catalogo/index.js';
+import inscripcionPlugin from '../../modules/inscripcion/index.js';
+import notasPlugin from '../../modules/notas/index.js';
+import preinscripcionPlugin from '../../modules/preinscripcion/index.js';
+import interopPlugin from '../../modules/interop/index.js';
+import tableroPlugin from '../../modules/tablero/index.js';
+import compatPlugin, {} from '../../modules/compat/index.js';
+import { identidadAlumnoDesde } from '../../modules/acceso/identidad.js';
+export const HEALTH_PATH = '/api/demo/v1/health';
+const PREFIJO_API = '/api/demo/v1/';
+/**
+ * Modulos sin plugin Fastify todavia (no se registran; ver src/main.ts y docs/node/routes.tsv):
+ * - pagos: solo tiene calculo, csv e informes; falta el adaptador HTTP y la persistencia.
+ * - araucano: su index.ts exporta dominio puro; falta el plugin con persistencia (migracion 600-699).
+ * - planning / knowledge: rutas pendientes de su slot, sin plugin.
+ */
+// TODO(plataforma): registrar pagos y araucano cuando exporten plugin.
+export function buildServer(options) {
+    const { config } = options;
+    const almacen = options.sesiones ?? new AlmacenSesiones();
+    const app = Fastify({
+        logger: loggerDe(options),
+        // El acceso se registra en onResponse con ruta plantilla, sin query ni cuerpo.
+        disableRequestLogging: true,
+        bodyLimit: config.bodyLimitBytes,
+        return503OnClosing: true,
+        trustProxy: false,
+    });
+    app.addHook('onResponse', async (request, reply) => {
+        request.log.info({
+            method: request.method,
+            route: request.routeOptions.url ?? pathOnly(request.url),
+            statusCode: reply.statusCode,
+        }, 'request completed');
+    });
+    // CSRF para toda la API propia. acceso valida sus rutas dentro de su plugin; aqui cubrimos el resto.
+    app.addHook('onRequest', async (request) => {
+        const ruta = pathOnly(request.url);
+        if (!ruta.startsWith(PREFIJO_API) || ruta === BASE_ACCESO || ruta.startsWith(`${BASE_ACCESO}/`)) {
+            return;
+        }
+        const registro = almacen.obtener(leerCookie(request.headers.cookie, NOMBRE_COOKIE_SESION));
+        verificarCsrf(request.method, request.headers[CABECERA_CSRF], registro);
+    });
+    app.setErrorHandler((error, request, reply) => {
+        const response = errorToResponse(error);
+        if (response.statusCode >= 500) {
+            // Solo nombre y codigo: los mensajes de error pueden incluir datos de entrada.
+            const name = error instanceof Error ? error.name : 'unknown';
+            const code = typeof error === 'object' && error !== null && 'code' in error
+                ? String(error.code)
+                : undefined;
+            request.log.error({ errorName: name, errorCode: code }, 'unhandled error');
+        }
+        for (const [name, value] of Object.entries(response.headers)) {
+            void reply.header(name, value);
+        }
+        void reply.code(response.statusCode).type('application/json; charset=utf-8');
+        return reply.send(response.body);
+    });
+    app.setNotFoundHandler((_request, reply) => {
+        const body = { codigo: 'NO_ENCONTRADO', mensaje: 'Ruta no encontrada' };
+        return reply.code(404).send(body);
+    });
+    app.get(HEALTH_PATH, async () => ({
+        estado: 'ok',
+        servicio: 'siu-backend-node',
+    }));
+    if (options.pool !== undefined) {
+        registrarModulos(app, options.pool, almacen, options.compat);
+    }
+    return app;
+}
+function registrarModulos(app, pool, almacen, compat) {
+    const principalAcceso = (request) => almacen.obtener(leerCookie(request.headers.cookie, NOMBRE_COOKIE_SESION))?.principal;
+    const principal = (request) => {
+        const p = principalAcceso(request);
+        return p === undefined ? null : { subject: p.usuario, tenantId: p.institucionCodigo, roles: [`ROLE_${p.rol}`, `INSTITUCION_${p.institucionId}`] };
+    };
+    app.register(accesoPlugin, {
+        pool,
+        hasher: new ClaveHasher(),
+        limitador: new LimitadorTasa(pool),
+        almacen,
+    });
+    app.register(catalogoPlugin, { pool, principal });
+    app.register(inscripcionPlugin, { pool, resolveIdentidad: (request) => identidadAlumnoDesde(principalAcceso(request)) });
+    app.register(notasPlugin, {
+        pool,
+        // Notas compara roles sin prefijo (ADMIN, DOCENTE) y tenant como texto de INSTITUCION_<x>.
+        resolveSesion: (request) => {
+            const p = principalAcceso(request);
+            if (p === undefined)
+                return undefined;
+            return { usuario: p.usuario, institucion: String(p.institucionId), roles: [p.rol] };
+        },
+    });
+    app.register(preinscripcionPlugin, {
+        pool,
+        resolveTitular: (request) => principalAcceso(request)?.usuario,
+    });
+    app.register(interopPlugin, { pool, principal });
+    app.register(tableroPlugin, { db: pool, principal });
+    if (compat !== undefined) {
+        app.register(compatPlugin, { pool, credenciales: compat.credenciales, tenantId: compat.tenantId });
+    }
+    // TODO(plataforma): registro pendiente de pagos y araucano, ver el comentario de arriba.
+}
+function loggerDe(options) {
+    if (options.logging === false) {
+        return false;
+    }
+    const base = buildLoggerOptions(options.config.logLevel);
+    return {
+        ...base,
+        // Censura secretos en cadenas de mensaje y argumentos (ver src/platform/redaccion.ts).
+        hooks: {
+            logMethod(args, method) {
+                method.apply(this, args.map((a) => (typeof a === 'string' ? redactar(a) : a)));
+            },
+        },
+    };
+}
+//# sourceMappingURL=server.js.map

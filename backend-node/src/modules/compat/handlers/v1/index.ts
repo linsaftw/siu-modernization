@@ -1,8 +1,9 @@
 /**
  * Mapa operacion (id de docs/node/routes.tsv, ver ../../operaciones.ts) -> handler Guarani v1.
  * Una instancia por plugin: el overlay de convocatorias no se comparte entre instancias.
- * La operacion 84 (certificados) no tiene handler: esta en RUTAS_GAP_501 y responde 501.
+ * La operacion 84 (certificados) usa el handler sintetico de ../certificados.ts.
  */
+import { certificadoAlumno } from '../certificados.js';
 import type { HandlerCompat } from './tipos.js';
 import { actualizarCurso, alumnosDeCurso, asignarComision, borrarCurso, crearCurso, docentesDeComision, listarComisiones, listarCursos, obtenerComision, obtenerCurso, ofertaCursos, quitarComision } from './cursos.js';
 import { agendaPersona, comisionesDeDocente, datosAnalitico, datosPersonales, listarAlumnos, listarDocentes, listarPersonas, mesasDeDocente, obtenerDocente } from './personas.js';
@@ -25,6 +26,7 @@ export function crearHandlersV1(): Readonly<Record<number, HandlerCompat>> {
   return {
     98: async () => ({ status: 200 }),
     99: async () => OK(INFO_GUARANI_V1),
+    84: certificadoAlumno,
     85: insc['listarConvocatorias'] as HandlerCompat,
     86: insc['listarInscripciones'] as HandlerCompat,
     87: insc['listarInscripcionesMesas'] as HandlerCompat,

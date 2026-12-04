@@ -1,10 +1,28 @@
 import type { OperacionCompat } from '../../operaciones.js';
-import { noEncontrado, parametro } from './compartido-v2.js';
-import type { ContextoV2, HandlerV2, RespuestaV2, SolicitudV2 } from './tipos.js';
+import { certificadoAlumno } from '../certificados.js';
+import { crearHandlersInscripciones, type OverlayConvocatorias } from '../v1/inscripciones.js';
+import { actividadesPlanVersion, listarPlanesVersiones } from '../v1/propuestas.js';
+import { alumnosDeCurso, docentesDeComision, listarComisiones, listarCursos, obtenerComision, obtenerCurso, ofertaCursos } from '../v1/cursos.js';
+import {
+  agendaPersona,
+  comisionesDeDocente,
+  datosAnalitico,
+  datosPersonales,
+  listarAlumnos,
+  listarDocentes,
+  listarPersonas,
+  mesasDeDocente,
+  obtenerDocente,
+} from '../v1/personas.js';
+import type { HandlerCompat } from '../v1/tipos.js';
+import { noEncontrado as noEncontradoOp, parametro } from './compartido-v2.js';
+import { desdeV1 } from './adaptadorV1.js';
+import { definicionesAlumnosV2 } from './alumnosV2.js';
+import type { ContextoV2, RespuestaV2, SolicitudV2 } from './tipos.js';
 
 /**
- * Operaciones v2 con respuesta real. Clave: `${metodo} ${ruta}` tal como en operaciones.ts.
- * Cada una es un handler independiente; las no listas aqui quedan como GAP en index.ts.
+ * Operaciones v2 con respuesta real (sintetica). Clave: `${metodo} ${ruta}` tal como en operaciones.ts.
+ * Las escrituras (POST/PUT/DELETE) no estan aqui: quedan como GAP en index.ts.
  */
 type Ejecutor = (ctx: ContextoV2, req: SolicitudV2, op: OperacionCompat) => Promise<RespuestaV2>;
 
@@ -14,17 +32,20 @@ interface Definicion {
   readonly ejecutar: Ejecutor;
 }
 
-/** GET /status: 200 si la API responde (spec: Void, 200). */
+/** Overlay de convocatorias compartido por las lecturas v2 (sin escrituras v2). Las escrituras v1 usan su propio overlay. */
+const OVERLAY_V2: OverlayConvocatorias = new Map();
+const insc = crearHandlersInscripciones(OVERLAY_V2);
+const h = (nombre: string): HandlerCompat => insc[nombre] as HandlerCompat;
+
+const NOTA_V1 = 'mismo controlador que v1 en Java; datos sinteticos compartidos; forma v2 no validada campo a campo';
+const NOTA_INSC = `${NOTA_V1}; overlay de convocatorias separado de v1`;
+
 const status: Definicion = {
   estado: 'real',
   nota: 'spec status: 200 Void si la API esta activa',
   ejecutar: async () => ({ status: 200, body: null }),
 };
 
-/**
- * GET /info. El schema `info` (guarani_v2.json) tiene campos opcionales sin valores verificados.
- * Solo se publica el nombre de la demo y la version de API, no una version de Guarani inventada.
- */
 const info: Definicion = {
   estado: 'parcial',
   nota: 'schema info opcional; version Guarani no verificada, solo api_version y nombre demo',
@@ -34,7 +55,6 @@ const info: Definicion = {
   }),
 };
 
-/** GET /propuestas-formativas: lista desde compat_propuestas del tenant. Forma: datos sembrados tal cual. */
 const propuestasListar: Definicion = {
   estado: 'parcial',
   nota: 'lista datos sembrados del tenant; forma Propuesta del spec no validada campo a campo',
@@ -44,35 +64,72 @@ const propuestasListar: Definicion = {
   },
 };
 
-/** GET /propuestas-formativas/{id_propuesta}: 404 si el id no existe en el tenant. */
 const propuestaPorId: Definicion = {
   estado: 'parcial',
   nota: 'devuelve datos sembrados; forma Propuesta del spec no validada campo a campo',
   ejecutar: async (ctx, req, op) => {
     const id = parametro(req.params, 'id_propuesta');
-    if (id === undefined) return noEncontrado(op, 'id_propuesta vacio');
+    if (id === undefined) return noEncontradoOp(op, 'id_propuesta vacio');
     const fila = await ctx.propuestas.obtener(ctx.tx, ctx.tenantId, id);
-    if (fila === undefined) return noEncontrado(op, `propuesta ${id} inexistente`);
+    if (fila === undefined) return noEncontradoOp(op, `propuesta ${id} inexistente`);
     return { status: 200, body: fila.datos };
   },
 };
+
+/** Lectura v1 reusada: nota fija del mismo controlador Java. */
+const reusada = (handler: HandlerCompat, nota = NOTA_V1): Definicion => ({
+  estado: 'parcial',
+  nota,
+  ejecutar: desdeV1(handler),
+});
 
 const DEFINICIONES: Readonly<Record<string, Definicion>> = {
   'GET /guarani/rest/v2/status': status,
   'GET /guarani/rest/v2/info': info,
   'GET /guarani/rest/v2/propuestas-formativas': propuestasListar,
   'GET /guarani/rest/v2/propuestas-formativas/{id_propuesta}': propuestaPorId,
+  'GET /guarani/rest/v2/alumnos': reusada(listarAlumnos),
+  'GET /guarani/rest/v2/alumnos-cambios-calidades': { estado: 'parcial', nota: 'datos sinteticos del oraculo Java (DatosSinteticosAlumnos); forma verificada contra spec', ejecutar: definicionesAlumnosV2.cambiosCalidades },
+  'GET /guarani/rest/v2/alumnos-no-regulares': { estado: 'parcial', nota: 'datos sinteticos del oraculo Java (DatosSinteticosAlumnos); forma verificada contra spec', ejecutar: definicionesAlumnosV2.noRegulares },
+  'GET /guarani/rest/v2/alumnos-pasivos': { estado: 'parcial', nota: 'datos sinteticos del oraculo Java (DatosSinteticosAlumnos); fecha_desde/fecha_hasta obligatorios (400)', ejecutar: definicionesAlumnosV2.pasivos },
+  'GET /guarani/rest/v2/alumnos/{alumno}/certificados/{certificado}': { estado: 'parcial', nota: 'regla sintetica (certificado par = cumple), no la de Guarani; forma AlumnoCertificado verificada', ejecutar: desdeV1(certificadoAlumno) },
+  'GET /guarani/rest/v2/licencias-estudiantiles': { estado: 'parcial', nota: 'licencias sinteticas del oraculo Java (2 filas, filtro persona)', ejecutar: definicionesAlumnosV2.licencias },
+  'GET /guarani/rest/v2/comisiones': reusada(listarComisiones),
+  'GET /guarani/rest/v2/comisiones/{id_comision}': reusada(obtenerComision),
+  'GET /guarani/rest/v2/comisiones/{id_comision}/docentes': reusada(docentesDeComision),
+  'GET /guarani/rest/v2/convocatorias': reusada(h('listarConvocatorias'), NOTA_INSC),
+  'GET /guarani/rest/v2/convocatorias/{id_convocatoria}/aspirantes': reusada(h('aspirantesConvocatoria'), NOTA_INSC),
+  'GET /guarani/rest/v2/convocatorias/{id_convocatoria}/definicion': reusada(h('definicionConvocatoria'), NOTA_INSC),
+  'GET /guarani/rest/v2/cursos': reusada(listarCursos),
+  'GET /guarani/rest/v2/cursos/{id_curso}': reusada(obtenerCurso),
+  'GET /guarani/rest/v2/cursos/{id_curso}/alumnos': reusada(alumnosDeCurso),
+  'GET /guarani/rest/v2/docentes': reusada(listarDocentes),
+  'GET /guarani/rest/v2/docentes/{id_docente}': reusada(obtenerDocente),
+  'GET /guarani/rest/v2/docentes/{id_docente}/comisiones': reusada(comisionesDeDocente),
+  'GET /guarani/rest/v2/docentes/{id_docente}/mesas': reusada(mesasDeDocente),
+  'GET /guarani/rest/v2/inscripciones': reusada(h('listarInscripciones'), NOTA_INSC),
+  'GET /guarani/rest/v2/inscripciones-mesas': reusada(h('listarInscripcionesMesas'), NOTA_INSC),
+  'GET /guarani/rest/v2/inscripciones/{id_inscripcion}': reusada(h('inscripcionPorId'), NOTA_INSC),
+  'GET /guarani/rest/v2/oferta-cursos': reusada(ofertaCursos),
+  'GET /guarani/rest/v2/personas': reusada(listarPersonas),
+  'GET /guarani/rest/v2/personas/{persona}/agenda': reusada(agendaPersona),
+  'GET /guarani/rest/v2/personas/{persona}/datosanalitico': { estado: 'parcial', nota: `${NOTA_V1}; historial con claves v2 del oraculo (CLAVES_HISTORIA_V2) no portadas`, ejecutar: desdeV1(datosAnalitico) },
+  'GET /guarani/rest/v2/personas/{persona}/datospersonales': { estado: 'parcial', nota: `${NOTA_V1}; historial con claves v2 del oraculo (CLAVES_HISTORIA_V2) no portadas`, ejecutar: desdeV1(datosPersonales) },
+  'GET /guarani/rest/v2/planes-versiones': reusada(listarPlanesVersiones),
+  'GET /guarani/rest/v2/planes-versiones/{id_plan_version}/actividades': reusada(actividadesPlanVersion),
+  'GET /guarani/rest/v2/preinscriptos': reusada(h('listarPreinscriptos'), NOTA_INSC),
+  'GET /guarani/rest/v2/preinscriptos/{id_preinscripcion}/agenda': reusada(h('agendaPreinscripto'), NOTA_INSC),
 };
 
 export function definicionReal(op: OperacionCompat): Definicion | undefined {
   return DEFINICIONES[`${op.metodo} ${op.ruta}`];
 }
 
-export function handlerReal(op: OperacionCompat, def: Definicion): HandlerV2 {
+export function handlerReal(op: OperacionCompat, def: Definicion) {
   return {
     op,
     estado: def.estado,
     nota: def.nota,
-    ejecutar: (ctx, req) => def.ejecutar(ctx, req, op),
+    ejecutar: (ctx: ContextoV2, req: SolicitudV2) => def.ejecutar(ctx, req, op),
   };
 }

@@ -41,9 +41,9 @@ describe('resolverRuta', () => {
     expect(r.tipo).toBe('operacion');
   });
 
-  it('certificados quedan como GAP 501 y no como operacion compatible', () => {
+  it('certificados ya no son GAP: responden con la regla sintetica (ver certificados-y-v2-lectura.test.ts)', () => {
     const r = resolverRuta('GET', '/guarani/rest/v2/alumnos/A1/certificados/X9');
-    expect(r.tipo === 'operacion' && r.gap).toBe(true);
+    expect(r.tipo === 'operacion' && r.gap).toBe(false);
   });
 });
 

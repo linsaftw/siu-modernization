@@ -1,4 +1,4 @@
-# ADR 0019: Scripts y documentacion viva
+# ADR 0020: Scripts y documentacion viva
 
 Estado: Propuesta. Fecha: 2026-12-04.
 

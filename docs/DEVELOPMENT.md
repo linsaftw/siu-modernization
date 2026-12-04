@@ -12,6 +12,23 @@ Entrada unica: `make help` (delega en `scripts/dev.sh`). Este documento describe
 | Rapido | `make quick` | Tests DX en bash (~10 s) y estado |
 | Gate | `make verify-backend` / `verify-frontend` / `verify-e2e` | Corre el gate con reporte |
 | Todo | `make verify` | Los tres gates; exit 1 si alguno no pasa |
+| Lote | `make verify-batch [ARGS=--sha SHA]` | Un build por SHA, un owner del lock; reusa PASS del SHA (`--force` repite). Gate de integracion por defecto |
+
+## Flujo ultraligero (vigente)
+
+1. Implementar sin compilar ni testear por cambio. Integrar primero todo lo que este listo (DAG).
+2. Correr `make verify-batch` una vez por SHA.
+3. Corregir fallas por cluster y repetir el batch final sobre el SHA nuevo.
+4. Medir antes y despues de cada optimizacion con `make benchmark` o con un script scoped en `scripts/`: RSS/PSS, pico, CPU, disco, latencia y duracion. Reportar composicion por subsistema, no numeros absolutos sueltos.
+5. Sin Docker para unit tests que corran directo. Reutilizar contenedores, imagenes, dependencias y caches. Sin `down`, `volume rm` ni `prune` por test.
+6. Sin polling constante ni procesos duplicados. Servicios inactivos se detienen (`make stop-demo`).
+
+## Subagentes y colas
+
+- Sin tope fijo de agentes (ni 3, 5, 10, 20 o 50). Lanzar tantos como tareas independientes existan.
+- Si el proveedor limita, usar cola dinamica y no descartar trabajo pendiente.
+- Coordinar ownership, DAG, worktrees y contratos. Congelar `contracts/` antes de lanzar.
+- Agentes no son compilaciones ni contenedores: la carga pesada sigue en `scripts/dev.sh` con un solo owner.
 
 ## Gates y veredictos
 

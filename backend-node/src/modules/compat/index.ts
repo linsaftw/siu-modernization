@@ -18,6 +18,8 @@ import { type ConnectablePool, type TxClient, withTransaction } from '../../plat
 import { CABECERA_WWW_AUTHENTICATE, type CredencialesBasic, verificarBasic } from './auth/basic.js';
 import { crearHandlersV1 } from './handlers/v1/index.js';
 import { type ContextoCompat, ErrorCompat, type HandlerCompat } from './handlers/v1/tipos.js';
+import { HANDLERS_V2, type ContextoV2 } from './handlers/v2/index.js';
+import { crearPropuestasStore } from './store/propuestasStore.js';
 import { RUTAS_GAP_501, resolverRuta } from './rutas.js';
 
 export const PREFIJO_COMPAT = '/guarani/rest';
@@ -92,6 +94,8 @@ function ifMatchDe(cabecera: string | string[] | undefined): string | undefined 
 
 const compatPlugin: FastifyPluginAsync<CompatOpciones> = async (app: FastifyInstance, opciones) => {
   const handlers: Readonly<Record<number, HandlerCompat>> = crearHandlersV1();
+  const handlersV2 = new Map(HANDLERS_V2.map((h) => [h.op.id, h] as const));
+  const propuestas = crearPropuestasStore();
 
   app.all(`${PREFIJO_COMPAT}/*`, async (request, reply) => {
     const ruta = rutaDe(request.url);
@@ -115,6 +119,24 @@ const compatPlugin: FastifyPluginAsync<CompatOpciones> = async (app: FastifyInst
         reply.header('www-authenticate', CABECERA_WWW_AUTHENTICATE);
         return problema(reply, 401, 'COMPAT_NO_AUTENTICADO', 'Se requiere autenticacion Basic');
       }
+    }
+
+    if (op.version === 'v2') {
+      const h2 = handlersV2.get(op.id);
+      if (h2 === undefined) {
+        return problema(reply, 501, 'COMPAT_NO_IMPLEMENTADO', 'Operacion v2 sin handler; no cuenta como compatible');
+      }
+      const respuesta = await withTransaction(opciones.pool, (tx) =>
+        h2.ejecutar(
+          { tenantId: opciones.tenantId, tx, propuestas } satisfies ContextoV2,
+          { params: extraerParametros(op.ruta, ruta), query: consultaDe(request.query), body: request.body },
+        ),
+      );
+      if (!('body' in respuesta) || respuesta.body === null) {
+        return reply.code(respuesta.status).send();
+      }
+      if (respuesta.status >= 400) reply.type(CONTENT_TYPE_PROBLEM);
+      return reply.code(respuesta.status).send(respuesta.body);
     }
 
     const handler = handlers[op.id];

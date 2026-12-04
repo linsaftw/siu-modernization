@@ -5,7 +5,8 @@ Ademas: compatibilidad drop-in con Toba (repo hermano `../siu-toba-modern`). Idi
 
 ## Mapa del repo
 
-- `backend/`: Java 25, Spring Boot 4.0.10, Maven Wrapper. Paquete raiz `ar.linsaftw.demo`, un paquete por modulo (`acceso`, `catalogo`, `comun`, `inscripcion`, `interop`, `notas`, `pagos`, `preinscripcion`, `simulador`, `tablero`, `tickets`, `araucano`).
+- `backend-node/`: runtime principal. Node 26 LTS, Fastify v5, TypeScript estricto, `pg`, Vitest. Un directorio por modulo en `src/modules/` (`acceso`, `catalogo`, `inscripcion`, `notas`, `pagos`, `planning`, `preinscripcion`, `tablero`, `tickets`, `araucano`, `compat`, `interop`, `knowledge`).
+- `backend/`: Java 25, Spring Boot 4.0.10, Maven Wrapper. Paquete raiz `ar.linsaftw.demo`, un paquete por modulo (`acceso`, `catalogo`, `comun`, `inscripcion`, `interop`, `notas`, `pagos`, `preinscripcion`, `simulador`, `tablero`, `tickets`, `araucano`). Oraculo de paridad hasta pasar el gate diferencial; despues solo perfil legacy de compatibilidad y referencia.
 - `backend/src/main/resources/db/migration/` (V...sql) y `db/rollback/` (U...sql): cada migracion tiene su `U` reversible.
 - `frontend/`: React + TypeScript + Vite. Un directorio por modulo en `frontend/src/features/<modulo>`.
 - `contracts/demo-v1.yaml`: OpenAPI de la API propia `/api/demo/v1/<modulo>/...`.
@@ -22,8 +23,21 @@ Ademas: compatibilidad drop-in con Toba (repo hermano `../siu-toba-modern`). Idi
 - Migraciones Flyway por rango de modulo: comun 1-99, acceso 100-199, catalogo 200-299, preinscripcion 300-399, inscripcion 400-499, notas 500-599, araucano 600-699, interop 700-799, tablero 800-899, simulador 900-999, pagos 1000-1099, tickets 1100-1199. Cada una con `U` en `db/rollback/`.
 - Lockfiles (`pom.xml`, `frontend/package-lock.json`) los edita solo el coordinador. Pedir dependencias en `docs/swarm/deps-requests.md`.
 - Ownership por modulo: un agente toca solo su paquete o directorio de feature. Leer `docs/swarm/*-requests.md` antes de editar algo compartido.
-- Tests: JUnit 5 + Testcontainers PostgreSQL 17 (fijo). Sin H2.
+- Tests: JUnit 5 + Testcontainers PostgreSQL 17 (fijo) en Java; Vitest contra PostgreSQL 17 compartido, una base aislada por run, en Node. Sin H2.
 - Lo pesado (mvn verify, npm build, Playwright, docker) va SOLO por `scripts/dev.sh`: flock unico, guarda de disco (MIN_GB=12) y run-id propio.
+
+## Arquitectura ultraligera (vigente desde 2026-12-04)
+
+- Stack: TypeScript estricto sobre Node 26 LTS, Fastify v5 para HTTP, PostgreSQL 17 como unica base. Frontend React/Vite compilado a estatico; en produccion no hay servidor Node para el front.
+- Monolito modular, sin microservicios. SQL nativo con `$n`, paginacion, streaming, pools limitados, backpressure. Sin ORM pesado.
+- Sin Redis, Elasticsearch ni servicios extra sin necesidad demostrada con medicion.
+- Java y PHP salen del runtime principal solo cuando la equivalencia funcional este verificada. Quedan como perfiles opcionales de compatibilidad y referencia.
+- Bun, Rust o Go: solo con benchmark reproducible de compatibilidad, rendimiento o RAM que muestre ventaja real. Hasta entonces, Node.
+- Inferencia: ARK AI (`https://ai.arkflame.com`) por env, con timeout, cancelacion, backoff y concurrencia acotada. Nada de modelos locales. Es proveedor de la app, no reemplaza a los subagentes de Claude.
+- Sin limite fijo de RAM. Sin tope fijo de subagentes (ni 3, 5, 10, 20 o 50): lanzar tantos como tareas independientes existan, con colas dinamicas si el proveedor limita. Un agente no es una compilacion ni un contenedor.
+- Un `verify-batch` por SHA: integrar todos los cambios primero, correr el batch una vez por SHA (`make verify-batch`), corregir por cluster y repetir el batch final. No compilar ni testear por cada modificacion. No Docker para unit tests que corran directo.
+- Un heavy owner, un flock global. Sin `down`, `volume rm` ni `prune` por test. Reutilizar contenedores, dependencias, imagenes y caches.
+- Medir antes y despues de cada optimizacion: RSS/PSS, pico, CPU, disco, latencia y duracion. Objetivos a demostrar, no garantizados: -50% RAM y -50% tiempo de verificacion frente al baseline medido. Sin medicion, no se afirma la mejora.
 
 ## Lecciones reales (de los commits del repo)
 
@@ -53,7 +67,9 @@ Ademas: compatibilidad drop-in con Toba (repo hermano `../siu-toba-modern`). Idi
 
 ## Sin pedido de ownership no se toca
 
-- `backend/src/main`, `frontend/src/e2e` y los modulos ajenos: otro workflow puede estar editando esos paths en el mismo checkout. Revisar `git status` antes de editar un archivo compartido.
+- `backend-node/` es el port activo: cada agente puede editar su modulo en `backend-node/src/modules/<modulo>/` y sus tests, sin pedido previo.
+- `backend/src/main` (oraculo Java) y `frontend/src/e2e`: no tocar sin pedido. Los modulos ajenos son de otro workflow que puede editar el mismo checkout. Revisar `git status` y `git worktree list` antes de editar un archivo compartido.
+- Lockfiles (`pom.xml`, `frontend/package-lock.json`, `backend-node/package-lock.json`) y `contracts/` los edita solo el coordinador.
 
 ## Convenciones
 

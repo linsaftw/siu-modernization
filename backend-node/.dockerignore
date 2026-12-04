@@ -7,3 +7,8 @@ tests
 .env.*
 Dockerfile
 .dockerignore
+.git
+.artifacts
+npm-debug.log*
+*.md
+vitest.config.ts

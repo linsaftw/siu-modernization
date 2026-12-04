@@ -2,13 +2,10 @@ import { OPERACIONES_GUARANI, type MetodoHttp, type OperacionCompat } from './op
 
 /**
  * Operaciones sin fuente publica para responder: 501 COMPAT_NO_IMPLEMENTADO (GAP explicito, no cuenta
- * como compatible). Lista provisional: los certificados no tienen fuente en Java
- * (ControladorGuaraniPersonas). El mandato menciona 3 ops v2 en 501; no reproducido, ver compatibility-profiles.yml.
+ * como compatible). Vacia: los certificados v1 y v2 responden con la regla sintetica del oraculo Java
+ * (ver handlers/certificados.ts), que no es la regla real de Guarani.
  */
-export const RUTAS_GAP_501: readonly string[] = [
-  '/guarani/rest/v1/alumnos/{alumno}/certificados/{certificado}',
-  '/guarani/rest/v2/alumnos/{alumno}/certificados/{certificado}',
-];
+export const RUTAS_GAP_501: readonly string[] = [];
 
 export type ResolucionRuta =
   | { readonly tipo: 'operacion'; readonly op: OperacionCompat; readonly gap: boolean }
