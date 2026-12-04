@@ -30,3 +30,10 @@ Estado: pendientes. Ningún cambio aplicado. Origen: pasada de seguridad y licen
 - Qué: el SBOM ya se regenera por CLI sin tocar el pom: `cd backend && ./mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json -DoutputName=backend-bom -DschemaVersion=1.6`, luego copiar a `docs/sbom/backend-bom.cdx.json`. Pedido: agregar ese plugin (2.9.1) al `pom.xml` con ejecución `makeAggregateBom` en `package` para que CI lo regenere sin comandos manuales.
 - Por qué: hoy la regeneración depende de un comando manual; la sección 1 pide el mismo cambio en forma de `makeBom`. Esta sección reemplaza el comando Docker de la sección 1 por la CLI probada (exit 0, 102 componentes, JSON 1.6 válido).
 - Cuándo: con el próximo cambio de `pom.xml` que el coordinador ya tenga planeado. No bloquea nada.
+
+## 6. bcrypt para hash de claves del modulo acceso (recuperacion y semilla)
+
+- Motivo: `ClaveHasher.java` usa BCrypt costo 12; la semilla y el reseteo deben producir hashes `$2` compatibles con la BD compartida. `backend-node` no tiene libreria bcrypt.
+- Pedido: agregar `bcryptjs` (JS puro, sin binarios nativos) como dependencia de `backend-node`, costo 12. Alternativa: `bcrypt` (nativo).
+- Uso: implementar `HasherClaves` (`backend-node/src/modules/acceso/recuperacion.ts`) con `hashear` y `coincide`. Bcrypt solo considera 72 bytes.
+- Estado: pendiente de coordinador; los tests de recuperacion usan un hasher falso.
