@@ -39,6 +39,25 @@ test.describe('G02 inscripcion con sesion real', () => {
     expect(errores).toEqual([])
   })
 
+  // Solo lectura: Escape cierra el dialogo sin enviar nada y el foco vuelve al boton de la oferta.
+  test('dialogo de confirmacion: Escape cancela sin inscribir y devuelve el foco', async ({ page }) => {
+    const errores = vigilarErrores(page)
+    await iniciarSesionAlumno(page)
+    await page.goto('/inscripcion')
+    await page.getByLabel('Carrera', { exact: true }).selectOption({ index: 1 })
+    const boton = page.getByRole('button', { name: /^Inscribirme en |^Anotarme en lista de espera/ }).first()
+    await expect(boton).toBeEnabled()
+    await boton.focus()
+    await page.keyboard.press('Enter')
+    const dialogo = page.getByRole('dialog')
+    await expect(dialogo).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(dialogo).toHaveCount(0)
+    await expect(boton).toBeFocused()
+    await expect(page.getByText(/Inscripción confirmada en /)).toHaveCount(0)
+    expect(errores).toEqual([])
+  })
+
   test('alumno se inscribe en una oferta y ve materia y recibo en el comprobante', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'escritorio-1440', 'G02 inscripcion: una sola ejecucion por BD (escritorio-1440)')
     const errores = vigilarErrores(page)
@@ -58,6 +77,12 @@ test.describe('G02 inscripcion con sesion real', () => {
     expect(nombreMateria).not.toMatch(/^OFE-/)
     await capturar(page, testInfo, 'g02-oferta')
     await boton.click()
+
+    // Antes de enviar, un dialogo accesible pide confirmacion: la inscripcion no sale con el solo clic.
+    const dialogo = page.getByRole('dialog')
+    await expect(dialogo).toBeVisible()
+    await expect(dialogo).toHaveAttribute('aria-modal', 'true')
+    await dialogo.getByRole('button', { name: /^Confirmar (inscripción|lista de espera)$/ }).click()
 
     await expect(page.getByText(/Inscripción confirmada en /)).toBeVisible()
     const comprobante = page.getByRole('region', { name: 'Comprobante de inscripción' })

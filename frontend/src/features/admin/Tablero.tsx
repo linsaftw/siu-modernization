@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react'
 import { aCsv } from '../docente/csv'
 import { mensajeDe, pedir } from '../docente/api'
 import { MINIMO_GRUPO, publicarAgregados, type FilaAgregadaRecibida } from './tablero'
+import { useCuenta } from '../../ui'
 import '../docente/panel.css'
 
 const CAMPOS_EXPORTACION = [
@@ -10,8 +11,13 @@ const CAMPOS_EXPORTACION = [
   { clave: 'retencion', titulo: 'Retención (%)' },
 ]
 
+// Lectura del tablero (backend: ROLES_LECTURA = ANALISTA y ADMIN). Sin cuenta o con otro rol no se muestra nada.
+const ROLES_TABLERO = ['ANALISTA', 'ADMIN']
+
 export default function Tablero() {
   const id = useId()
+  const cuenta = useCuenta()
+  const permitido = cuenta !== null && ROLES_TABLERO.includes(cuenta.rol)
   // La institucion la fija la sesion en el backend: no se envia desde el cliente.
   const [periodo, setPeriodo] = useState('2027-1')
   const [carrera, setCarrera] = useState('')
@@ -52,6 +58,15 @@ export default function Tablero() {
     enlace.download = `tablero-${periodo}.csv`
     enlace.click()
     URL.revokeObjectURL(url)
+  }
+
+  if (!permitido) {
+    return (
+      <section className="panel" aria-labelledby={`${id}-titulo`}>
+        <h1 id={`${id}-titulo`}>Acceso no permitido</h1>
+        <p>Tu rol{cuenta ? ` (${cuenta.rol})` : ''} no puede ver el tablero de gestión.</p>
+      </section>
+    )
   }
 
   return (
