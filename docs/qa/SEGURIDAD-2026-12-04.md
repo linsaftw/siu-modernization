@@ -101,4 +101,4 @@ cd backend-node && npx vitest run tests/seguridad/amenazas-stride.test.ts
 
 - La discrepancia era de alcance: la pasada previa uso `npm audit --omit=dev` (0). Con dev incluido, `npm audit` reportaba 3 (vitest critico, tinypool critico, @vitest/mocker moderado), las mismas que OSV (GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8, GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr). Solo afectan al ejecutor de tests (dev), no al runtime.
 - Correccion: `vitest` subido de ^3 (3.2.7) a 5.1.2 en `backend-node/package.json` y lockfile (editado por el coordinador). Verificado en un checkout limpio y en el repo: `tsc` 0 errores, Vitest 726/726, `npm audit` = 0 vulnerabilidades.
-- Pendiente (no verificado): volver a correr `osv-scanner` sobre el lockfile nuevo.
+- `osv-scanner scan source -L backend-node/package-lock.json` sobre el lockfile nuevo: "No issues found".
