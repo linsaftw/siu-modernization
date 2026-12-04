@@ -290,7 +290,7 @@
   }
 
   /* El caption se apila a todo el ancho; sin esto queda en una columna angosta de pocas palabras por linea. */
-  .ui-table caption {
+  .alumno-pagina .ui-table caption {
     display: block;
     width: 100%;
   }
