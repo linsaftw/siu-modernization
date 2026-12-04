@@ -8,7 +8,8 @@ import org.testcontainers.utility.DockerImageName;
 public final class PostgresPrueba {
 
     private static final PostgreSQLContainer POSTGRES =
-            new PostgreSQLContainer(DockerImageName.parse("postgres:17"));
+            new PostgreSQLContainer(DockerImageName.parse("postgres:17"))
+                    .withCommand("postgres", "-c", "max_connections=400");
 
     static {
         POSTGRES.start();
