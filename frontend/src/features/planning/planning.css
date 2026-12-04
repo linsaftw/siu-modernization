@@ -1,0 +1,119 @@
+/* Planificacion: responsive 360/768/1440. Tablas dentro de un contenedor con scroll propio. */
+.planning-seccion {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem 0;
+  border-top: 1px solid currentColor;
+}
+
+.planning-ayuda,
+.planning-linaje,
+.planning-vacio {
+  margin: 0;
+  opacity: 0.85;
+}
+
+.planning-tabla-wrap {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.planning-tabla {
+  width: 100%;
+  min-width: 18rem;
+  border-collapse: collapse;
+}
+
+.planning-tabla caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 0.25rem;
+}
+
+.planning-tabla th,
+.planning-tabla td {
+  text-align: left;
+  padding: 0.4rem;
+  border-bottom: 1px solid currentColor;
+  overflow-wrap: anywhere;
+}
+
+.planning-form,
+.planning-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.planning-form label,
+.planning-archivo {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+  flex: 1 1 12rem;
+}
+
+.planning-form input {
+  min-width: 0;
+  width: 100%;
+  padding: 0.45rem;
+}
+
+.planning-boton {
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+  cursor: pointer;
+}
+
+.planning-boton:focus-visible,
+.planning-form input:focus-visible,
+.planning-archivo input:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
+.planning-metricas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+}
+
+.planning-metricas > div {
+  min-width: 8rem;
+}
+
+.planning-metricas dt {
+  font-weight: 600;
+}
+
+.planning-metricas dd {
+  margin: 0;
+}
+
+.planning-estado {
+  font-size: 0.85em;
+  border: 1px solid currentColor;
+  padding: 0 0.3rem;
+}
+
+.planning-error,
+.planning-errores {
+  color: inherit;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 360px) {
+  .planning-form label,
+  .planning-archivo {
+    flex-basis: 100%;
+  }
+}
+
+@media (min-width: 768px) {
+  .planning-seccion {
+    padding: 1.5rem 0;
+  }
+}

@@ -65,8 +65,12 @@ pg_restore --no-owner --exit-on-error --dbname="$SIU_QA_SCRATCH_DB_URL" "$EVID/o
 
 # 4. Comparacion de esquema y conteos.
 log "paso 4: comparacion esquema y conteos"
-pg_dump --schema-only --no-owner "$SIU_DB_URL" > "$EVID/esquema-origen.sql"
-pg_dump --schema-only --no-owner "$SIU_QA_SCRATCH_DB_URL" > "$EVID/esquema-restore.sql"
+# Se filtran las lineas \restrict/\unrestrict: pg_dump recientes les pone un token aleatorio por corrida.
+# Expresion de CHECK normalizada: pg_restore recrea "= ANY (ARRAY[...])" con otro deparse (mismo predicado).
+# Se comparan nombres de constraint, tipo de columna y restricciones en si, no el texto de la expresion.
+normaliza() { grep -vE '^\\(un)?restrict ' | sed -E 's/ CHECK \(.*$/ CHECK <expr>/'; }
+pg_dump --schema-only --no-owner "$SIU_DB_URL" | normaliza > "$EVID/esquema-origen.sql"
+pg_dump --schema-only --no-owner "$SIU_QA_SCRATCH_DB_URL" | normaliza > "$EVID/esquema-restore.sql"
 rc=0
 if ! diff -u "$EVID/esquema-origen.sql" "$EVID/esquema-restore.sql" > "$EVID/esquema.diff"; then
   log "esquema distinto tras restore (ver esquema.diff)"
@@ -90,6 +94,44 @@ set +e
 "$ROOT/scripts/db/upgrade-preflight.sh" --target-url "$SIU_QA_SCRATCH_DB_URL" --reference-url "$SIU_REF_DB_URL" > "$EVID/preflight-2b.txt" 2>&1
 set -e
 cmp -s "$EVID/preflight-2a.txt" "$EVID/preflight-2b.txt" || { log "preflight no idempotente"; rc=4; }
+
+# 6. Caso araucano (ADR 0017): V601/V602 preservando filas en la base restaurada de prueba (nunca en la origen).
+#    Opcional: SIU_QA_TENANT=<tenant sintetico> activa el paso; SIU_QA_SEMBRAR_ARAUCANO=1 siembra filas antes.
+#    Criterio: los conteos de las cuatro tablas araucano_* son iguales antes y despues, y todas las filas quedan en el tenant.
+if [[ -n "${SIU_QA_TENANT:-}" ]]; then
+  [[ "$SIU_QA_TENANT" =~ ^[A-Za-z0-9-]{1,32}$ ]] || fail "SIU_QA_TENANT invalido" 2
+  log "paso 6: V601/V602 preservando filas araucano (tenant de prueba)"
+  if [[ "${SIU_QA_SEMBRAR_ARAUCANO:-0}" == "1" ]]; then
+    psql "$SIU_QA_SCRATCH_DB_URL" -X -q -v ON_ERROR_STOP=1 -f "$ROOT/scripts/db/seed-araucano-sintetico.sql" \
+      || fail "siembra araucano fallo" 2
+    log "siembra araucano sintetica aplicada en la base de prueba"
+  fi
+  ARAUCANO_TABLAS="araucano_institucion araucano_titulo araucano_fuente_registro araucano_exportacion"
+  : > "$EVID/araucano-antes.tsv"
+  for t in $ARAUCANO_TABLAS; do
+    printf '%s\t%s\n' "$t" "$(psql "$SIU_QA_SCRATCH_DB_URL" -tAc "select count(*) from $t")" >> "$EVID/araucano-antes.tsv"
+  done
+  set +e
+  psql "$SIU_QA_SCRATCH_DB_URL" -1 -X -v ON_ERROR_STOP=1 -c "SET siu.tenant = '$SIU_QA_TENANT'" \
+    -f "$ROOT/scripts/db/v601-v602-preservando.sql" > "$EVID/preservando.log" 2>&1
+  pr=$?
+  set -e
+  log "preservando exit=$pr (ver preservando.log)"
+  if [[ $pr -ne 0 ]]; then
+    rc=4
+  else
+    : > "$EVID/araucano-despues.tsv"
+    while IFS=$'\t' read -r t antes; do
+      despues="$(psql "$SIU_QA_SCRATCH_DB_URL" -tAc "select count(*) from $t" < /dev/null)"
+      fuera="$(psql "$SIU_QA_SCRATCH_DB_URL" -tAc "select count(*) from $t where institucion is distinct from '$SIU_QA_TENANT'" < /dev/null)"
+      printf '%s\t%s\t%s\t%s\n' "$t" "$antes" "$despues" "$fuera" >> "$EVID/araucano-despues.tsv"
+      if [[ "$antes" != "$despues" || "$fuera" != "0" ]]; then
+        log "araucano: $t antes=$antes despues=$despues fuera_de_tenant=$fuera"
+        rc=4
+      fi
+    done < "$EVID/araucano-antes.tsv"
+  fi
+fi
 
 (cd "$EVID" && sha256sum ./* > sha256sums.txt)
 log "veredicto rc=$rc"

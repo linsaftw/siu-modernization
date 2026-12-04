@@ -1,7 +1,8 @@
 # ADR 0017: upgrade de una DB existente con migraciones Flyway fuera de orden
 
-Estado: propuesta (2026-12-04). No ejecutada contra ninguna base. Las pruebas y el script
-existen, pero no se corrieron (sin docker ni mvn en esta sesion).
+Estado: propuesta (2026-12-04). No ejecutada contra ninguna base real. La ruta de preservacion de
+filas araucano (seccion "Preservacion de filas araucano") esta validada en el PostgreSQL 17 de pruebas
+con SQL real. La prueba Java y el migrado Flyway completo no se corrieron (sin Maven en esta sesion).
 
 ## Contexto
 
@@ -64,10 +65,36 @@ Se adopta la opcion 6. Reglas:
 - Si un faltante tiene objetos ya presentes (aplicacion parcial), el preflight sale con codigo 3 y
   no genera plan. Requiere revision humana.
 - Si existen filas en `araucano_institucion`, `araucano_titulo`, `araucano_exportacion` o
-  `araucano_fuente_registro` que V601/V602 van a borrar, el preflight sale con codigo 3
-  ("decision requerida"). Para una demo sintetica se acepta el borrado documentado. Para una base con
-  datos reales: exportar por tenant antes, recargar la siembra por institucion despues. No se
-  ejecuta el borrado sin esa decision explicita.
+  `araucano_fuente_registro`, V601/V602 NO se ejecutan tal cual: su DELETE borraria esas filas. El preflight
+  arma el plan de preservacion (ver siguiente seccion) solo si `SIU_TENANT_DEFAULT` (o `--tenant`) es un
+  tenant valido `^[A-Za-z0-9-]{1,32}$` y faltan V601 y V602 juntas. En cualquier otro caso sale con codigo 3.
+- El DELETE de V601/V602 nunca se ejecuta sobre filas existentes. Los archivos V601/V602 no se editan
+  (son la fuente de verdad para bases limpias, donde no hay filas que preservar).
+
+## Preservacion de filas araucano
+
+Archivo: `scripts/db/v601-v602-preservando.sql`. Rollback: `scripts/db/v601-v602-preservando-U.sql`.
+
+- Llega al mismo esquema final que V601+V602: mismas columnas, orden, constraints y nombres. Las filas
+  existentes pasan a `institucion = <tenant>` por backfill, en lugar de borrarse.
+- Precondicion: `SET siu.tenant = '<tenant>'` en la sesion. Lo fija el llamador (psql `-c` o JDBC).
+- Guardas: tenant valido; ninguna columna `institucion` previa (si existe, es aplicacion parcial y el script aborta).
+- Verificacion dentro de la transaccion: conteos de las cuatro tablas iguales antes y despues, y ninguna fila
+  fuera del tenant. Si algo no coincide, `RAISE EXCEPTION` y rollback completo.
+- Se ejecuta con `psql -1` (una transaccion). Despues se insertan las dos filas de `flyway_schema_history`
+  copiadas de la referencia, igual que en el resto del procedimiento.
+- Rollback (`-U`): vuelve al esquema previo a V601/V602 conservando las filas. Aborta si hay mas de una
+  institucion, porque el esquema previo tiene PK globales. Quita las filas 601/602 del historial.
+
+Validacion (PostgreSQL 17 de pruebas, 2026-12-04):
+
+- Base V1..V600 + filas sinteticas en las cuatro tablas. Tras el script: conteos iguales (2/2/3/2), todas las
+  filas con `institucion = SINT-UPG`, y `pg_dump --schema-only` idéntico al de una base que aplico V601/V602 originales (diff de 0 lineas).
+- Segunda aplicacion: falla con "aplicacion parcial". Tenant invalido o ausente: falla.
+- Rollback `-U`: `pg_dump --schema-only` idéntico al de V1..V600 (diff de 0 lineas), filas intactas.
+- Preflight extendido: sin tenant sale con 3; con tenant imprime el plan preservando y los inserts de historial.
+- `upgrade-restore-test.sh` con `SIU_QA_TENANT` y `SIU_QA_SEMBRAR_ARAUCANO=1`: rc=0, conteos iguales en la restaurada.
+- Pendiente: los checksums del historial vienen de la base de referencia (Flyway real). No se verifico con Flyway en esta sesion.
 - No se agrega ninguna migracion V1500+. El esquema que falta ya existe en las cuatro migraciones
   actuales; no hace falta una migracion forward. Si el preflight encuentra otra diferencia, se
   documenta aqui y se decide caso por caso.
@@ -78,10 +105,10 @@ Se adopta la opcion 6. Reglas:
 1. Parar la app contra la base. No dejar escrituras en curso.
 2. Backup: `pg_dump -Fc -f <ruta>/siu-pre-upgrade-$(date +%Y%m%d%H%M).dump "$SIU_DB_URL"`.
    Verificar el backup con `pg_restore --list <ruta>/....dump` antes de continuar.
-3. Preflight: `SIU_DB_URL=... scripts/db/upgrade-preflight.sh --reference-url "$SIU_REF_DB_URL"`.
-   - exit 0: el plan impreso se ejecuta tal cual.
+3. Preflight: `SIU_DB_URL=... SIU_TENANT_DEFAULT=<tenant> scripts/db/upgrade-preflight.sh --reference-url "$SIU_REF_DB_URL"`.
+   - exit 0: el plan impreso se ejecuta tal cual. Si hay filas araucano, el plan usa el script de preservacion.
    - exit 2: historial con filas fallidas. Usar `flyway repair` del release actual y repetir.
-   - exit 3: decision humana (ver arriba). Detener.
+   - exit 3: decision humana (aplicacion parcial, o filas araucano sin tenant valido). Detener.
 4. Ejecutar los pasos del plan en el orden impreso. Cada `psql -1` es atomico.
 5. Arrancar la app. El `validate` de Spring Boot debe pasar. Confirmar que una segunda arrancada no
    ejecuta migraciones.
@@ -101,6 +128,11 @@ PostgreSQL 17, no ejecutada):
 - Verifica: validate sin pendientes, checksums iguales a la referencia, PK de `araucano_institucion`
   y `araucano_titulo` en `(institucion, codigo)`, filas de `tk_ticket_run` sembradas sobreviven, y
   un segundo migrate ejecuta 0 migraciones.
+- Caso `preservaFilasAraucanoAlRepararSinBorrarNada`: siembra filas `araucano_*` y repara V601/V602 con
+  `scripts/db/v601-v602-preservando.sql` (no con los archivos V601/V602). Verifica conteos iguales, filas en el
+  tenant, PK nuevas y checksums de 601/602 iguales a la referencia. No ejecutado (sin Maven).
+- `scripts/db/upgrade-restore-test.sh` paso 6 (con `SIU_QA_TENANT`, `SIU_QA_SEMBRAR_ARAUCANO=1`): aplica el script
+  de preservacion sobre la base restaurada de prueba y compara conteos. Ejecutado con rc=0.
 
 ## Consecuencias
 
@@ -111,7 +143,8 @@ PostgreSQL 17, no ejecutada):
 
 ## Riesgos y pendientes
 
-- `V601`/`V602` borran datos araucano: el preflight lo detecta, pero la decision de negocio es humana.
+- `V601`/`V602` borran datos araucano en su forma original. Con filas existentes se usa la ruta de preservacion
+  (tenant obligatorio). Falta decidir el tenant de negocio por base: se pasa por `SIU_TENANT_DEFAULT`, no hay default en el repo.
 - No hay rollback `U` verificado para `V204`, `V402`, `V601`, `V602`. El rollback operativo es el backup.
 - La prueba no fue ejecutada. Se desconoce si la version de Flyway de Spring Boot 4.0.10 expone
   exactamente las clases y el mensaje usados en la prueba. Verificar al primer `make verify-backend`.

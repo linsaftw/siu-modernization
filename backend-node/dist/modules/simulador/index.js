@@ -1,0 +1,119 @@
+import { CONTENT_TYPE_PROBLEM, SimuladorError, conflicto, noAutenticado, problemaDe, problemaInterno, solicitudInvalida, } from './errores.js';
+import { leerSolicitudAsignacion, leerSolicitudComision, leerSolicitudDocente, leerSolicitudEscenario, leerSolicitudRestriccion, uuidDeRuta, } from './dtos.js';
+import { SimuladorServicio } from './servicio.js';
+export const BASE_SIMULADOR = '/api/demo/v1/simulador';
+const BASE_ESCENARIOS = `${BASE_SIMULADOR}/escenarios`;
+const simuladorPlugin = async (app, opciones) => {
+    const servicio = new SimuladorServicio(opciones.pool);
+    app.setErrorHandler((error, request, reply) => {
+        if (error instanceof SimuladorError) {
+            return enviarProblema(reply, problemaDe(error));
+        }
+        if (esViolacionDeIntegridad(error)) {
+            return enviarProblema(reply, problemaDe(conflicto()));
+        }
+        const estado = estadoDeFastify(error);
+        if (estado !== undefined && estado >= 400 && estado < 500) {
+            return enviarProblema(reply, problemaDe(solicitudInvalida()));
+        }
+        request.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'unhandled error');
+        return enviarProblema(reply, problemaInterno());
+    });
+    function exigirSesion(request) {
+        if (opciones.resolveSesion(request) === undefined) {
+            throw noAutenticado();
+        }
+    }
+    app.post(BASE_ESCENARIOS, async (request, reply) => {
+        exigirSesion(request);
+        const creado = await servicio.crearEscenario(leerSolicitudEscenario(request.body));
+        return reply.code(201).header('location', `${BASE_ESCENARIOS}/${creado.id}`).send(creado);
+    });
+    app.get(BASE_ESCENARIOS, async (request) => {
+        exigirSesion(request);
+        const q = request.query;
+        return servicio.listarEscenarios(textoQuery(q['institucion']), textoQuery(q['periodo']));
+    });
+    app.get(`${BASE_ESCENARIOS}/:id`, async (request) => {
+        exigirSesion(request);
+        return servicio.detalle(uuidDeRuta(paramo(request, 'id')));
+    });
+    app.post(`${BASE_ESCENARIOS}/:id/docentes`, async (request, reply) => {
+        exigirSesion(request);
+        const id = uuidDeRuta(paramo(request, 'id'));
+        const docente = await servicio.agregarDocente(id, leerSolicitudDocente(request.body));
+        return reply.code(201).send(docente);
+    });
+    app.post(`${BASE_ESCENARIOS}/:id/comisiones`, async (request, reply) => {
+        exigirSesion(request);
+        const id = uuidDeRuta(paramo(request, 'id'));
+        const comision = await servicio.agregarComision(id, leerSolicitudComision(request.body));
+        return reply.code(201).send(comision);
+    });
+    app.put(`${BASE_ESCENARIOS}/:id/comisiones/:comisionId/docente`, async (request) => {
+        exigirSesion(request);
+        const id = uuidDeRuta(paramo(request, 'id'));
+        const comisionId = uuidDeRuta(paramo(request, 'comisionId'));
+        return servicio.asignarDocente(id, comisionId, leerSolicitudAsignacion(request.body));
+    });
+    app.post(`${BASE_ESCENARIOS}/:id/restricciones`, async (request, reply) => {
+        exigirSesion(request);
+        const id = uuidDeRuta(paramo(request, 'id'));
+        const restriccion = await servicio.agregarRestriccion(id, leerSolicitudRestriccion(request.body));
+        return reply.code(201).send(restriccion);
+    });
+    /** Calculo en vivo, sin persistir. */
+    app.get(`${BASE_ESCENARIOS}/:id/resultado`, async (request) => {
+        exigirSesion(request);
+        return servicio.resultadoVivo(uuidDeRuta(paramo(request, 'id')));
+    });
+    /** Calculo persistido como corrida reproducible. */
+    app.post(`${BASE_ESCENARIOS}/:id/corridas`, async (request, reply) => {
+        exigirSesion(request);
+        const corrida = await servicio.calcularYGuardar(uuidDeRuta(paramo(request, 'id')));
+        return reply.code(201).send(corrida);
+    });
+    app.get(`${BASE_ESCENARIOS}/:id/corridas`, async (request) => {
+        exigirSesion(request);
+        return servicio.listarCorridas(uuidDeRuta(paramo(request, 'id')));
+    });
+};
+export default simuladorPlugin;
+// ---- utilidades ----
+function paramo(request, nombre) {
+    const params = request.params;
+    const valor = params[nombre];
+    if (valor === undefined) {
+        throw solicitudInvalida();
+    }
+    return valor;
+}
+/** Query repetida: Spring une los valores con coma en un String. */
+function textoQuery(v) {
+    if (v === undefined) {
+        return undefined;
+    }
+    if (Array.isArray(v)) {
+        return v.map(String).join(',');
+    }
+    return typeof v === 'string' ? v : undefined;
+}
+function estadoDeFastify(error) {
+    if (typeof error === 'object' && error !== null && 'statusCode' in error) {
+        const estado = error.statusCode;
+        return typeof estado === 'number' ? estado : undefined;
+    }
+    return undefined;
+}
+/** SQLSTATE clase 23 (integridad): Spring lo traduce a DataIntegrityViolationException -> 409. */
+function esViolacionDeIntegridad(error) {
+    if (typeof error !== 'object' || error === null || !('code' in error)) {
+        return false;
+    }
+    const codigo = error.code;
+    return typeof codigo === 'string' && codigo.startsWith('23');
+}
+function enviarProblema(reply, cuerpo) {
+    return reply.code(cuerpo.status).type(CONTENT_TYPE_PROBLEM).send(cuerpo);
+}
+//# sourceMappingURL=index.js.map

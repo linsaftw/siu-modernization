@@ -8,7 +8,12 @@
 # Uso:
 #   SIU_DB_URL='postgresql://usuario@host:5432/base' \
 #   SIU_REF_DB_URL='postgresql://usuario@host:5432/base_referencia' \
-#     scripts/db/upgrade-preflight.sh [--target-url URL] [--reference-url URL] [--migrations DIR]
+#   SIU_TENANT_DEFAULT='TENANT' \
+#     scripts/db/upgrade-preflight.sh [--target-url URL] [--reference-url URL] [--migrations DIR] [--tenant T]
+#
+# Filas araucano_* existentes: V601/V602 las borraria. Con SIU_TENANT_DEFAULT (o --tenant) valido, el plan
+# usa scripts/db/v601-v602-preservando.sql (backfill al tenant, sin DELETE) en lugar de los archivos V601/V602.
+# Sin tenant valido, exit 3. Los archivos V601/V602 no se editan.
 #
 # La base de referencia es una base limpia migrada con el mismo release. Solo se lee para
 # copiar las filas de flyway_schema_history (checksum incluido). No se calcula ningun checksum.
@@ -26,12 +31,15 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 MIG_DIR="$ROOT/backend/src/main/resources/db/migration"
 TARGET_URL="${SIU_DB_URL:-}"
 REF_URL="${SIU_REF_DB_URL:-}"
+TENANT="${SIU_TENANT_DEFAULT:-}"
+PRESERVANDO="$ROOT/scripts/db/v601-v602-preservando.sql"
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --target-url) TARGET_URL="$2"; shift 2 ;;
     --reference-url) REF_URL="$2"; shift 2 ;;
     --migrations) MIG_DIR="$2"; shift 2 ;;
+    --tenant) TENANT="$2"; shift 2 ;;
     -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "argumento desconocido: $1" >&2; exit 2 ;;
   esac
@@ -94,6 +102,8 @@ if [ "${#FALTANTES[@]}" -eq 0 ]; then
 fi
 
 DECISION=0
+CON_FILAS_ARAUCANO=0
+PRESERVAR=0
 for item in "${FALTANTES[@]}"; do
   echo "faltante: V${item%%|*}  ($(echo "$item" | cut -d'|' -f2))"
 done
@@ -152,7 +162,11 @@ for item in "${FALTANTES[@]}"; do
       cant="$(q "select count(*) from $t")"
       echo "  DELETE FROM $t: $cant filas"
       if [ "$cant" != "0" ]; then
-        DECISION=3
+        if [ "$ver" = "601" ] || [ "$ver" = "602" ]; then
+          CON_FILAS_ARAUCANO=1
+        else
+          DECISION=3
+        fi
       fi
     fi
   done
@@ -161,9 +175,20 @@ for item in "${FALTANTES[@]}"; do
 done
 
 echo
+if [ "$CON_FILAS_ARAUCANO" -eq 1 ]; then
+  # V601 y V602 van juntas en el script de preservacion: deben estar ambas como faltantes.
+  if [[ "$TENANT" =~ ^[A-Za-z0-9-]{1,32}$ ]] && [ -f "$PRESERVANDO" ] \
+     && printf '%s\n' "${PLAN_PASOS[@]}" | cut -d'|' -f1 | grep -qx 601 \
+     && printf '%s\n' "${PLAN_PASOS[@]}" | cut -d'|' -f1 | grep -qx 602; then
+    PRESERVAR=1
+    echo "Filas araucano_* existentes: V601/V602 se aplican PRESERVANDO filas (sin DELETE), tenant $TENANT."
+  else
+    DECISION=3
+  fi
+fi
 if [ "$DECISION" -eq 3 ]; then
-  echo "DECISION REQUERIDA: hay aplicacion parcial o filas que las migraciones van a borrar."
-  echo "No se imprime plan ejecutable. Ver ADR 0017 (exportar por tenant, backup, decision explicita)."
+  echo "DECISION REQUERIDA: hay aplicacion parcial, filas que las migraciones van a borrar sin tenant valido,"
+  echo "o V601/V602 con filas sin ambas faltantes. No se imprime plan ejecutable. Ver ADR 0017."
   exit 3
 fi
 
@@ -182,6 +207,15 @@ for item in "${PLAN_PASOS[@]}"; do
   rest="${item#*|}"
   base="${rest%%|*}"
   file="${rest#*|}"
+  if [ "$PRESERVAR" -eq 1 ]; then
+    if [ "$ver" = "601" ]; then
+      echo "# 5.601+602 aplicar en una transaccion preservando filas (ADR 0017; sin DELETE; tenant validado por el script)"
+      echo "psql \"\$SIU_DB_URL\" -1 -X -v ON_ERROR_STOP=1 -c \"SET siu.tenant = '$TENANT'\" -f \"$PRESERVANDO\""
+    else
+      echo "# 5.$ver incluida en el paso 5.601+602 (preservando)"
+    fi
+    continue
+  fi
   echo "# 5.$ver aplicar V$ver en una transaccion (sin BEGIN/COMMIT propios en el archivo)"
   echo "psql \"\$SIU_DB_URL\" -1 -v ON_ERROR_STOP=1 -X -f \"$file\""
 done

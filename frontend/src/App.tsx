@@ -14,8 +14,11 @@ import Araucano from './features/admin/Araucano'
 import Pagos from './features/admin/Pagos'
 import Simulador from './features/admin/Simulador'
 import Tablero from './features/admin/Tablero'
+import FactoryPanel from './features/factory/FactoryPanel'
 import CurriculaAlumno from './features/curricula/CurriculaAlumno'
 import InteropPage from './features/interop/InteropPage'
+import KnowledgePage from './features/knowledge/KnowledgePage'
+import PlanningPage from './features/planning/PlanningPage'
 import { MARCA_DEMO, PageHeader, PortalShell, PublicNav } from './ui'
 
 // Mapa de rutas sin router externo. Las rutas se comparan sin base path; los href llevan la base (BASE_URL).
@@ -160,10 +163,28 @@ function resolver(ruta: string): ReactNode {
           <Araucano />
         </RequiereSesion>
       )
+    case '/knowledge':
+      return (
+        <RequiereSesion roles={['DOCENTE', 'ADMIN', 'ANALISTA']} ruta={ruta}>
+          <KnowledgePage />
+        </RequiereSesion>
+      )
     case '/admin/pagos':
       return (
         <RequiereSesion roles={ADMIN} ruta={ruta}>
           <Pagos />
+        </RequiereSesion>
+      )
+    case '/admin/fabrica':
+      return (
+        <RequiereSesion roles={ADMIN} ruta={ruta}>
+          <FactoryPanel />
+        </RequiereSesion>
+      )
+    case '/planning':
+      return (
+        <RequiereSesion roles={ANALISTA} ruta={ruta}>
+          <PlanningPage />
         </RequiereSesion>
       )
     default:

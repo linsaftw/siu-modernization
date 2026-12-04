@@ -45,6 +45,9 @@ class UpgradeFlywayIntegracionTest {
     private static final Set<String> FALTANTES = Set.of("204", "402", "601", "602");
     private static final List<String> ORDEN_FALTANTES = List.of("204", "402", "601", "602");
     private static final String MIGRACIONES = "classpath:db/migration";
+    /** Script de preservacion de V601/V602 (ADR 0017). Surefire corre con basedir en backend/. */
+    private static final Path PRESERVANDO = Path.of("..", "scripts", "db", "v601-v602-preservando.sql");
+    private static final String TENANT = "SINT-UPG";
 
     @Container
     static PostgreSQLContainer postgres = new PostgreSQLContainer(DockerImageName.parse("postgres:17"));
@@ -82,7 +85,7 @@ class UpgradeFlywayIntegracionTest {
                 .hasMessageContaining("not applied");
 
         // 4. Reparacion: cada faltante en su transaccion, con la fila de historial copiada de la referencia.
-        reparar(urlDst, urlRef, filasRef);
+        reparar(urlDst, filasRef, ORDEN_FALTANTES);
 
         // 5. Validacion limpia y sin pendientes.
         completo.validate();
@@ -110,31 +113,67 @@ class UpgradeFlywayIntegracionTest {
         assertThat(completo.migrate().migrationsExecuted).isZero();
     }
 
-    /** Ejecuta cada faltante en su transaccion y luego inserta su fila de historial copiada de la referencia. */
-    private void reparar(String urlDst, String urlRef, Map<String, Fila> filasRef) throws Exception {
+    /**
+     * Base con filas araucano_* (V600 aplicada, V601/V602 faltantes): el migrado completo falla, la reparacion
+     * PRESERVANDO filas deja los conteos iguales, todas las filas en el tenant, checksums iguales a la
+     * referencia y un segundo migrate sin ejecutar nada. No se usa el DELETE de V601/V602.
+     */
+    @Test
+    void preservaFilasAraucanoAlRepararSinBorrarNada() throws Exception {
+        String urlRef = urlDeBase("siu_ref_araucano");
+        String urlDst = urlDeBase("siu_destino_araucano");
+        crearBases("siu_ref_araucano", "siu_destino_araucano");
+
+        Flyway referencia = flyway(urlRef, MIGRACIONES);
+        referencia.migrate();
+        Map<String, Fila> filasRef = leerHistorial(urlRef);
+
+        Flyway siembra = flyway(urlDst, "filesystem:" + copiaSinFaltantes());
+        siembra.migrate();
+        sembrarAraucano(urlDst);
+        Map<String, Long> antes = conteosAraucano(urlDst);
+        assertThat(antes.values()).allMatch(n -> n > 0);
+
+        Flyway completo = flyway(urlDst, MIGRACIONES);
+        assertThatThrownBy(completo::migrate)
+                .isInstanceOf(FlywayException.class)
+                .hasMessageContaining("not applied");
+
+        reparar(urlDst, filasRef, List.of("204", "402"));
+        repararPreservando(urlDst, filasRef, TENANT);
+
+        completo.validate();
+        assertThat(completo.info().pending()).isEmpty();
+
+        assertThat(conteosAraucano(urlDst)).isEqualTo(antes);
+        for (String tabla : antes.keySet()) {
+            assertThat(contar(urlDst, "select count(*) from " + tabla + " where institucion = '" + TENANT + "'"))
+                    .as("filas de " + tabla + " en el tenant").isEqualTo(antes.get(tabla));
+        }
+        assertThat(clavePrimaria(urlDst, "araucano_institucion")).isEqualTo("araucano_institucion_pk");
+        assertThat(clavePrimaria(urlDst, "araucano_titulo")).isEqualTo("araucano_titulo_pk");
+
+        Map<String, Fila> filasDst = leerHistorial(urlDst);
+        for (String v : List.of("204", "402", "601", "602")) {
+            assertThat(filasDst.get(v).checksum()).as("checksum V" + v).isEqualTo(filasRef.get(v).checksum());
+        }
+        assertThat(completo.migrate().migrationsExecuted).isZero();
+    }
+
+    /**
+     * Ejecuta el SQL de cada version en su transaccion y luego inserta su fila de historial copiada de la
+     * referencia. Solo para las versiones que no requieren preservar filas.
+     */
+    private void reparar(String urlDst, Map<String, Fila> filasRef, List<String> versiones) throws Exception {
         Path origen = origenMigraciones();
         try (Connection dst = DriverManager.getConnection(urlDst, postgres.getUsername(), postgres.getPassword())) {
-            for (String v : ORDEN_FALTANTES) {
+            for (String v : versiones) {
                 Path archivo = archivoDeVersion(origen, v);
                 String sql = Files.readString(archivo);
                 dst.setAutoCommit(false);
                 try (Statement s = dst.createStatement()) {
                     s.execute(sql);
-                    Fila f = filasRef.get(v);
-                    try (PreparedStatement ins = dst.prepareStatement(
-                            "insert into flyway_schema_history (installed_rank, version, description, type, script, "
-                                    + "checksum, installed_by, execution_time, success) values ("
-                                    + "(select coalesce(max(installed_rank), 0) + 1 from flyway_schema_history), "
-                                    + "?, ?, ?, ?, ?, ?, ?, true)")) {
-                        ins.setString(1, f.version());
-                        ins.setString(2, f.description());
-                        ins.setString(3, f.type());
-                        ins.setString(4, f.script());
-                        ins.setObject(5, f.checksum());
-                        ins.setString(6, f.installedBy());
-                        ins.setObject(7, f.executionTime());
-                        ins.executeUpdate();
-                    }
+                    insertarHistorial(dst, filasRef.get(v));
                     dst.commit();
                 } catch (Exception e) {
                     dst.rollback();
@@ -142,6 +181,68 @@ class UpgradeFlywayIntegracionTest {
                 }
             }
         }
+    }
+
+    /**
+     * Reparacion de V601 + V602 preservando filas (scripts/db/v601-v602-preservando.sql, ADR 0017).
+     * Una sola transaccion: el tenant se fija con SET en la sesion, el script no tiene BEGIN/COMMIT propios.
+     */
+    private void repararPreservando(String urlDst, Map<String, Fila> filasRef, String tenant) throws Exception {
+        String sql = Files.readString(PRESERVANDO);
+        try (Connection dst = DriverManager.getConnection(urlDst, postgres.getUsername(), postgres.getPassword())) {
+            dst.setAutoCommit(false);
+            try (Statement s = dst.createStatement()) {
+                s.execute("SET siu.tenant = '" + tenant + "'");
+                s.execute(sql);
+                insertarHistorial(dst, filasRef.get("601"));
+                insertarHistorial(dst, filasRef.get("602"));
+                dst.commit();
+            } catch (Exception e) {
+                dst.rollback();
+                throw e;
+            }
+        }
+    }
+
+    private void insertarHistorial(Connection dst, Fila f) throws Exception {
+        try (PreparedStatement ins = dst.prepareStatement(
+                "insert into flyway_schema_history (installed_rank, version, description, type, script, "
+                        + "checksum, installed_by, execution_time, success) values ("
+                        + "(select coalesce(max(installed_rank), 0) + 1 from flyway_schema_history), "
+                        + "?, ?, ?, ?, ?, ?, ?, true)")) {
+            ins.setString(1, f.version());
+            ins.setString(2, f.description());
+            ins.setString(3, f.type());
+            ins.setString(4, f.script());
+            ins.setObject(5, f.checksum());
+            ins.setString(6, f.installedBy());
+            ins.setObject(7, f.executionTime());
+            ins.executeUpdate();
+        }
+    }
+
+    /** Siembra filas araucano_* con la forma previa a V601/V602 (sin columna institucion). Datos sinteticos. */
+    private void sembrarAraucano(String url) throws Exception {
+        try (Connection c = DriverManager.getConnection(url, postgres.getUsername(), postgres.getPassword());
+             Statement s = c.createStatement()) {
+            s.execute("insert into araucano_institucion (codigo, nombre) values ('UNI01', 'Institucion sintetica 1'), "
+                    + "('UNI02', 'Institucion sintetica 2')");
+            s.execute("insert into araucano_titulo (codigo, nombre) values ('TIT01', 'Titulo sintetico 1'), "
+                    + "('TIT02', 'Titulo sintetico 2')");
+            s.execute("insert into araucano_fuente_registro (periodo_anio, archivo, alumno_id, seq) values "
+                    + "(2027, 0, 'ALU-000001', 1), (2027, 1, 'ALU-000002', 1), (2027, 0, 'ALU-000001', 2)");
+            s.execute("insert into araucano_exportacion (periodo_anio, archivo, layout_version, codificacion) values "
+                    + "(2027, 0, 'SINT-V0', 'ASCII'), (2027, 1, 'SINT-V0', 'ASCII')");
+        }
+    }
+
+    private Map<String, Long> conteosAraucano(String url) throws Exception {
+        Map<String, Long> conteos = new TreeMap<>();
+        for (String tabla : List.of("araucano_institucion", "araucano_titulo",
+                "araucano_fuente_registro", "araucano_exportacion")) {
+            conteos.put(tabla, contar(url, "select count(*) from " + tabla));
+        }
+        return conteos;
     }
 
     private Map<String, Fila> leerHistorial(String url) throws Exception {

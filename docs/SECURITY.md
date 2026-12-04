@@ -159,3 +159,40 @@ Estado: implementado en `backend-node/src/modules/tablero/` (sin compilar ni pro
 - No se corrieron los tests ni `make demo`; no hay capturas que revisar en esta pasada.
 - No se verificó el contenido de `.artifacts/gate*.log` ni cada hit de `upstream/`.
 - No se hizo push, no se tocó `.env`, no se borró ningún contenedor ajeno.
+
+## 10. Pasada backend-node y frontend (2026-12-04): SBOM, licencias, secretos, knowledge/ARK/compat Basic
+
+Script reutilizable: `scripts/security/scan.sh [sbom|licenses|secrets|all]`. Sólo usa `jq`, `rg`, `awk` y `node` ya instalados; no instala nada. No hay PCRE2 en `rg`, así que los patrones son regex de Rust.
+
+| Salida | Fuente | Resultado |
+|---|---|---|
+| `docs/sbom/backend-node.cdx.json` | `backend-node/package-lock.json` + `node_modules` | 168 componentes, CycloneDX 1.6, 0 `bom-ref` duplicados |
+| `docs/sbom/frontend.cdx.json` | `frontend/package-lock.json` + `node_modules` | 161 componentes (incluye devDependencies, marcados `optional`) |
+| `docs/LICENSES.md` | ambos SBOM | backend-node: MIT 153, BSD-3 7, ISC 6, Apache-2.0 2. Frontend: MIT 112, Apache-2.0 28, MPL-2.0 14, otras 7 |
+
+Lectura de licencias:
+- backend-node: sin copyleft fuerte ni licencias desconocidas.
+- frontend: MPL-2.0 (copyleft débil, a nivel de archivo) sólo en `axe-core` y `lightningcss*`, ambos opcionales de prueba o build. No se verificó que `dist/` no los incluya.
+- Los 51 binarios opcionales por plataforma de `esbuild` y `rollup` no están instalados en este equipo. Su licencia viene del lockfile, no de `node_modules`.
+
+Secretos (`scan.sh secrets`, sólo conteos y líneas enmascaradas):
+- Patrones de clave AWS, clave privada, tokens GitHub y Slack, JWT, y cadena de conexión con clave: 0 hallazgos reales, salvo las URL de prueba de abajo.
+- Cadenas de conexión `postgres://usuario:clave@` en `backend-node/tests/helpers/config.ts`, `backend-node/tests/platform/config.test.ts` y `scripts/bench/runtime-bench.mjs`. Son credenciales locales de prueba (`demo`, `bench`). Clasificado como sintético, pero no se comparó con `.env.example` en esta pasada.
+- Patrón genérico `password|secret|token|api_key = valor`: 10 archivos, todos falsos positivos por nombres de variable (`token`, `tokenDelUltimoCorreo`, `generarToken`). Un literal de `backend-node/tests/platform/config.test.ts` (asignación a `secret`) es de prueba. No se revisó su valor en esta pasada.
+- `upstream/` se excluye del escaneo. Sigue la lista de la sección 5.
+
+Revisión de `knowledge/`, ARK AI y compat Basic (código leído, sin ejecutar tests). El detalle está en `docs/STRIDE.md`, filas S-03 a R-02.
+- `compat/auth/basic.ts`: fail closed sin credencial configurada; comparación en tiempo constante. Hueco: no encontré un limitador de intentos en `compat/index.ts`, y Basic viaja en claro si no hay TLS delante.
+- `platform/ai/arkProvider.ts`: la clave sólo va en `Authorization: Bearer`, y los mensajes de error la reemplazan por `[REDACTED]`. Hay timeout, `AbortSignal`, backoff y semáforo de concurrencia. HTTP sólo se permite en loopback.
+- `knowledge/ingesta/ssrf.ts`: la allowlist (3 hosts, https, puerto 443, sin credenciales) está bien definida, pero `validarUrlSaliente` no tiene llamadores dentro de `modules/knowledge`. No hay `fetch` saliente en el módulo. El control todavía no está en el camino de ejecución. Tampoco valida la IP resuelta (DNS rebinding).
+- `knowledge/pii.ts` y `knowledge/memoria/aportes.ts` tienen dos detectores de PII distintos. El de `pii.ts` no valida DNI ni dígito verificador de CUIT. Conviene unificarlos.
+- `knowledge/recuperacion.ts`: la defensa contra inyección de prompt es sólo una instrucción en el prompt.
+
+Pendientes priorizados:
+1. Conectar `validarUrlSaliente` a cada salida HTTP del módulo, y validar la IP resuelta antes de conectar.
+2. Limitador de intentos para el namespace `/guarani/rest` (por IP y por usuario), o documentar que el proxy lo hace.
+3. Unificar los detectores de PII y agregar pruebas con datos sintéticos.
+4. Pruebas de los controles ya leídos: 401 sin config, redacción de la clave en errores de ARK, y cuota diaria.
+5. Confirmar que las cadenas `postgres://demo:…` y `postgres://bench:…` son sólo locales, comparándolas con `.env.example`.
+
+No verificado en esta pasada: `npm audit` y Trivy sobre backend-node (no se reejecutaron), gitleaks real (no está instalado; `scan.sh` usa regex y no reemplaza a gitleaks), y tests de los controles.

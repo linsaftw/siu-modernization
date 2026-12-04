@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   HAY_DB, abrirEntornoNotas, crearActa, crearEscala, peticion, sesion, type EntornoNotas,
 } from './db.js';
+import { sembrarDemoParaPruebas } from '../soporte/semillaDemo.js';
 
 const BASE = '/api/demo/v1/notas';
 const DOCENTE_TITULAR = 'docente.a';
@@ -14,8 +15,9 @@ const DOCENTE_TITULAR = 'docente.a';
 describe.skipIf(!HAY_DB)('notas acta por comision (PostgreSQL real, seed demo)', () => {
   let env: EntornoNotas;
 
-  beforeAll(() => {
+  beforeAll(async () => {
     env = abrirEntornoNotas();
+    await sembrarDemoParaPruebas(env.pool);
   });
 
   afterAll(async () => {

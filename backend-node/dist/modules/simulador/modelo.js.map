@@ -1,0 +1,1 @@
+{"version":3,"file":"modelo.js","sourceRoot":"","sources":["../../../src/modules/simulador/modelo.ts"],"names":[],"mappings":"AAOA,MAAM,CAAC,MAAM,iBAAiB,GAAG;IAC/B,sBAAsB;IACtB,sBAAsB;IACtB,0BAA0B;IAC1B,yBAAyB;IACzB,4BAA4B;CACpB,CAAC;AAGX,MAAM,CAAC,MAAM,iBAAiB,GAAG;IAC/B,UAAU;IACV,aAAa;IACb,oBAAoB;IACpB,kBAAkB;IAClB,sBAAsB;IACtB,qBAAqB;IACrB,4BAA4B;IAC5B,0BAA0B;CAClB,CAAC"}

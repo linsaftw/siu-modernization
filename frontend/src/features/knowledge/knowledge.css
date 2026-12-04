@@ -1,0 +1,380 @@
+/* Estilos del modulo knowledge. Mobile first: 360 px base, 768 y 1440 amplian la grilla. */
+
+.kn {
+  box-sizing: border-box;
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.kn *,
+.kn *::before,
+.kn *::after {
+  box-sizing: inherit;
+}
+
+.kn__cabecera h1 {
+  margin: 0 0 0.25rem;
+  font-size: 1.5rem;
+}
+
+.kn__cabecera p {
+  margin: 0 0 0.5rem;
+}
+
+.kn__ancla {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.9rem;
+}
+
+.kn__ancla a:focus-visible,
+.kn a:focus-visible,
+.kn button:focus-visible,
+.kn input:focus-visible,
+.kn select:focus-visible,
+.kn textarea:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+.kn__panel {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.5rem;
+  padding: 0.9rem;
+  background: #fff;
+  display: grid;
+  gap: 0.75rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.kn__panel h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.kn__panel h3 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.kn__grilla {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kn__scopes {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.4rem;
+  padding: 0.5rem 0.75rem;
+  display: grid;
+  gap: 0.4rem;
+  margin: 0;
+}
+
+.kn__scopes legend {
+  font-weight: 600;
+  padding: 0 0.25rem;
+}
+
+.kn__opcion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+.kn__campos {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.kn__campo {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.kn__campo span {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.kn__campo input,
+.kn__campo select,
+.kn__campo textarea,
+.kn__campoInline input,
+.kn__campoInline select {
+  min-height: 44px;
+  width: 100%;
+  font: inherit;
+  padding: 0.4rem 0.55rem;
+  border: 1px solid #64748b;
+  border-radius: 0.35rem;
+  background: #fff;
+}
+
+.kn__campo textarea {
+  min-height: 5.5rem;
+  resize: vertical;
+}
+
+.kn__campoInline {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+}
+
+.kn__form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.kn__boton {
+  min-height: 44px;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #1e3a8a;
+  border-radius: 0.35rem;
+  background: #1e3a8a;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.kn__boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.kn__boton--sec {
+  background: #fff;
+  color: #1e3a8a;
+}
+
+.kn__boton--peligro {
+  background: #fff;
+  color: #991b1b;
+  border-color: #991b1b;
+}
+
+.kn__boton--mini {
+  min-height: 36px;
+  padding: 0.2rem 0.5rem;
+  margin-left: 0.5rem;
+}
+
+.kn__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+
+.kn__tablaWrap {
+  overflow-x: auto;
+}
+
+.kn__tablaWrap table {
+  border-collapse: collapse;
+  width: 100%;
+  min-width: 28rem;
+  font-size: 0.9rem;
+}
+
+.kn__tablaWrap th,
+.kn__tablaWrap td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+}
+
+.kn__lista {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.kn__lista li {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.35rem;
+  padding: 0.5rem;
+  display: grid;
+  gap: 0.2rem;
+  overflow-wrap: anywhere;
+}
+
+.kn__lote {
+  border-left: 4px solid #1e3a8a;
+  padding-left: 0.6rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.kn__lote li {
+  display: block;
+}
+
+.kn__codigo {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.kn__ayuda,
+.kn__vacio {
+  color: #475569;
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.kn__error {
+  color: #991b1b;
+  font-size: 0.85rem;
+}
+
+.kn__alerta {
+  color: #991b1b;
+}
+
+.kn__mensaje {
+  margin: 0;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.35rem;
+  border: 1px solid;
+}
+
+.kn__mensaje--ok {
+  border-color: #166534;
+  background: #f0fdf4;
+  color: #14532d;
+}
+
+.kn__mensaje--error {
+  border-color: #991b1b;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+
+.kn__aviso {
+  border: 1px solid #92400e;
+  background: #fffbeb;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.35rem;
+}
+
+.kn__resultado {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.kn__respuesta {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.4rem;
+  padding: 0.6rem 0.8rem;
+}
+
+.kn__respuesta--abstained {
+  border-color: #92400e;
+  background: #fffbeb;
+}
+
+.kn__respuesta--error {
+  border-color: #991b1b;
+  background: #fef2f2;
+}
+
+.kn__respuesta--supported {
+  border-color: #166534;
+  background: #f0fdf4;
+}
+
+.kn__claims {
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.kn__cita {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  margin-left: 0.25rem;
+  color: #1e3a8a;
+}
+
+.kn__aporte {
+  border: 1px solid #cbd5e1;
+  border-radius: 0.4rem;
+  padding: 0.6rem;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.kn__aporte p {
+  margin: 0;
+}
+
+.kn__cuota {
+  height: 0.75rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  overflow: hidden;
+}
+
+.kn__cuota span {
+  display: block;
+  height: 100%;
+  background: #1e3a8a;
+}
+
+.kn__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* 768 px: dos columnas para los paneles. */
+@media (min-width: 768px) {
+  .kn {
+    padding: 1.5rem;
+  }
+
+  .kn__grilla {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .kn__campos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* 1440 px: tres columnas y mas aire. */
+@media (min-width: 1440px) {
+  .kn__grilla {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kn__campos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .kn__cabecera h1 {
+    font-size: 1.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kn * {
+    transition: none !important;
+  }
+}

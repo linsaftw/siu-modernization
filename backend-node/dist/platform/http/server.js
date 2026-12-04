@@ -13,6 +13,12 @@ import notasPlugin from '../../modules/notas/index.js';
 import preinscripcionPlugin from '../../modules/preinscripcion/index.js';
 import interopPlugin from '../../modules/interop/index.js';
 import tableroPlugin from '../../modules/tablero/index.js';
+import simuladorPlugin from '../../modules/simulador/index.js';
+import ticketsPlugin from '../../modules/tickets/index.js';
+import araucanoPlugin from '../../modules/araucano/index.js';
+import knowledgePlugin from '../../modules/knowledge/index.js';
+import planningPlugin from '../../modules/planning/index.js';
+import factoryPlugin from '../../modules/factory/index.js';
 import compatPlugin, {} from '../../modules/compat/index.js';
 import { identidadAlumnoDesde } from '../../modules/acceso/identidad.js';
 export const HEALTH_PATH = '/api/demo/v1/health';
@@ -110,10 +116,52 @@ function registrarModulos(app, pool, almacen, compat) {
     });
     app.register(interopPlugin, { pool, principal });
     app.register(tableroPlugin, { db: pool, principal });
+    app.register(factoryPlugin, { principal });
+    app.register(simuladorPlugin, {
+        pool,
+        resolveSesion: (request) => {
+            const p = principalAcceso(request);
+            return p === undefined ? undefined : { usuario: p.usuario };
+        },
+    });
+    // Adaptadores de tipo: pg devuelve filas `any`; los modulos piden filas tipadas.
+    const poolTickets = {
+        connect: async () => {
+            const cliente = await pool.connect();
+            return {
+                query: async (texto, valores) => (await cliente.query(texto, valores)),
+                release: (destruir) => cliente.release(destruir),
+            };
+        },
+    };
+    const dbKnowledge = {
+        connect: () => pool.connect(),
+        query: async (texto, valores) => ({
+            rows: (await pool.query(texto, [...(valores ?? [])])).rows,
+        }),
+    };
+    const principalOpcional = (request) => principal(request) ?? undefined;
+    // Knowledge: membresia por usuario dentro del tenant de la institucion (la comprueba su repositorio).
+    const miembroKnowledge = (request) => {
+        const p = principalAcceso(request);
+        return p === undefined ? undefined : { tenantId: p.institucionCodigo, memberId: p.usuario };
+    };
+    app.register(ticketsPlugin, { pool: poolTickets, resolveSesion: principalOpcional });
+    app.register(araucanoPlugin, {
+        pool,
+        resolveSesion: (request) => {
+            const p = principalAcceso(request);
+            if (p === undefined)
+                return undefined;
+            return { usuario: p.usuario, institucion: String(p.institucionId), roles: [p.rol] };
+        },
+    });
+    app.register(knowledgePlugin, { pool: dbKnowledge, resolverPrincipal: miembroKnowledge });
+    app.register(planningPlugin, { pool, resolvePrincipal: principalAcceso });
     if (compat !== undefined) {
         app.register(compatPlugin, { pool, credenciales: compat.credenciales, tenantId: compat.tenantId });
     }
-    // TODO(plataforma): registro pendiente de pagos y araucano, ver el comentario de arriba.
+    // pagos: sin plugin HTTP todavia (solo firma.ts y evento.ts, sin rutas). Pendiente.
 }
 function loggerDe(options) {
     if (options.logging === false) {
