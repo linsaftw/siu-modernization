@@ -30,3 +30,11 @@ Estado: pendientes. Ningún cambio aplicado. Origen: pasada de seguridad y licen
 - Qué: el SBOM ya se regenera por CLI sin tocar el pom: `cd backend && ./mvnw -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeAggregateBom -DoutputFormat=json -DoutputName=backend-bom -DschemaVersion=1.6`, luego copiar a `docs/sbom/backend-bom.cdx.json`. Pedido: agregar ese plugin (2.9.1) al `pom.xml` con ejecución `makeAggregateBom` en `package` para que CI lo regenere sin comandos manuales.
 - Por qué: hoy la regeneración depende de un comando manual; la sección 1 pide el mismo cambio en forma de `makeBom`. Esta sección reemplaza el comando Docker de la sección 1 por la CLI probada (exit 0, 102 componentes, JSON 1.6 válido).
 - Cuándo: con el próximo cambio de `pom.xml` que el coordinador ya tenga planeado. No bloquea nada.
+
+## backend-node: acceso (parte a) — bcryptjs
+
+- Que: agregar `bcryptjs` (^3) a `dependencies` de `backend-node/package.json`. JS puro, sin binarios nativos.
+- Por que: el baseline Java usa BCrypt costo 12 (`ClaveHasher.java`). `node:crypto` no trae bcrypt. Los hashes ya guardados en `usuario` por Java deben seguir verificando, y los nuevos de Node deben verificar en Java. Por eso se mantiene bcrypt y no scrypt.
+- Usado por: `backend-node/src/modules/acceso/clave-hasher.ts` (import `{ compare, hash }`).
+- Verificar al incorporar: que `compare` acepte prefijos `$2a$`, `$2b$` y `$2y$` generados por Spring Security.
+- Estado: pedido, no instalado. Sin `npm install` en esta unidad; el modulo no compila hasta que se agregue.
