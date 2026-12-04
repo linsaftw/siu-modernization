@@ -10,6 +10,7 @@ import type { Principal } from '../../platform/auth/index.js';
 import { errorToResponse } from '../../platform/http/errors.js';
 import { exigirDocente, parseId, validarCrearComision, validarCrearPeriodo, listarTurnos } from './dominio.js';
 import { CatalogoError, PROBLEM_CONTENT_TYPE, problemaDe } from './problema.js';
+import { registrarRutasCurricula } from './curricula.js';
 import {
   comisionesDeDocenteSobre,
   crearComisionSobre,
@@ -27,10 +28,13 @@ export interface CatalogoOpciones {
   readonly pool: ConnectablePool;
   /** Principal de la sesion (lo resuelve la plataforma de auth). null = no autenticado. */
   readonly principal: (request: FastifyRequest) => Principal | null;
+  /** Codigo de institucion (tenancy de carreras). Equivale a catalogo.institucion de Java. */
+  readonly institucion?: string;
 }
 
 export default async function catalogoPlugin(app: FastifyInstance, opciones: CatalogoOpciones): Promise<void> {
   const { pool, principal } = opciones;
+  const institucion = opciones.institucion ?? 'DEMO-UNIV';
 
   app.setErrorHandler((error: unknown, _request, reply: FastifyReply) => {
     if (error instanceof CatalogoError) {
@@ -42,6 +46,8 @@ export default async function catalogoPlugin(app: FastifyInstance, opciones: Cat
     }
     return reply.code(respuesta.statusCode).type('application/json; charset=utf-8').send(respuesta.body);
   });
+
+  registrarRutasCurricula(app, { pool, institucion });
 
   app.get(`${CATALOGO_PREFIJO}/turnos`, async () => listarTurnos());
 
