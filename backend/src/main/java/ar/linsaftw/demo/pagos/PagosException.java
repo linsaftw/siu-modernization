@@ -56,6 +56,12 @@ public class PagosException extends RuntimeException {
 				"Firma o marca de tiempo del webhook invalida");
 	}
 
+	/** Sesion sin autoridad INSTITUCION_&lt;id&gt;: no es un error de payload, es falta de permiso sobre el tenant. */
+	public static PagosException sinInstitucion() {
+		return new PagosException(HttpStatus.FORBIDDEN, "INSTITUCION_AUSENTE",
+				"La sesion no tiene institucion asociada.");
+	}
+
 	public static PagosException payloadInvalido(String detalle) {
 		return new PagosException(HttpStatus.BAD_REQUEST, "PAYLOAD_INVALIDO", detalle);
 	}

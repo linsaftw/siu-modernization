@@ -1,4 +1,4 @@
-package ar.linsaftw.demo.acceso;
+package ar.linsaftw.demo.soporte;
 
 import java.io.IOException;
 import java.net.URI;
@@ -9,17 +9,20 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Cliente HTTP real (JDK) contra el servidor embebido. Maneja cookie de sesion y token CSRF a mano. */
-final class ClienteAccesoPrueba {
+/**
+ * Cliente HTTP real (JDK) contra el servidor embebido, con login real del modulo acceso.
+ * Maneja cookie de sesion y token CSRF a mano. Compartido por las pruebas de todos los modulos.
+ */
+public final class ClienteAccesoPrueba {
 
     private static final Pattern TOKEN = Pattern.compile("\"token\":\"([^\"]+)\"");
     private static final Pattern CABECERA = Pattern.compile("\"nombreCabecera\":\"([^\"]+)\"");
 
-    record Respuesta(int estado, String cuerpo, String setCookie, String retryAfter) {
+    public record Respuesta(int estado, String cuerpo, String setCookie, String retryAfter) {
     }
 
     /** Cookie JSESSIONID (texto "JSESSIONID=...") con el token CSRF de esa sesion. */
-    record Sesion(String cookie, String cabeceraCsrf, String tokenCsrf) {
+    public record Sesion(String cookie, String cabeceraCsrf, String tokenCsrf) {
     }
 
     private final String base;
@@ -27,11 +30,11 @@ final class ClienteAccesoPrueba {
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
 
-    ClienteAccesoPrueba(int puerto) {
+    public ClienteAccesoPrueba(int puerto) {
         this.base = "http://localhost:" + puerto;
     }
 
-    Respuesta enviar(String metodo, String ruta, String cuerpo, String cookie, Sesion csrf) {
+    public Respuesta enviar(String metodo, String ruta, String cuerpo, String cookie, Sesion csrf) {
         HttpRequest.Builder builder = HttpRequest.newBuilder(URI.create(base + ruta))
                 .header("Accept", "application/json");
         if (cookie != null) {
@@ -60,14 +63,14 @@ final class ClienteAccesoPrueba {
         }
     }
 
-    /** Obtiene un token CSRF para la cookie dada (o una sesion anonima nueva si cookie es null). */
     /** POST anonimo con su propio par sesion+CSRF (el token solo vale junto a la cookie que lo emitio). */
-    Respuesta enviarAnonimo(String metodo, String ruta, String cuerpo) {
+    public Respuesta enviarAnonimo(String metodo, String ruta, String cuerpo) {
         Sesion s = csrf(null);
         return enviar(metodo, ruta, cuerpo, s.cookie(), s);
     }
 
-    Sesion csrf(String cookie) {
+    /** Obtiene un token CSRF para la cookie dada (o una sesion anonima nueva si cookie es null). */
+    public Sesion csrf(String cookie) {
         Respuesta r = enviar("GET", "/api/demo/v1/acceso/csrf", null, cookie, null);
         if (r.estado() != 200) {
             throw new IllegalStateException("No se obtuvo CSRF: " + r.estado());
@@ -79,7 +82,7 @@ final class ClienteAccesoPrueba {
     }
 
     /** Login completo: obtiene CSRF anonimo y envia credenciales. */
-    Respuesta login(String usuario, String clave) {
+    public Respuesta login(String usuario, String clave) {
         Sesion anonima = csrf(null);
         return enviar("POST", "/api/demo/v1/acceso/sesiones",
                 "{\"usuario\":\"%s\",\"clave\":\"%s\"}".formatted(usuario, clave),
@@ -87,7 +90,7 @@ final class ClienteAccesoPrueba {
     }
 
     /** Login exitoso: devuelve la cookie de la sesion nueva. */
-    String loginCookie(String usuario, String clave) {
+    public String loginCookie(String usuario, String clave) {
         Respuesta r = login(usuario, clave);
         if (r.estado() != 200) {
             throw new IllegalStateException("Login esperado 200 y fue " + r.estado() + " " + r.cuerpo());
@@ -96,17 +99,22 @@ final class ClienteAccesoPrueba {
     }
 
     /** Mutacion autenticada: primero obtiene CSRF para la misma sesion. */
-    Respuesta mutar(String metodo, String ruta, String cuerpo, String cookie) {
+    public Respuesta mutar(String metodo, String ruta, String cuerpo, String cookie) {
         Sesion s = csrf(cookie);
         return enviar(metodo, ruta, cuerpo, s.cookie(), s);
     }
 
-    static String cookieDe(String setCookie) {
+    /** Lectura autenticada (GET sin CSRF) con la cookie de una sesion ya logueada. */
+    public Respuesta leer(String ruta, String cookie) {
+        return enviar("GET", ruta, null, cookie, null);
+    }
+
+    public static String cookieDe(String setCookie) {
         int fin = setCookie.indexOf(';');
         return fin < 0 ? setCookie : setCookie.substring(0, fin);
     }
 
-    static Optional<String> valorCookie(String setCookie, String nombre) {
+    public static Optional<String> valorCookie(String setCookie, String nombre) {
         return setCookie == null ? Optional.empty() : Optional.of(setCookie)
                 .filter(s -> s.startsWith(nombre + "="))
                 .map(s -> s.substring(nombre.length() + 1));

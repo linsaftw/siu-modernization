@@ -204,7 +204,7 @@ class PagosController {
 				.filter(v -> v.startsWith("INSTITUCION_"))
 				.findFirst()
 				.map(v -> Long.parseLong(v.substring("INSTITUCION_".length())))
-				.orElseThrow(() -> PagosException.payloadInvalido("La sesion no tiene institucion asociada."));
+				.orElseThrow(PagosException::sinInstitucion);
 	}
 
 	private static boolean tieneRol(Authentication auth, String rol) {

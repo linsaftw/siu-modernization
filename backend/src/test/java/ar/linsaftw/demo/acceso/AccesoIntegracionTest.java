@@ -6,7 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ar.linsaftw.demo.acceso.ClienteAccesoPrueba.Respuesta;
+import ar.linsaftw.demo.soporte.ClienteAccesoPrueba;
+import ar.linsaftw.demo.soporte.ClienteAccesoPrueba.Respuesta;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;

@@ -5,7 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import ar.linsaftw.demo.acceso.ClienteAccesoPrueba.Respuesta;
+import ar.linsaftw.demo.soporte.ClienteAccesoPrueba;
+import ar.linsaftw.demo.soporte.ClienteAccesoPrueba.Respuesta;
 import java.time.Duration;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
