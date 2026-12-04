@@ -8,7 +8,7 @@ import {
   type InscripcionAlumno,
   type OpcionCarrera,
 } from '../api/alumnoApi'
-import { AvisoEstado, CampoSelect } from '../componentes/CamposAccesibles'
+import { AsyncState, Button, DataTable, FormField, PageHeader, Panel, PortalShell, Receipt, Status, type ColumnaTabla } from '../../../ui'
 
 const ETIQUETA_ESTADO: Record<EstadoInscripcion, string> = {
   CONFIRMADA: 'Confirmada',
@@ -16,18 +16,32 @@ const ETIQUETA_ESTADO: Record<EstadoInscripcion, string> = {
   CANCELADA: 'Cancelada',
 }
 
+interface Comprobante {
+  id: string
+  materia: string
+  comision: string
+  estado: EstadoInscripcion
+  fechaEstado: string
+  reciboNumero?: string
+}
+
+const claveStorage = (comisionId: string) => `campus-demo:alumno:inscripcion:${comisionId}`
+
 /** Clave de idempotencia por comisión: repetir el mismo clic reutiliza la clave y el servidor responde igual. */
 function claveParaComision(comisionId: string): string {
-  const nombre = `campus-demo:alumno:inscripcion:${comisionId}`
-  const existente = window.sessionStorage.getItem(nombre)
+  const existente = window.sessionStorage.getItem(claveStorage(comisionId))
   if (existente) return existente
   const nueva = crypto.randomUUID()
-  window.sessionStorage.setItem(nombre, nueva)
+  window.sessionStorage.setItem(claveStorage(comisionId), nueva)
   return nueva
 }
 
 function liberarClaveComision(comisionId: string) {
-  window.sessionStorage.removeItem(`campus-demo:alumno:inscripcion:${comisionId}`)
+  window.sessionStorage.removeItem(claveStorage(comisionId))
+}
+
+function fechaLocal(iso: string): string {
+  return new Date(iso).toLocaleDateString('es-AR')
 }
 
 export default function InscripcionPage() {
@@ -36,7 +50,8 @@ export default function InscripcionPage() {
   const [oferta, setOferta] = useState<Comision[] | null>(null)
   const [inscripciones, setInscripciones] = useState<InscripcionAlumno[] | null>(null)
   const [ocupada, setOcupada] = useState<string | null>(null)
-  const [aviso, setAviso] = useState<{ tipo: 'exito' | 'alerta' | 'info'; texto: string } | null>(null)
+  const [aviso, setAviso] = useState<{ tipo: 'exito' | 'info'; texto: string } | null>(null)
+  const [comprobante, setComprobante] = useState<Comprobante | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [confirmandoBaja, setConfirmandoBaja] = useState<string | null>(null)
 
@@ -72,6 +87,8 @@ export default function InscripcionPage() {
 
   async function inscribir(comision: Comision) {
     if (ocupada) return
+    // Si la clave ya existe, un intento anterior de esta comisión falló sin cerrar: el servidor la reconoce.
+    const reutilizada = window.sessionStorage.getItem(claveStorage(comision.id)) !== null
     setOcupada(comision.id)
     setAviso(null)
     setError(null)
@@ -80,12 +97,21 @@ export default function InscripcionPage() {
       const resultado = await apiInscripcion.inscribir(comision.id, claveParaComision(comision.id))
       liberarClaveComision(comision.id)
       setInscripciones((previas) => [...(previas ?? []).filter((i) => i.id !== resultado.id), resultado])
+      setComprobante({
+        id: resultado.id,
+        materia: resultado.materia,
+        comision: resultado.comision,
+        estado: resultado.estado,
+        fechaEstado: resultado.fechaEstado,
+        reciboNumero: resultado.reciboNumero,
+      })
+      const base =
+        resultado.estado === 'EN_ESPERA'
+          ? `Quedaste en lista de espera de ${comision.materia}.`
+          : `Inscripción confirmada en ${comision.materia}.${resultado.reciboNumero ? ` Recibo ${resultado.reciboNumero}.` : ''}`
       setAviso({
         tipo: 'exito',
-        texto:
-          resultado.estado === 'EN_ESPERA'
-            ? `Quedaste en lista de espera de ${comision.materia}.`
-            : `Inscripción confirmada en ${comision.materia}.${resultado.reciboNumero ? ` Recibo ${resultado.reciboNumero}.` : ''}`,
+        texto: reutilizada ? `${base} Reutilizamos la operación anterior: no se duplicó.` : base,
       })
       setOferta((previa) =>
         previa?.map((c) => (c.id === comision.id ? { ...c, cupoDisponible: Math.max(0, c.cupoDisponible - (enEspera ? 0 : 1)) } : c)) ?? null,
@@ -109,6 +135,7 @@ export default function InscripcionPage() {
       setInscripciones((previas) =>
         previas?.map((i) => (i.id === inscripcion.id ? { ...i, estado: 'CANCELADA', puedeCancelar: false } : i)) ?? null,
       )
+      setComprobante(null)
       setAviso({ tipo: 'exito', texto: `Cancelaste la inscripción a ${inscripcion.materia}.` })
     } catch (e) {
       setError(e instanceof ErrorApi ? e.message : 'No pudimos cancelar la inscripción.')
@@ -118,159 +145,176 @@ export default function InscripcionPage() {
     }
   }
 
-  return (
-    <main className="alumno-pagina" id="contenido-principal">
-      <header className="alumno-encabezado">
-        <p className="alumno-encabezado__marca">Campus Abierto Demo</p>
-        <h1>Inscripción a materias</h1>
-        <p className="alumno-encabezado__ayuda">
-          Elegí una carrera para ver las comisiones. Si no hay cupo, podés anotarte en lista de espera.
-        </p>
-      </header>
-
-      {aviso ? <AvisoEstado tipo={aviso.tipo === 'exito' ? 'exito' : aviso.tipo}>{aviso.texto}</AvisoEstado> : null}
-      {error ? <AvisoEstado tipo="alerta">{error}</AvisoEstado> : null}
-
-      <section className="tarjeta" aria-labelledby="titulo-oferta">
-        <h2 id="titulo-oferta">Oferta de comisiones</h2>
-        {carreras === null ? <p role="status">Cargando carreras…</p> : null}
-        {carreras ? (
-          <CampoSelect
-            id="ins-carrera"
-            etiqueta="Carrera"
-            value={carreraId}
-            onChange={(e) => {
-              setCarreraId(e.target.value)
-              setOferta(null)
-            }}
+  const columnasOferta: ColumnaTabla<Comision>[] = [
+    {
+      clave: 'materia',
+      etiqueta: 'Materia',
+      render: (c) => (
+        <>
+          {c.materia} <span className="texto-suave">({c.codigoMateria})</span>
+        </>
+      ),
+    },
+    { clave: 'turno', etiqueta: 'Turno', render: (c) => c.turno },
+    {
+      clave: 'cupo',
+      etiqueta: 'Cupo',
+      render: (c) => (c.cupoDisponible === 0 ? 'Sin cupo' : `${c.cupoDisponible} disponibles`),
+    },
+    {
+      clave: 'requisitos',
+      etiqueta: 'Requisitos',
+      render: (c) => (c.cumpleRequisitos ? 'Cumplís' : `Falta: ${c.requisitos.join(', ')}`),
+    },
+    {
+      clave: 'accion',
+      etiqueta: 'Acción',
+      render: (c) => {
+        const bloqueada = !c.cumpleRequisitos
+        const procesando = ocupada === c.id
+        return (
+          <Button
+            disabled={bloqueada || procesando}
+            aria-disabled={bloqueada || undefined}
+            aria-busy={procesando || undefined}
+            onClick={() => void inscribir(c)}
           >
-            <option value="">Elegí una carrera</option>
-            {carreras.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.nombre}
-              </option>
-            ))}
-          </CampoSelect>
+            {procesando
+              ? 'Procesando…'
+              : c.cupoDisponible === 0
+                ? `Anotarme en lista de espera de ${c.materia}`
+                : `Inscribirme en ${c.materia}`}
+          </Button>
+        )
+      },
+    },
+  ]
+
+  const columnasMis: ColumnaTabla<InscripcionAlumno>[] = [
+    { clave: 'materia', etiqueta: 'Materia', render: (i) => i.materia },
+    { clave: 'comision', etiqueta: 'Comisión', render: (i) => i.comision },
+    {
+      clave: 'estado',
+      etiqueta: 'Estado',
+      render: (i) => (
+        <>
+          {ETIQUETA_ESTADO[i.estado]} <span className="texto-suave">desde {fechaLocal(i.fechaEstado)}</span>
+        </>
+      ),
+    },
+    { clave: 'recibo', etiqueta: 'Recibo', render: (i) => i.reciboNumero ?? '—' },
+    {
+      clave: 'accion',
+      etiqueta: 'Acción',
+      render: (i) => {
+        if (!i.puedeCancelar) return null
+        if (confirmandoBaja !== i.id) {
+          return (
+            <Button variante="secundario" onClick={() => setConfirmandoBaja(i.id)}>
+              Cancelar inscripción a {i.materia}
+            </Button>
+          )
+        }
+        return (
+          <div className="ui-stack">
+            <p style={{ margin: 0 }}>¿Seguro que querés cancelar {i.materia}? Podés volver a inscribirte si hay cupo.</p>
+            <div className="ui-row">
+              <Button variante="peligro" disabled={ocupada === i.id} onClick={() => void cancelar(i)}>
+                Sí, cancelar inscripción
+              </Button>
+              <Button variante="secundario" onClick={() => setConfirmandoBaja(null)}>
+                No, volver
+              </Button>
+            </div>
+          </div>
+        )
+      },
+    },
+  ]
+
+  const estadoOferta = !carreraId ? 'vacio' : oferta === null ? 'cargando' : 'listo'
+
+  return (
+    <PortalShell>
+      <PageHeader
+        titulo="Inscripción a materias"
+        descripcion="Elegí una carrera para ver las comisiones. Si no hay cupo, podés anotarte en lista de espera."
+      />
+
+      <div className="ui-stack">
+        {error ? <Status tipo="error">{error}</Status> : null}
+        {aviso ? <Status tipo={aviso.tipo}>{aviso.texto}</Status> : null}
+        {comprobante ? (
+          <Receipt
+            titulo="Comprobante de inscripción"
+            codigo={comprobante.id}
+            filas={[
+              { etiqueta: 'Materia', valor: comprobante.materia },
+              { etiqueta: 'Comisión', valor: comprobante.comision },
+              { etiqueta: 'Estado', valor: `${ETIQUETA_ESTADO[comprobante.estado]} desde ${fechaLocal(comprobante.fechaEstado)}` },
+              { etiqueta: 'Recibo', valor: comprobante.reciboNumero ?? '—' },
+            ]}
+          />
         ) : null}
 
-        {carreraId && oferta === null ? <p role="status">Cargando comisiones…</p> : null}
-        {oferta && oferta.length === 0 ? <p>No hay comisiones abiertas para esta carrera.</p> : null}
-        {oferta && oferta.length > 0 ? (
-          <div className="tabla-scroll" tabIndex={0} role="region" aria-labelledby="titulo-oferta" >
-            <table className="tabla">
-              <caption className="sr-only">Comisiones disponibles para la carrera elegida</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Materia</th>
-                  <th scope="col">Turno</th>
-                  <th scope="col">Cupo</th>
-                  <th scope="col">Requisitos</th>
-                  <th scope="col">
-                    <span className="sr-only">Acción</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {oferta.map((c) => {
-                  const sinCupo = c.cupoDisponible === 0
-                  const bloqueada = !c.cumpleRequisitos
-                  return (
-                    <tr key={c.id}>
-                      <th scope="row">
-                        {c.materia} <span className="texto-suave">({c.codigoMateria})</span>
-                      </th>
-                      <td>{c.turno}</td>
-                      <td>{sinCupo ? 'Sin cupo' : `${c.cupoDisponible} disponibles`}</td>
-                      <td>{c.cumpleRequisitos ? 'Cumplís' : `Falta: ${c.requisitos.join(', ')}`}</td>
-                      <td>
-                        <button
-                          type="button"
-                          className="boton boton--compacto"
-                          disabled={bloqueada || ocupada === c.id}
-                          aria-disabled={bloqueada || undefined}
-                          aria-busy={ocupada === c.id || undefined}
-                          onClick={() => void inscribir(c)}
-                        >
-                          {ocupada === c.id
-                            ? 'Procesando…'
-                            : sinCupo
-                              ? `Anotarme en lista de espera de ${c.materia}`
-                              : `Inscribirme en ${c.materia}`}
-                        </button>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </section>
+        <Panel titulo="Oferta de comisiones">
+          <AsyncState estado={carreras === null ? 'cargando' : 'listo'} textoCargando="Cargando carreras…" textoVacio="">
+            <FormField etiqueta="Carrera">
+              {(control) => (
+                <select
+                  {...control}
+                  className="ui-field__input"
+                  value={carreraId}
+                  onChange={(e) => {
+                    setCarreraId(e.target.value)
+                    setOferta(null)
+                  }}
+                >
+                  <option value="">Elegí una carrera</option>
+                  {(carreras ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.nombre}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </FormField>
+          </AsyncState>
 
-      <section className="tarjeta" aria-labelledby="titulo-mis">
-        <h2 id="titulo-mis">Mis inscripciones</h2>
-        {inscripciones === null ? <p role="status">Cargando tus inscripciones…</p> : null}
-        {inscripciones && inscripciones.length === 0 ? <p>Todavía no tenés inscripciones.</p> : null}
-        {inscripciones && inscripciones.length > 0 ? (
-          <div className="tabla-scroll" tabIndex={0} role="region" aria-labelledby="titulo-mis">
-            <table className="tabla">
-              <caption className="sr-only">Historial de tus inscripciones y sus estados</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Materia</th>
-                  <th scope="col">Comisión</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col">Recibo</th>
-                  <th scope="col">
-                    <span className="sr-only">Acción</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {inscripciones.map((i) => (
-                  <tr key={i.id}>
-                    <th scope="row">{i.materia}</th>
-                    <td>{i.comision}</td>
-                    <td>
-                      {ETIQUETA_ESTADO[i.estado]}
-                      <span className="texto-suave"> desde {new Date(i.fechaEstado).toLocaleDateString('es-AR')}</span>
-                    </td>
-                    <td>{i.reciboNumero ?? '—'}</td>
-                    <td>
-                      {i.puedeCancelar ? (
-                        confirmandoBaja === i.id ? (
-                          <div className="confirmacion">
-                            <p>¿Seguro que querés cancelar {i.materia}? Podés volver a inscribirte si hay cupo.</p>
-                            <button
-                              type="button"
-                              className="boton boton--peligro boton--compacto"
-                              disabled={ocupada === i.id}
-                              onClick={() => void cancelar(i)}
-                            >
-                              Sí, cancelar inscripción
-                            </button>{' '}
-                            <button type="button" className="boton boton--secundario boton--compacto" onClick={() => setConfirmandoBaja(null)}>
-                              No, volver
-                            </button>
-                          </div>
-                        ) : (
-                          <button
-                            type="button"
-                            className="boton boton--secundario boton--compacto"
-                            onClick={() => setConfirmandoBaja(i.id)}
-                          >
-                            Cancelar inscripción a {i.materia}
-                          </button>
-                        )
-                      ) : null}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </section>
-    </main>
+          <AsyncState
+            estado={estadoOferta}
+            textoCargando="Cargando comisiones…"
+            textoVacio="Elegí una carrera para ver sus comisiones."
+          >
+            <DataTable
+              caption="Comisiones disponibles para la carrera elegida"
+              columnas={columnasOferta}
+              filas={oferta ?? []}
+              claveFila={(c) => c.id}
+              vacio={<p style={{ margin: 0 }}>No hay comisiones abiertas para esta carrera.</p>}
+            />
+          </AsyncState>
+          <p className="ui-field__ayuda">
+            Cada inscripción lleva una clave de idempotencia: si repetís el clic, el servidor no la duplica.
+          </p>
+        </Panel>
+
+        <Panel titulo="Mis inscripciones">
+          <AsyncState
+            estado={inscripciones === null ? 'cargando' : 'listo'}
+            textoCargando="Cargando tus inscripciones…"
+            textoVacio="Todavía no tenés inscripciones."
+          >
+            <DataTable
+              caption="Historial de tus inscripciones y sus estados"
+              columnas={columnasMis}
+              filas={inscripciones ?? []}
+              claveFila={(i) => i.id}
+              vacio={<p style={{ margin: 0 }}>Todavía no tenés inscripciones.</p>}
+            />
+          </AsyncState>
+        </Panel>
+      </div>
+    </PortalShell>
   )
 }

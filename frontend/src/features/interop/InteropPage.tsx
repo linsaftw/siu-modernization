@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import { mensajeDe } from '../docente/api'
 import '../docente/panel.css'
+import { AsyncState, Button, DataTable, FormField, PageHeader, Status } from '../../ui'
 import {
   aEntero,
   cuarentenaPorMotivo,
@@ -30,31 +31,16 @@ type Errores = Partial<Record<'institucion' | 'periodo' | 'cantidad' | 'semilla'
 
 function TablaCeldas({ titulo, celdas, minimo }: { titulo: string; celdas: CeldaAgregada[]; minimo: number }) {
   return (
-    <div className="panel-tabla-wrap" tabIndex={0} role="region" aria-label={titulo}>
-      <table className="panel-tabla">
-        <caption className="sr-only">{titulo}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Grupo</th>
-            <th scope="col">Cantidad</th>
-          </tr>
-        </thead>
-        <tbody>
-          {celdas.length === 0 ? (
-            <tr>
-              <td colSpan={2}>Sin datos.</td>
-            </tr>
-          ) : (
-            celdas.map((c) => (
-              <tr key={c.clave}>
-                <td>{c.clave}</td>
-                <td>{textoCelda(c, minimo)}</td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      caption={titulo}
+      columnas={[
+        { clave: 'grupo', etiqueta: 'Grupo', render: (c) => c.clave },
+        { clave: 'cantidad', etiqueta: 'Cantidad', render: (c) => textoCelda(c, minimo) },
+      ]}
+      filas={celdas}
+      claveFila={(c) => c.clave}
+      vacio="Sin datos."
+    />
   )
 }
 
@@ -249,118 +235,106 @@ export default function InteropPage() {
 
   return (
     <section className="panel interop" aria-labelledby={`${id}-titulo`}>
-      <h1 id={`${id}-titulo`}>Interoperabilidad</h1>
-      <p className="panel-banner">
-        Fuentes sintéticas de los sistemas de origen. No se conecta con ningún sistema real: los conectores reales están
-        deshabilitados.
-      </p>
+      <PageHeader
+        titulo="Interoperabilidad"
+        descripcion="Fuentes sintéticas de los sistemas de origen. No se conecta con ningún sistema real: los conectores reales están deshabilitados."
+      />
 
-      {errorGeneral ? (
-        <p role="alert" className="panel-error">
-          {errorGeneral}
-        </p>
-      ) : null}
-      {aviso ? <p role="status">{aviso}</p> : null}
+      {errorGeneral ? <Status tipo="error">{errorGeneral}</Status> : null}
+      {aviso ? <Status tipo="info">{aviso}</Status> : null}
 
       <section aria-labelledby={`${id}-fuentes`}>
         <h2 id={`${id}-fuentes`}>Fuentes declaradas</h2>
-        {fuentes === null ? <p role="status">Cargando fuentes…</p> : null}
-        {fuentes ? (
-          <div className="panel-tabla-wrap" tabIndex={0} role="region" aria-labelledby={`${id}-fuentes`}>
-            <table className="panel-tabla">
-              <thead>
-                <tr>
-                  <th scope="col">Fuente</th>
-                  <th scope="col">Tipos admitidos</th>
-                  <th scope="col">Conector real</th>
-                </tr>
-              </thead>
-              <tbody>
-                {fuentes.map((f) => (
-                  <tr key={f.codigo}>
-                    <td>{f.codigo}</td>
-                    <td>{f.tipos.join(', ')}</td>
-                    <td>{f.conectorReal}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
+        <AsyncState
+          estado={fuentes === null ? 'cargando' : 'listo'}
+          textoCargando="Cargando fuentes…"
+          textoVacio="No hay fuentes declaradas."
+        >
+          <DataTable
+            caption="Fuentes declaradas"
+            columnas={[
+              { clave: 'fuente', etiqueta: 'Fuente', render: (f) => f.codigo },
+              { clave: 'tipos', etiqueta: 'Tipos admitidos', render: (f) => f.tipos.join(', ') },
+              { clave: 'conector', etiqueta: 'Conector real', render: (f) => f.conectorReal },
+            ]}
+            filas={fuentes ?? []}
+            claveFila={(f) => f.codigo}
+            vacio="No hay fuentes declaradas."
+          />
+        </AsyncState>
       </section>
 
       <section aria-labelledby={`${id}-generar`}>
         <h2 id={`${id}-generar`}>Generar lote sintético</h2>
         <form className="panel-filtros" onSubmit={generar} aria-label="Generar lote sintético" noValidate>
-          <label>
-            Fuente
-            <select className="panel-input" value={fuente} onChange={(e) => setFuente(e.target.value)} required>
-              {(fuentes ?? []).map((f) => (
-                <option key={f.codigo} value={f.codigo}>
-                  {f.codigo}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Institución
-            <input
-              className="panel-input"
-              value={institucion}
-              inputMode="numeric"
-              onChange={(e) => setInstitucion(e.target.value)}
-              aria-invalid={errores.institucion ? true : undefined}
-              aria-describedby={`${id}-inst-ayuda`}
-            />
-            <span id={`${id}-inst-ayuda`} className="panel-meta">
-              {errores.institucion ?? 'Código numérico de 4 a 8 dígitos.'}
-            </span>
-          </label>
-          <label>
-            Período (año)
-            <input
-              className="panel-input"
-              value={periodo}
-              inputMode="numeric"
-              onChange={(e) => setPeriodo(e.target.value)}
-              aria-invalid={errores.periodo ? true : undefined}
-              aria-describedby={`${id}-per-ayuda`}
-            />
-            <span id={`${id}-per-ayuda`} className="panel-meta">
-              {errores.periodo ?? 'Entre 2000 y 2100.'}
-            </span>
-          </label>
-          <label>
-            Cantidad
-            <input
-              className="panel-input"
-              value={cantidad}
-              inputMode="numeric"
-              onChange={(e) => setCantidad(e.target.value)}
-              aria-invalid={errores.cantidad ? true : undefined}
-              aria-describedby={`${id}-cant-ayuda`}
-            />
-            <span id={`${id}-cant-ayuda`} className="panel-meta">
-              {errores.cantidad ?? 'Entre 1 y 5000 registros.'}
-            </span>
-          </label>
-          <label>
-            Semilla (opcional)
-            <input
-              className="panel-input"
-              value={semilla}
-              inputMode="numeric"
-              onChange={(e) => setSemilla(e.target.value)}
-              aria-invalid={errores.semilla ? true : undefined}
-              aria-describedby={`${id}-sem-ayuda`}
-            />
-            <span id={`${id}-sem-ayuda`} className="panel-meta">
-              {errores.semilla ?? 'Misma semilla, mismos datos sintéticos.'}
-            </span>
-          </label>
-          <button type="submit" className="panel-boton panel-boton--primario" disabled={generando || !fuente}>
+          <FormField etiqueta="Fuente">
+            {(control) => (
+              <select
+                {...control}
+                className="panel-input"
+                value={fuente}
+                onChange={(e) => setFuente(e.target.value)}
+                required
+              >
+                {(fuentes ?? []).map((f) => (
+                  <option key={f.codigo} value={f.codigo}>
+                    {f.codigo}
+                  </option>
+                ))}
+              </select>
+            )}
+          </FormField>
+          <FormField etiqueta="Institución" ayuda="Código numérico de 4 a 8 dígitos." error={errores.institucion ?? null}>
+            {(control) => (
+              <input
+                {...control}
+                className="panel-input"
+                value={institucion}
+                inputMode="numeric"
+                onChange={(e) => setInstitucion(e.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField etiqueta="Período (año)" ayuda="Entre 2000 y 2100." error={errores.periodo ?? null}>
+            {(control) => (
+              <input
+                {...control}
+                className="panel-input"
+                value={periodo}
+                inputMode="numeric"
+                onChange={(e) => setPeriodo(e.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField etiqueta="Cantidad" ayuda="Entre 1 y 5000 registros." error={errores.cantidad ?? null}>
+            {(control) => (
+              <input
+                {...control}
+                className="panel-input"
+                value={cantidad}
+                inputMode="numeric"
+                onChange={(e) => setCantidad(e.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField
+            etiqueta="Semilla (opcional)"
+            ayuda="Misma semilla, mismos datos sintéticos."
+            error={errores.semilla ?? null}
+          >
+            {(control) => (
+              <input
+                {...control}
+                className="panel-input"
+                value={semilla}
+                inputMode="numeric"
+                onChange={(e) => setSemilla(e.target.value)}
+              />
+            )}
+          </FormField>
+          <Button type="submit" disabled={generando || !fuente}>
             {generando ? 'Generando…' : 'Generar lote'}
-          </button>
+          </Button>
         </form>
         {generado ? <ResumenLote lote={generado.lote} yaRecibido={generado.yaRecibido} /> : null}
       </section>
@@ -368,30 +342,26 @@ export default function InteropPage() {
       <section aria-labelledby={`${id}-lote`}>
         <h2 id={`${id}-lote`}>Lote, cuarentena y replay</h2>
         <form className="panel-filtros" onSubmit={consultarLote} aria-label="Consultar lote">
-          <label>
-            Número de lote
-            <input
-              className="panel-input"
-              value={loteIdTexto}
-              inputMode="numeric"
-              onChange={(e) => setLoteIdTexto(e.target.value)}
-              aria-invalid={errores.lote ? true : undefined}
-              aria-describedby={`${id}-lote-ayuda`}
-            />
-            <span id={`${id}-lote-ayuda`} className="panel-meta">
-              {errores.lote ?? ''}
-            </span>
-          </label>
-          <button type="submit" className="panel-boton" disabled={consultandoLote}>
+          <FormField etiqueta="Número de lote" error={errores.lote ?? null}>
+            {(control) => (
+              <input
+                {...control}
+                className="panel-input"
+                value={loteIdTexto}
+                inputMode="numeric"
+                onChange={(e) => setLoteIdTexto(e.target.value)}
+              />
+            )}
+          </FormField>
+          <Button type="submit" variante="secundario" disabled={consultandoLote}>
             {consultandoLote ? 'Consultando…' : 'Consultar lote'}
-          </button>
+          </Button>
         </form>
 
         {lote ? (
           <>
             <ResumenLote lote={lote} />
             <h3>Cuarentena</h3>
-            {cuarentena && cuarentena.length === 0 ? <p>No hay registros en cuarentena.</p> : null}
             {motivos.length > 0 ? (
               <ul>
                 {motivos.map((m) => (
@@ -401,35 +371,24 @@ export default function InteropPage() {
                 ))}
               </ul>
             ) : null}
-            {cuarentena && cuarentena.length > 0 ? (
-              <div className="panel-tabla-wrap" tabIndex={0} role="region" aria-label="Registros en cuarentena">
-                <table className="panel-tabla">
-                  <thead>
-                    <tr>
-                      <th scope="col">Línea</th>
-                      <th scope="col">Tipo</th>
-                      <th scope="col">Motivo</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {cuarentena.map((r) => (
-                      <tr key={r.id}>
-                        <td>{r.linea}</td>
-                        <td>{r.tipo}</td>
-                        <td>{r.motivo}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
-            <button type="button" className="panel-boton" onClick={() => void reprocesar()}>
+            <DataTable
+              caption="Registros en cuarentena"
+              columnas={[
+                { clave: 'linea', etiqueta: 'Línea', render: (r) => r.linea },
+                { clave: 'tipo', etiqueta: 'Tipo', render: (r) => r.tipo },
+                { clave: 'motivo', etiqueta: 'Motivo', render: (r) => r.motivo },
+              ]}
+              filas={cuarentena ?? []}
+              claveFila={(r) => String(r.id)}
+              vacio="No hay registros en cuarentena."
+            />
+            <Button variante="secundario" onClick={() => void reprocesar()}>
               Reprocesar lote
-            </button>
+            </Button>
             {reproceso ? (
-              <p role="status">
+              <Status tipo="exito">
                 Reprocesados {reproceso.registrosReprocesados} registros del lote #{reproceso.loteId}.
-              </p>
+              </Status>
             ) : null}
           </>
         ) : null}
@@ -438,53 +397,39 @@ export default function InteropPage() {
       <section aria-labelledby={`${id}-linaje`}>
         <h2 id={`${id}-linaje`}>Linaje de una entidad</h2>
         <form className="panel-filtros" onSubmit={consultarEntidad} aria-label="Consultar linaje">
-          <label>
-            Número de entidad
-            <input
-              className="panel-input"
-              value={entidadIdTexto}
-              inputMode="numeric"
-              onChange={(e) => setEntidadIdTexto(e.target.value)}
-              aria-invalid={errores.entidad ? true : undefined}
-              aria-describedby={`${id}-ent-ayuda`}
-            />
-            <span id={`${id}-ent-ayuda`} className="panel-meta">
-              {errores.entidad ?? ''}
-            </span>
-          </label>
-          <button type="submit" className="panel-boton" disabled={consultandoEntidad}>
+          <FormField etiqueta="Número de entidad" error={errores.entidad ?? null}>
+            {(control) => (
+              <input
+                {...control}
+                className="panel-input"
+                value={entidadIdTexto}
+                inputMode="numeric"
+                onChange={(e) => setEntidadIdTexto(e.target.value)}
+              />
+            )}
+          </FormField>
+          <Button type="submit" variante="secundario" disabled={consultandoEntidad}>
             {consultandoEntidad ? 'Consultando…' : 'Ver linaje'}
-          </button>
+          </Button>
         </form>
         {entidad ? (
           <>
             <p className="panel-meta">
               {entidad.tipo} · clave canónica {entidad.claveCanonica} · primer lote #{entidad.primerLoteId}
             </p>
-            <div className="panel-tabla-wrap" tabIndex={0} role="region" aria-label="Registros de origen">
-              <table className="panel-tabla">
-                <thead>
-                  <tr>
-                    <th scope="col">Registro</th>
-                    <th scope="col">Lote</th>
-                    <th scope="col">Fuente</th>
-                    <th scope="col">Línea</th>
-                    <th scope="col">Rol</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {entidad.linaje.map((l) => (
-                    <tr key={l.registroId}>
-                      <td>{l.registroId}</td>
-                      <td>#{l.loteId}</td>
-                      <td>{l.fuente}</td>
-                      <td>{l.linea}</td>
-                      <td>{l.rol}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              caption="Registros de origen"
+              columnas={[
+                { clave: 'registro', etiqueta: 'Registro', render: (l) => l.registroId },
+                { clave: 'lote', etiqueta: 'Lote', render: (l) => `#${l.loteId}` },
+                { clave: 'fuente', etiqueta: 'Fuente', render: (l) => l.fuente },
+                { clave: 'linea', etiqueta: 'Línea', render: (l) => l.linea },
+                { clave: 'rol', etiqueta: 'Rol', render: (l) => l.rol },
+              ]}
+              filas={entidad.linaje}
+              claveFila={(l) => String(l.registroId)}
+              vacio="Sin registros de origen."
+            />
           </>
         ) : null}
       </section>
@@ -492,21 +437,29 @@ export default function InteropPage() {
       <section aria-labelledby={`${id}-agregados`}>
         <h2 id={`${id}-agregados`}>Agregados por institución y período</h2>
         <form className="panel-filtros" onSubmit={consultarAgregados} aria-label="Consultar agregados">
-          <label>
-            Institución
-            <input
-              className="panel-input"
-              value={agregadoInstitucion}
-              onChange={(e) => setAgregadoInstitucion(e.target.value)}
-            />
-          </label>
-          <label>
-            Período (año)
-            <input className="panel-input" value={agregadoPeriodo} onChange={(e) => setAgregadoPeriodo(e.target.value)} />
-          </label>
-          <button type="submit" className="panel-boton" disabled={consultandoAgregado}>
+          <FormField etiqueta="Institución" error={errores.institucion ?? null}>
+            {(control) => (
+              <input
+                {...control}
+                className="panel-input"
+                value={agregadoInstitucion}
+                onChange={(e) => setAgregadoInstitucion(e.target.value)}
+              />
+            )}
+          </FormField>
+          <FormField etiqueta="Período (año)" error={errores.periodo ?? null}>
+            {(control) => (
+              <input
+                {...control}
+                className="panel-input"
+                value={agregadoPeriodo}
+                onChange={(e) => setAgregadoPeriodo(e.target.value)}
+              />
+            )}
+          </FormField>
+          <Button type="submit" variante="secundario" disabled={consultandoAgregado}>
             {consultandoAgregado ? 'Consultando…' : 'Ver agregados'}
-          </button>
+          </Button>
         </form>
         {agregado ? (
           <>
@@ -524,30 +477,19 @@ export default function InteropPage() {
               celdas={agregado.actividadesPorResultado}
               minimo={agregado.minimoGrupo}
             />
-            <div className="panel-tabla-wrap" tabIndex={0} role="region" aria-label="Calidad por fuente">
-              <table className="panel-tabla">
-                <thead>
-                  <tr>
-                    <th scope="col">Fuente</th>
-                    <th scope="col">Registros</th>
-                    <th scope="col">Aceptados</th>
-                    <th scope="col">Duplicados</th>
-                    <th scope="col">Cuarentena</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {agregado.calidadPorFuente.map((c) => (
-                    <tr key={c.fuente}>
-                      <td>{c.fuente}</td>
-                      <td>{c.totalRegistros}</td>
-                      <td>{c.aceptados}</td>
-                      <td>{c.duplicados}</td>
-                      <td>{c.quarantine}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              caption="Calidad por fuente"
+              columnas={[
+                { clave: 'fuente', etiqueta: 'Fuente', render: (c) => c.fuente },
+                { clave: 'registros', etiqueta: 'Registros', render: (c) => c.totalRegistros },
+                { clave: 'aceptados', etiqueta: 'Aceptados', render: (c) => c.aceptados },
+                { clave: 'duplicados', etiqueta: 'Duplicados', render: (c) => c.duplicados },
+                { clave: 'cuarentena', etiqueta: 'Cuarentena', render: (c) => c.quarantine },
+              ]}
+              filas={agregado.calidadPorFuente}
+              claveFila={(c) => c.fuente}
+              vacio="Sin datos de calidad."
+            />
           </>
         ) : null}
       </section>

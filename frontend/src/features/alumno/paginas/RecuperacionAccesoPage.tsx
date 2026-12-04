@@ -1,7 +1,7 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react'
+import { useMemo, useState, type FormEvent } from 'react'
 import { apiAcceso, ErrorApi } from '../api/alumnoApi'
 import { evaluarClave, LONGITUD_MAXIMA_CLAVE } from '../dominio/clave'
-import { AvisoEstado, CampoTexto, ResumenErrores, type ErroresResumen } from '../componentes/CamposAccesibles'
+import { Button, FormField, PageHeader, Panel, PortalShell, Status } from '../../../ui'
 
 /** Mensaje idéntico exista o no la cuenta: evita enumerar usuarios (G04). */
 export const MENSAJE_NEUTRO_RECUPERACION =
@@ -20,21 +20,19 @@ export default function RecuperacionAccesoPage({ token: tokenProp }: Props) {
 function SolicitarRecuperacion() {
   const [identificador, setIdentificador] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [resumen, setResumen] = useState<ErroresResumen | null>(null)
+  const [faltaDato, setFaltaDato] = useState(false)
   const [enviando, setEnviando] = useState(false)
   const [enviado, setEnviado] = useState(false)
-  const campo = useRef<HTMLInputElement>(null)
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     if (enviando) return
     const texto = identificador.trim()
     if (!texto) {
-      setResumen({ titulo: 'Revisá el dato para continuar', items: [{ id: 'rec-identificador', texto: 'Ingresá tu DNI o tu correo electrónico.' }] })
-      window.setTimeout(() => document.getElementById('resumen-errores')?.focus(), 0)
+      setFaltaDato(true)
       return
     }
-    setResumen(null)
+    setFaltaDato(false)
     setError(null)
     setEnviando(true)
     try {
@@ -54,67 +52,66 @@ function SolicitarRecuperacion() {
 
   if (enviado) {
     return (
-      <main className="alumno-pagina" id="contenido-principal">
-        <section className="tarjeta" aria-labelledby="titulo-enviado">
-          <h1 id="titulo-enviado" tabIndex={-1}>
-            Revisá tu correo
-          </h1>
-          <AvisoEstado tipo="exito">{MENSAJE_NEUTRO_RECUPERACION}</AvisoEstado>
+      <PortalShell>
+        <PageHeader titulo="Revisá tu correo" />
+        <Panel titulo="Enlace enviado">
+          <Status tipo="exito">{MENSAJE_NEUTRO_RECUPERACION}</Status>
           <p>
             Si no te llega en unos minutos, revisá la carpeta de spam. También podés pedir otro enlace desde esta misma
             pantalla.
           </p>
-          <button type="button" className="boton boton--secundario" onClick={() => setEnviado(false)}>
+          <Button variante="secundario" onClick={() => setEnviado(false)}>
             Pedir otro enlace
-          </button>
-        </section>
-      </main>
+          </Button>
+        </Panel>
+      </PortalShell>
     )
   }
 
   return (
-    <main className="alumno-pagina" id="contenido-principal">
-      <header className="alumno-encabezado">
-        <p className="alumno-encabezado__marca">Campus Abierto Demo</p>
-        <h1>Recuperar el acceso</h1>
-        <p className="alumno-encabezado__ayuda">
-          Ingresá tu DNI o tu correo. Te enviamos un enlace para crear una clave nueva.
-        </p>
-      </header>
-
-      <ResumenErrores resumen={resumen} />
-      {error ? <AvisoEstado tipo="alerta">{error}</AvisoEstado> : null}
-
-      <form className="tarjeta formulario" onSubmit={enviar} noValidate aria-labelledby="titulo-form-rec">
-        <h2 id="titulo-form-rec" className="sr-only">
-          Datos para recuperar el acceso
-        </h2>
-        <CampoTexto
-          ref={campo}
-          id="rec-identificador"
-          etiqueta="DNI o correo electrónico"
-          ayuda="Sin puntos en el DNI."
-          autoComplete="username"
-          autoCapitalize="none"
-          spellCheck={false}
-          value={identificador}
-          obligatorio
-          onChange={(e) => setIdentificador(e.target.value)}
-        />
-        <div className="acciones">
-          <button type="submit" className="boton" disabled={enviando} aria-busy={enviando}>
-            {enviando ? 'Enviando…' : 'Enviar enlace'}
-          </button>
-        </div>
-      </form>
-    </main>
+    <PortalShell>
+      <PageHeader
+        titulo="Recuperar el acceso"
+        descripcion="Ingresá tu DNI o tu correo. Te enviamos un enlace para crear una clave nueva."
+      />
+      <Panel titulo="Datos para recuperar el acceso">
+        <form onSubmit={enviar} noValidate className="ui-stack">
+          {error ? <Status tipo="error">{error}</Status> : null}
+          <FormField
+            etiqueta="DNI o correo electrónico"
+            ayuda="Obligatorio. Sin puntos en el DNI."
+            error={faltaDato ? 'Ingresá tu DNI o tu correo electrónico.' : null}
+          >
+            {(control) => (
+              <input
+                {...control}
+                className="ui-field__input"
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={identificador}
+                required
+                onChange={(e) => setIdentificador(e.target.value)}
+              />
+            )}
+          </FormField>
+          <div>
+            <Button type="submit" disabled={enviando} aria-busy={enviando}>
+              {enviando ? 'Enviando…' : 'Enviar enlace'}
+            </Button>
+          </div>
+        </form>
+      </Panel>
+    </PortalShell>
   )
 }
 
 function RestablecerClave({ token }: { token: string }) {
   const [clave, setClave] = useState('')
   const [confirmacion, setConfirmacion] = useState('')
-  const [resumen, setResumen] = useState<ErroresResumen | null>(null)
+  const [intento, setIntento] = useState(false)
+  const [erroresEnvio, setErroresEnvio] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [estado, setEstado] = useState<'editando' | 'enviando' | 'listo'>('editando')
   const requisitos = useMemo(() => evaluarClave(clave), [clave])
@@ -123,15 +120,12 @@ function RestablecerClave({ token }: { token: string }) {
   async function enviar(evento: FormEvent) {
     evento.preventDefault()
     if (estado === 'enviando') return
-    const items: { id: string; texto: string }[] = []
-    if (!todosCumplen) items.push({ id: 'rec-clave', texto: 'La clave todavía no cumple los requisitos.' })
-    if (clave !== confirmacion) items.push({ id: 'rec-confirmacion', texto: 'Las claves no coinciden.' })
-    if (items.length > 0) {
-      setResumen({ titulo: 'Revisá la clave para continuar', items })
-      window.setTimeout(() => document.getElementById('resumen-errores')?.focus(), 0)
-      return
-    }
-    setResumen(null)
+    const pendientes: string[] = []
+    if (!todosCumplen) pendientes.push('La clave todavía no cumple los requisitos.')
+    if (clave !== confirmacion) pendientes.push('Las claves no coinciden.')
+    setIntento(true)
+    setErroresEnvio(pendientes)
+    if (pendientes.length > 0) return
     setError(null)
     setEstado('enviando')
     try {
@@ -149,74 +143,78 @@ function RestablecerClave({ token }: { token: string }) {
 
   if (estado === 'listo') {
     return (
-      <main className="alumno-pagina" id="contenido-principal">
-        <section className="tarjeta" aria-labelledby="titulo-listo">
-          <h1 id="titulo-listo" tabIndex={-1}>
-            Clave actualizada
-          </h1>
-          <AvisoEstado tipo="exito">Ya podés ingresar con tu clave nueva.</AvisoEstado>
-          <a className="boton" href="/ingresar">
+      <PortalShell>
+        <PageHeader titulo="Clave actualizada" />
+        <Panel titulo="Siguiente paso">
+          <Status tipo="exito">Ya podés ingresar con tu clave nueva.</Status>
+          <a className="ui-button ui-button--primario" href="/ingresar">
             Ir a ingresar
           </a>
-        </section>
-      </main>
+        </Panel>
+      </PortalShell>
     )
   }
 
   return (
-    <main className="alumno-pagina" id="contenido-principal">
-      <header className="alumno-encabezado">
-        <p className="alumno-encabezado__marca">Campus Abierto Demo</p>
-        <h1>Crear una clave nueva</h1>
-      </header>
-
-      <ResumenErrores resumen={resumen} />
-      {error ? (
-        <AvisoEstado tipo="alerta">
-          {error} <a href="/recuperar-acceso">Pedir enlace nuevo</a>
-        </AvisoEstado>
-      ) : null}
-
-      <form className="tarjeta formulario" onSubmit={enviar} noValidate aria-labelledby="titulo-form-clave">
-        <h2 id="titulo-form-clave" className="sr-only">
-          Clave nueva
-        </h2>
-        <CampoTexto
-          id="rec-clave"
-          etiqueta="Clave nueva"
-          type="password"
-          autoComplete="new-password"
-          maxLength={LONGITUD_MAXIMA_CLAVE}
-          value={clave}
-          obligatorio
-          error={resumen?.items.find((i) => i.id === 'rec-clave') ? 'Todavía no cumple los requisitos.' : undefined}
-          onChange={(e) => setClave(e.target.value)}
-        />
-        <ul className="requisitos" aria-label="Requisitos de la clave">
-          {requisitos.map((r) => (
-            <li key={r.id} className={r.cumple ? 'requisitos__ok' : 'requisitos__pendiente'}>
-              <span className="sr-only">{r.cumple ? 'Cumplido: ' : 'Pendiente: '}</span>
-              {r.texto}
-            </li>
-          ))}
-        </ul>
-        <CampoTexto
-          id="rec-confirmacion"
-          etiqueta="Repetí la clave"
-          type="password"
-          autoComplete="new-password"
-          maxLength={LONGITUD_MAXIMA_CLAVE}
-          value={confirmacion}
-          obligatorio
-          error={confirmacion && confirmacion !== clave ? 'Las claves no coinciden.' : undefined}
-          onChange={(e) => setConfirmacion(e.target.value)}
-        />
-        <div className="acciones">
-          <button type="submit" className="boton" disabled={estado === 'enviando'} aria-busy={estado === 'enviando'}>
-            {estado === 'enviando' ? 'Guardando…' : 'Guardar clave nueva'}
-          </button>
-        </div>
-      </form>
-    </main>
+    <PortalShell>
+      <PageHeader titulo="Crear una clave nueva" />
+      <Panel titulo="Clave nueva">
+        <form onSubmit={enviar} noValidate className="ui-stack">
+          {erroresEnvio.length > 0 ? <Status tipo="error">{erroresEnvio.join(' ')}</Status> : null}
+          {error ? (
+            <Status tipo="error">
+              {error} <a href="/recuperar-acceso">Pedir enlace nuevo</a>
+            </Status>
+          ) : null}
+          <FormField
+            etiqueta="Clave nueva"
+            error={intento && !todosCumplen ? 'Todavía no cumple los requisitos.' : null}
+          >
+            {(control) => (
+              <input
+                {...control}
+                className="ui-field__input"
+                type="password"
+                autoComplete="new-password"
+                maxLength={LONGITUD_MAXIMA_CLAVE}
+                value={clave}
+                required
+                onChange={(e) => setClave(e.target.value)}
+              />
+            )}
+          </FormField>
+          <ul className="requisitos" aria-label="Requisitos de la clave">
+            {requisitos.map((r) => (
+              <li key={r.id} className={r.cumple ? 'requisitos__ok' : 'requisitos__pendiente'}>
+                <span className="sr-only">{r.cumple ? 'Cumplido: ' : 'Pendiente: '}</span>
+                {r.texto}
+              </li>
+            ))}
+          </ul>
+          <FormField
+            etiqueta="Repetí la clave"
+            error={confirmacion && confirmacion !== clave ? 'Las claves no coinciden.' : null}
+          >
+            {(control) => (
+              <input
+                {...control}
+                className="ui-field__input"
+                type="password"
+                autoComplete="new-password"
+                maxLength={LONGITUD_MAXIMA_CLAVE}
+                value={confirmacion}
+                required
+                onChange={(e) => setConfirmacion(e.target.value)}
+              />
+            )}
+          </FormField>
+          <div>
+            <Button type="submit" disabled={estado === 'enviando'} aria-busy={estado === 'enviando'}>
+              {estado === 'enviando' ? 'Guardando…' : 'Guardar clave nueva'}
+            </Button>
+          </div>
+        </form>
+      </Panel>
+    </PortalShell>
   )
 }

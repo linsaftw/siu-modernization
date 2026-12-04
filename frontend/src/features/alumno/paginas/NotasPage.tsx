@@ -1,19 +1,33 @@
 import { useEffect, useMemo, useState } from 'react'
 import { apiNotas, ErrorApi } from '../api/alumnoApi'
-import {
-  ESCALA_DEMO,
-  ETIQUETA_CONDICION,
-  esAprobada,
-  formatearNota,
-  type RegistroNota,
-} from '../dominio/notas'
-import { AvisoEstado } from '../componentes/CamposAccesibles'
+import { ESCALA_DEMO, ETIQUETA_CONDICION, esAprobada, formatearNota, type RegistroNota } from '../dominio/notas'
+import { AsyncState, Button, DataTable, PageHeader, Panel, PortalShell, Status, type ColumnaTabla } from '../../../ui'
 
 type Filtro = 'todas' | 'aprobadas' | 'pendientes'
 
+const OPCIONES_FILTRO: readonly (readonly [Filtro, string])[] = [
+  ['todas', 'Todas'],
+  ['aprobadas', 'Aprobadas'],
+  ['pendientes', 'Sin calificar'],
+]
+
+const COLUMNAS: ColumnaTabla<RegistroNota>[] = [
+  { clave: 'codigo', etiqueta: 'Código', render: (r) => r.codigo },
+  { clave: 'nombre', etiqueta: 'Materia', render: (r) => r.nombre },
+  { clave: 'periodo', etiqueta: 'Período', render: (r) => r.periodo },
+  {
+    clave: 'nota',
+    etiqueta: 'Nota',
+    render: (r) => (r.nota === null ? <span className="texto-suave">Sin calificar</span> : <span className="nota">{formatearNota(r.nota)}</span>),
+  },
+  { clave: 'condicion', etiqueta: 'Condición', render: (r) => ETIQUETA_CONDICION[r.condicion] },
+  { clave: 'fecha', etiqueta: 'Fecha', render: (r) => new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-AR') },
+]
+
 export default function NotasPage() {
   const [registros, setRegistros] = useState<RegistroNota[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  // Sin ruta de notas para el alumno el error es esperado: se muestra como estado "No disponible".
+  const [noDisponible, setNoDisponible] = useState<string | null>(null)
   const [filtro, setFiltro] = useState<Filtro>('todas')
 
   useEffect(() => {
@@ -23,7 +37,7 @@ export default function NotasPage() {
       .then(setRegistros)
       .catch((e: unknown) => {
         if (e instanceof DOMException) return
-        setError(e instanceof ErrorApi ? e.message : 'No pudimos cargar tus notas.')
+        setNoDisponible(e instanceof ErrorApi ? e.message : 'No pudimos cargar tus notas.')
       })
     return () => controlador.abort()
   }, [])
@@ -35,87 +49,44 @@ export default function NotasPage() {
     return registros
   }, [registros, filtro])
 
+  const estado = registros === null ? 'cargando' : registros.length === 0 ? 'vacio' : 'listo'
+
   return (
-    <main className="alumno-pagina" id="contenido-principal">
-      <header className="alumno-encabezado">
-        <p className="alumno-encabezado__marca">Campus Abierto Demo</p>
-        <h1>Mis notas</h1>
-        <p className="alumno-encabezado__ayuda">
-          Las notas se muestran con coma decimal y {ESCALA_DEMO.decimales} decimales. Aprobación desde{' '}
-          {formatearNota(ESCALA_DEMO.aprobacion, ESCALA_DEMO)}.
-        </p>
-      </header>
+    <PortalShell>
+      <PageHeader
+        titulo="Mis notas"
+        descripcion={`Las notas se muestran con coma decimal y ${ESCALA_DEMO.decimales} decimales. Aprobación desde ${formatearNota(ESCALA_DEMO.aprobacion, ESCALA_DEMO)}.`}
+      />
 
-      {error ? <AvisoEstado tipo="alerta">{error}</AvisoEstado> : null}
-
-      <section className="tarjeta" aria-labelledby="titulo-tabla-notas">
-        <div className="notas-cabecera">
-          <h2 id="titulo-tabla-notas">Calificaciones</h2>
-          <div className="filtros" role="group" aria-label="Filtrar calificaciones">
-            {(
-              [
-                ['todas', 'Todas'],
-                ['aprobadas', 'Aprobadas'],
-                ['pendientes', 'Sin calificar'],
-              ] as const
-            ).map(([valor, texto]) => (
-              <button
-                key={valor}
-                type="button"
-                className={`boton boton--chip ${filtro === valor ? 'boton--activo' : ''}`}
-                aria-pressed={filtro === valor}
-                onClick={() => setFiltro(valor)}
-              >
-                {texto}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {registros === null && !error ? <p role="status">Cargando tus notas…</p> : null}
-        {registros && registros.length === 0 ? <p>Todavía no hay notas cargadas.</p> : null}
-        {registros && registros.length > 0 && visibles.length === 0 ? (
-          <p>No hay calificaciones para este filtro.</p>
-        ) : null}
-
-        {visibles.length > 0 ? (
-          <div className="tabla-scroll" tabIndex={0} role="region" aria-label="Tabla de calificaciones, se desplaza horizontalmente">
-            <table className="tabla tabla--notas">
-              <caption className="sr-only">Calificaciones por materia y período</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Código</th>
-                  <th scope="col">Materia</th>
-                  <th scope="col">Período</th>
-                  <th scope="col" className="celda-numero">
-                    Nota
-                  </th>
-                  <th scope="col">Condición</th>
-                  <th scope="col">Fecha</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visibles.map((r) => (
-                  <tr key={`${r.espacio}-${r.periodo}-${r.codigo}`}>
-                    <td>{r.codigo}</td>
-                    <th scope="row">{r.nombre}</th>
-                    <td>{r.periodo}</td>
-                    <td className="celda-numero">
-                      {r.nota === null ? (
-                        <span className="texto-suave">Sin calificar</span>
-                      ) : (
-                        <span className="nota">{formatearNota(r.nota)}</span>
-                      )}
-                    </td>
-                    <td>{ETIQUETA_CONDICION[r.condicion]}</td>
-                    <td>{new Date(`${r.fecha}T00:00:00`).toLocaleDateString('es-AR')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : null}
-      </section>
-    </main>
+      <Panel titulo="Calificaciones">
+        {noDisponible ? (
+          <Status tipo="info">No disponible. {noDisponible}</Status>
+        ) : (
+          <>
+            <div className="ui-row" role="group" aria-label="Filtrar calificaciones">
+              {OPCIONES_FILTRO.map(([valor, texto]) => (
+                <Button
+                  key={valor}
+                  variante={filtro === valor ? 'primario' : 'secundario'}
+                  aria-pressed={filtro === valor}
+                  onClick={() => setFiltro(valor)}
+                >
+                  {texto}
+                </Button>
+              ))}
+            </div>
+            <AsyncState estado={estado} textoCargando="Cargando tus notas…" textoVacio="Todavía no hay notas cargadas.">
+              <DataTable
+                caption="Calificaciones por materia y período"
+                columnas={COLUMNAS}
+                filas={visibles}
+                claveFila={(r) => `${r.espacio}-${r.periodo}-${r.codigo}`}
+                vacio={<p style={{ margin: 0 }}>No hay calificaciones para este filtro.</p>}
+              />
+            </AsyncState>
+          </>
+        )}
+      </Panel>
+    </PortalShell>
   )
 }

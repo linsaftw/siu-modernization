@@ -6,7 +6,17 @@
 // Nunca usar /rest/v1 ni /rest/v2. Las vistas de UI (Comision, InscripcionAlumno, Recibo) se derivan
 // de los DTOs reales en este archivo; los campos sin equivalente en el backend quedan vacios.
 
-import type { DatosPreinscripcion } from '../dominio/preinscripcion'
+import {
+  DATOS_VACIOS,
+  aCamposBackend,
+  campoDesdeClaveBackend,
+  clavePasoBackend,
+  desdeCamposBackend,
+  indicePasoDesdeBackend,
+  type CampoPreinscripcion,
+  type DatosPreinscripcion,
+  type PasoPreinscripcion,
+} from '../dominio/preinscripcion'
 import type { RegistroNota } from '../dominio/notas'
 import { cabeceraCsrf } from '../../acceso/csrf'
 
@@ -16,13 +26,16 @@ export class ErrorApi extends Error {
   readonly estado: number
   readonly codigo: string
   readonly reintentarEn?: number // segundos, si el servidor lo informa (429)
+  /** Errores por campo (422): clave del backend -> mensaje. */
+  readonly errores?: Record<string, string>
 
-  constructor(estado: number, codigo: string, mensaje: string, reintentarEn?: number) {
+  constructor(estado: number, codigo: string, mensaje: string, reintentarEn?: number, errores?: Record<string, string>) {
     super(mensaje)
     this.name = 'ErrorApi'
     this.estado = estado
     this.codigo = codigo
     this.reintentarEn = reintentarEn
+    this.errores = errores
   }
 }
 
@@ -31,15 +44,28 @@ export class ErrorApi extends Error {
 export interface OpcionCarrera {
   id: string // codigo de carrera (CarreraDto.codigo); es el "programa" del borrador
   nombre: string
-  sedes: string[]
 }
 
 export interface Recibo {
   numero: string
   emitidoEn: string
   carrera: string
-  sede: string
   estado: 'RECIBIDA' | 'EN_REVISION'
+}
+
+export interface BorradorPreinscripcion {
+  id: string
+  version: number
+  datos: DatosPreinscripcion
+  /** Indice (0-based) del paso que corresponde mostrar al reanudar. */
+  pasoIndice: number
+  listoParaEnviar: boolean
+}
+
+export interface ResultadoGuardado {
+  borrador: BorradorPreinscripcion
+  /** true si el servidor tenia una version mas nueva: el borrador local se reemplazo por la remota. */
+  recargado: boolean
 }
 
 export interface Comision {
@@ -127,13 +153,19 @@ async function peticion<T>(ruta: string, opciones: OpcionesPeticion = {}): Promi
   }
 
   if (!respuesta.ok) {
-    const info = (cuerpo ?? {}) as { codigo?: string; mensaje?: string; detail?: string; reintentarEn?: number }
+    const info = (cuerpo ?? {}) as {
+      codigo?: string
+      mensaje?: string
+      reintentarEn?: number
+      errores?: Record<string, string>
+    }
     const retry = respuesta.headers.get('Retry-After')
     throw new ErrorApi(
       respuesta.status,
       info.codigo ?? `HTTP_${respuesta.status}`,
       info.mensaje ?? mensajeGenerico(respuesta.status, opciones.conSesion === true),
       info.reintentarEn ?? (retry ? Number(retry) : undefined),
+      info.errores,
     )
   }
   return cuerpo as T
@@ -154,52 +186,30 @@ export function mensajeGenerico(estado: number, conSesion = false): string {
 
 // ---- Preinscripcion --------------------------------------------------------------------------
 
-// Campo de UI -> clave snake_case del backend (CampoPreinscripcion.java), agrupada por paso.
-const PASO_CLAVE = ['datos_personales', 'contacto', 'formacion', 'documentacion'] as const
-const CAMPOS_BACKEND: Record<string, { paso: number; clave: string }> = {
-  apellido: { paso: 0, clave: 'apellido' },
-  nombre: { paso: 0, clave: 'nombre' },
-  tipoDocumento: { paso: 0, clave: 'tipo_documento' },
-  numeroDocumento: { paso: 0, clave: 'numero_documento' },
-  fechaNacimiento: { paso: 0, clave: 'fecha_nacimiento' },
-  correo: { paso: 1, clave: 'email' },
-  telefono: { paso: 1, clave: 'telefono' },
-  domicilioCalle: { paso: 1, clave: 'domicilio_calle' },
-  domicilioNumero: { paso: 1, clave: 'domicilio_numero' },
-  localidad: { paso: 1, clave: 'localidad' },
-  codigoPostal: { paso: 1, clave: 'codigo_postal' },
-  turno: { paso: 2, clave: 'turno' },
-  aceptaDatos: { paso: 3, clave: 'acepta_datos' },
-  aceptaVeracidad: { paso: 3, clave: 'acepta_veracidad' },
-}
+const RUTA_BORRADORES = '/preinscripcion/borradores'
 
-function aCamposPaso(datos: DatosPreinscripcion): Record<number, Record<string, unknown>> {
-  const porPaso: Record<number, Record<string, unknown>> = {}
-  for (const [campoUi, destino] of Object.entries(CAMPOS_BACKEND)) {
-    const valor = (datos as unknown as Record<string, unknown>)[campoUi]
-    if (valor === undefined || valor === '') continue
-    porPaso[destino.paso] = { ...porPaso[destino.paso], [destino.clave]: valor }
-  }
-  return porPaso
-}
-
-function aBorradorUi(vista: BorradorVistaDto): { id: string; version: number; datos: DatosPreinscripcion; paso: number } {
-  const datos: Record<string, unknown> = {}
-  for (const [campoUi, destino] of Object.entries(CAMPOS_BACKEND)) {
-    if (vista.campos[destino.clave] !== undefined) datos[campoUi] = vista.campos[destino.clave]
-  }
-  datos.carreraId = vista.programa
+function aBorrador(vista: BorradorVistaDto): BorradorPreinscripcion {
   return {
     id: vista.id,
     version: vista.version,
-    datos: datos as unknown as DatosPreinscripcion,
-    paso: Math.max(0, Math.min(vista.pasoActual, PASO_CLAVE.length - 1)),
+    datos: { ...DATOS_VACIOS, ...desdeCamposBackend(vista.campos), carreraId: vista.programa },
+    pasoIndice: indicePasoDesdeBackend(vista.pasoActual),
+    listoParaEnviar: vista.listoParaEnviar,
   }
 }
 
-async function borradorActivo(signal?: AbortSignal): Promise<ResumenBorradorDto | undefined> {
-  const lista = await peticion<ResumenBorradorDto[]>('/preinscripcion/borradores', { conSesion: true, signal })
-  return lista.find((b) => b.enviadoEn === null)
+async function leerBorrador(id: string, signal?: AbortSignal): Promise<BorradorVistaDto> {
+  return peticion<BorradorVistaDto>(`${RUTA_BORRADORES}/${encodeURIComponent(id)}`, { conSesion: true, signal })
+}
+
+/** Errores 422 del backend a campos de UI. Claves desconocidas quedan en el mensaje general. */
+export function erroresDeCampo(error: ErrorApi): Partial<Record<CampoPreinscripcion, string>> {
+  const salida: Partial<Record<CampoPreinscripcion, string>> = {}
+  for (const [clave, mensaje] of Object.entries(error.errores ?? {})) {
+    const campo = campoDesdeClaveBackend(clave)
+    if (campo) salida[campo] = mensaje
+  }
+  return salida
 }
 
 export const apiPreinscripcion = {
@@ -207,57 +217,79 @@ export const apiPreinscripcion = {
     const carreras = await peticion<CarreraDto[]>('/catalogo/carreras', { conSesion: true, signal })
     return carreras
       .filter((c) => c.estado === 'ACTIVA' || c.estado === undefined)
-      .map((c) => ({ id: c.codigo, nombre: c.nombre, sedes: [] }))
+      .map((c) => ({ id: c.codigo, nombre: c.nombre }))
   },
-  obtenerBorrador: async (signal?: AbortSignal) => {
-    const resumen = await borradorActivo(signal)
-    if (!resumen) return null
-    const vista = await peticion<BorradorVistaDto>(`/preinscripcion/borradores/${encodeURIComponent(resumen.id)}`, {
-      conSesion: true,
-      signal,
-    })
-    return aBorradorUi(vista)
+
+  /** Borrador activo (no enviado) del titular, si existe. */
+  obtenerBorrador: async (signal?: AbortSignal): Promise<BorradorPreinscripcion | null> => {
+    const lista = await peticion<ResumenBorradorDto[]>(RUTA_BORRADORES, { conSesion: true, signal })
+    const activo = lista.find((b) => b.enviadoEn === null)
+    if (!activo) return null
+    return aBorrador(await leerBorrador(activo.id, signal))
   },
-  /** Autosave: abre el borrador si no existe (periodo = ultimo periodo del catalogo) y guarda el paso. */
-  guardarBorrador: async (datos: DatosPreinscripcion, paso: number, signal?: AbortSignal) => {
-    let resumen = await borradorActivo(signal)
-    if (!resumen) {
+
+  /**
+   * Guarda los campos de un paso con la version que vio el cliente. Si no hay borrador, lo abre con el
+   * ultimo periodo del catalogo y la carrera elegida. 409 = version vieja: se devuelve la version remota
+   * con recargado=true (el cliente reemplaza sus datos; nunca pisa cambios ajenos).
+   */
+  guardarPaso: async (args: {
+    borradorId: string | null
+    version: number
+    paso: PasoPreinscripcion
+    datos: DatosPreinscripcion
+    signal?: AbortSignal
+  }): Promise<ResultadoGuardado> => {
+    const { signal, paso, datos } = args
+    let id = args.borradorId
+    let version = args.version
+    if (!id) {
+      if (!datos.carreraId) throw new ErrorApi(422, 'SIN_CARRERA', 'Elegí la carrera antes de guardar.', undefined, { carreraId: 'Elegí la carrera.' })
       const periodos = await peticion<PeriodoDto[]>('/catalogo/periodos', { conSesion: true, signal })
       const periodo = periodos[periodos.length - 1]?.codigo
-      if (!periodo || !datos.carreraId) return
-      const creado = await peticion<BorradorVistaDto>('/preinscripcion/borradores', {
+      if (!periodo) throw new ErrorApi(503, 'SIN_PERIODO', 'No hay un período abierto para preinscribirse.')
+      const creado = await peticion<BorradorVistaDto>(RUTA_BORRADORES, {
         metodo: 'POST',
         cuerpo: { periodo, programa: datos.carreraId },
         conSesion: true,
         signal,
       })
-      resumen = { id: creado.id, periodo, programa: creado.programa, estado: creado.estado, version: creado.version, pasoActual: 0, actualizadoEn: '', enviadoEn: null }
+      id = creado.id
+      version = creado.version
     }
-    let version = resumen.version
-    const porPaso = aCamposPaso(datos)
-    for (const indice of Object.keys(porPaso).map(Number).sort()) {
+    try {
       const vista = await peticion<BorradorVistaDto>(
-        `/preinscripcion/borradores/${encodeURIComponent(resumen.id)}/pasos/${PASO_CLAVE[indice]}`,
-        { metodo: 'PUT', cuerpo: { version, campos: porPaso[indice] }, conSesion: true, signal },
+        `${RUTA_BORRADORES}/${encodeURIComponent(id)}/pasos/${clavePasoBackend(paso.clave)}`,
+        {
+          metodo: 'PUT',
+          cuerpo: { version, campos: aCamposBackend(paso, datos) },
+          conSesion: true,
+          signal,
+        },
       )
-      version = vista.version
+      return { borrador: aBorrador(vista), recargado: false }
+    } catch (error) {
+      if (error instanceof ErrorApi && error.estado === 409) {
+        return { borrador: aBorrador(await leerBorrador(id, signal)), recargado: true }
+      }
+      throw error
     }
-    void paso
-    return resumen.id
   },
-  /** Envia el borrador activo. Requiere que el backend tenga todos los campos obligatorios de los pasos. */
-  enviar: async (datos: DatosPreinscripcion, claveIdempotencia: string): Promise<Recibo> => {
-    await apiPreinscripcion.guardarBorrador(datos, 0)
-    const resumen = await borradorActivo()
-    if (!resumen) throw new ErrorApi(409, 'SIN_BORRADOR', 'No encontramos un borrador para enviar. Empezá de nuevo.')
-    const envio = await peticion<EnvioRespuestaDto>(`/preinscripcion/borradores/${encodeURIComponent(resumen.id)}/enviar`, {
-      metodo: 'POST',
-      cuerpo: { version: resumen.version },
-      idempotencia: claveIdempotencia,
-      conSesion: true,
-    })
+
+  /** Envia el borrador con la version actual. 409 = version vieja; el llamador vuelve a leer el borrador. */
+  enviar: async (args: { borradorId: string; version: number; claveIdempotencia: string; carreras?: OpcionCarrera[] }): Promise<Recibo> => {
+    const envio = await peticion<EnvioRespuestaDto>(
+      `${RUTA_BORRADORES}/${encodeURIComponent(args.borradorId)}/enviar`,
+      {
+        metodo: 'POST',
+        cuerpo: { version: args.version },
+        idempotencia: args.claveIdempotencia,
+        conSesion: true,
+      },
+    )
     const c = envio.confirmacion
-    return { numero: c.codigo, emitidoEn: c.enviadoEn, carrera: c.programa, sede: '', estado: 'RECIBIDA' }
+    const nombreCarrera = args.carreras?.find((x) => x.id === c.programa)?.nombre ?? c.programa
+    return { numero: c.codigo, emitidoEn: c.enviadoEn, carrera: nombreCarrera, estado: 'RECIBIDA' }
   },
 }
 

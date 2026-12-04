@@ -6,6 +6,8 @@ import InscripcionPage from './features/alumno/paginas/InscripcionPage'
 import NotasPage from './features/alumno/paginas/NotasPage'
 import RecuperacionAccesoPage from './features/alumno/paginas/RecuperacionAccesoPage'
 import { IngresarPage, RequiereSesion } from './features/acceso/sesion'
+import { BASE_APP, hrefRuta, rutaDesdePathname } from './features/acceso/rutas'
+import { navegacionPublica } from './features/acceso/navegacion'
 import NotasActa from './features/docente/NotasActa'
 import Oferta from './features/docente/Oferta'
 import Araucano from './features/admin/Araucano'
@@ -14,8 +16,12 @@ import Simulador from './features/admin/Simulador'
 import Tablero from './features/admin/Tablero'
 import CurriculaAlumno from './features/curricula/CurriculaAlumno'
 import InteropPage from './features/interop/InteropPage'
+import { MARCA_DEMO, PageHeader, PortalShell, PublicNav } from './ui'
 
-// Shell mínimo sin router externo: el mapa de rutas vive aquí y cada pantalla es dueña de su contenido.
+// Mapa de rutas sin router externo. Las rutas se comparan sin base path; los href llevan la base (BASE_URL).
+// Las pantallas del shell publico y de trabajo usan PortalShell (un solo main). Las pantallas de
+// preinscripcion/inscripcion/notas/recuperacion dibujan su propio main y van "crudas" con skip-link propio.
+
 const ENLACES: { ruta: string; etiqueta: string }[] = [
   { ruta: '/preinscripcion', etiqueta: 'Preinscripción' },
   { ruta: '/inscripcion', etiqueta: 'Inscripción a materias' },
@@ -32,41 +38,48 @@ const ENLACES: { ruta: string; etiqueta: string }[] = [
 ]
 
 function rutaActual(): string {
-  return window.location.pathname.replace(/\/+$/, '') || '/'
+  return rutaDesdePathname(window.location.pathname, BASE_APP)
 }
 
-function Pantalla({ children }: { children: ReactNode }) {
-  return (
-    <main id="contenido" tabIndex={-1}>
-      {children}
-    </main>
-  )
+function NavPublica({ ruta }: { ruta: string }) {
+  return <PublicNav enlaces={navegacionPublica(BASE_APP)} rutaActual={hrefRuta(ruta, BASE_APP)} />
 }
 
 function Inicio() {
   return (
-    <Pantalla>
-      <h1>Campus Abierto Demo</h1>
-      <p>Datos sintéticos. Elija una pantalla:</p>
+    <PortalShell nav={<NavPublica ruta="/" />}>
+      <PageHeader titulo={MARCA_DEMO.nombre} descripcion="Datos sintéticos. Elija una pantalla:" />
       <ul>
         {ENLACES.map((e) => (
           <li key={e.ruta}>
-            <a href={e.ruta}>{e.etiqueta}</a>
+            <a href={hrefRuta(e.ruta, BASE_APP)}>{e.etiqueta}</a>
           </li>
         ))}
       </ul>
-    </Pantalla>
+    </PortalShell>
   )
 }
 
 function NoEncontrada() {
   return (
-    <Pantalla>
+    <PortalShell nav={<NavPublica ruta="/" />}>
       <h1>Página no encontrada</h1>
       <p>
-        La dirección no existe. Volver al <a href="/">inicio</a>.
+        La dirección no existe. Volver al <a href={hrefRuta('/', BASE_APP)}>inicio</a>.
       </p>
-    </Pantalla>
+    </PortalShell>
+  )
+}
+
+// Pantalla que dibuja su propio main: solo se agrega el skip-link.
+function Cruda({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <a className="saltar-contenido" href="#contenido">
+        Saltar al contenido
+      </a>
+      {children}
+    </>
   )
 }
 
@@ -78,7 +91,7 @@ function resolver(ruta: string): ReactNode {
   const acta = /^\/docente\/comisiones\/([^/]+)\/acta$/.exec(ruta)
   if (acta)
     return (
-      <RequiereSesion roles={DOCENTE}>
+      <RequiereSesion roles={DOCENTE} ruta={ruta}>
         <NotasActa key={acta[1]} comisionId={decodeURIComponent(acta[1])} />
       </RequiereSesion>
     )
@@ -88,48 +101,68 @@ function resolver(ruta: string): ReactNode {
     case '/ingresar':
       return <IngresarPage />
     case '/preinscripcion':
-      return <PreinscripcionPage />
+      return (
+        <Cruda>
+          <PreinscripcionPage />
+        </Cruda>
+      )
     case '/inscripcion':
-      return <InscripcionPage />
+      return (
+        <Cruda>
+          <InscripcionPage />
+        </Cruda>
+      )
     case '/notas':
-      return <NotasPage />
+      return (
+        <Cruda>
+          <NotasPage />
+        </Cruda>
+      )
     case '/curricula':
-      return <CurriculaAlumno />
+      return (
+        <PortalShell nav={<NavPublica ruta="/curricula" />}>
+          <CurriculaAlumno />
+        </PortalShell>
+      )
     case '/recuperar-acceso':
-      return <RecuperacionAccesoPage />
+      return (
+        <Cruda>
+          <RecuperacionAccesoPage />
+        </Cruda>
+      )
     case '/interop':
       return (
-        <RequiereSesion roles={ANALISTA}>
+        <RequiereSesion roles={ANALISTA} ruta={ruta}>
           <InteropPage />
         </RequiereSesion>
       )
     case '/docente/oferta':
       return (
-        <RequiereSesion roles={DOCENTE}>
+        <RequiereSesion roles={DOCENTE} ruta={ruta}>
           <Oferta />
         </RequiereSesion>
       )
     case '/admin/tablero':
       return (
-        <RequiereSesion roles={ADMIN}>
+        <RequiereSesion roles={ADMIN} ruta={ruta}>
           <Tablero />
         </RequiereSesion>
       )
     case '/admin/simulador':
       return (
-        <RequiereSesion roles={ADMIN}>
+        <RequiereSesion roles={ADMIN} ruta={ruta}>
           <Simulador />
         </RequiereSesion>
       )
     case '/admin/araucano':
       return (
-        <RequiereSesion roles={ADMIN}>
+        <RequiereSesion roles={ADMIN} ruta={ruta}>
           <Araucano />
         </RequiereSesion>
       )
     case '/admin/pagos':
       return (
-        <RequiereSesion roles={ADMIN}>
+        <RequiereSesion roles={ADMIN} ruta={ruta}>
           <Pagos />
         </RequiereSesion>
       )
@@ -147,14 +180,7 @@ function App() {
     return () => window.removeEventListener('popstate', alNavegar)
   }, [])
 
-  return (
-    <>
-      <a className="saltar-contenido" href="#contenido">
-        Saltar al contenido
-      </a>
-      {resolver(ruta)}
-    </>
-  )
+  return resolver(ruta)
 }
 
 export default App

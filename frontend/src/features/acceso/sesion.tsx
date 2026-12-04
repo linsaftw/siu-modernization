@@ -1,5 +1,18 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import {
+  AccountProvider,
+  AuthPanel,
+  FormField,
+  PageHeader,
+  PortalShell,
+  PublicNav,
+  WorkspaceNav,
+  type Cuenta,
+} from '../../ui'
 import { cabeceraCsrf, olvidarCsrf } from './csrf'
+import { configuracionAcceso } from './configuracion'
+import { itemsPorRol, navegacionPublica } from './navegacion'
+import { BASE_APP, hrefRuta } from './rutas'
 
 // Pantallas docente/admin: exigen sesión de la API demo. Sin sesión se muestra el ingreso
 // con credenciales sintéticas, en lugar de una pantalla con errores HTTP.
@@ -13,7 +26,7 @@ interface Sesion {
 
 type Estado = { tipo: 'cargando' } | { tipo: 'sin-sesion' } | { tipo: 'activa'; sesion: Sesion }
 
-export function RequiereSesion({ roles, children }: { roles: string[]; children: ReactNode }) {
+export function RequiereSesion({ roles, ruta, children }: { roles: string[]; ruta: string; children: ReactNode }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' })
 
   useEffect(() => {
@@ -21,6 +34,7 @@ export function RequiereSesion({ roles, children }: { roles: string[]; children:
     fetch(`${BASE_ACCESO}/sesion`, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
       .then(async (respuesta) => {
         if (!vigente) return
+        // 401 vence la sesion: se vuelve al ingreso (no se trata como 200 vacio).
         if (!respuesta.ok) {
           setEstado({ tipo: 'sin-sesion' })
           return
@@ -38,9 +52,9 @@ export function RequiereSesion({ roles, children }: { roles: string[]; children:
 
   if (estado.tipo === 'cargando') {
     return (
-      <main id="contenido" tabIndex={-1} aria-busy="true">
+      <PortalShell>
         <p role="status">Cargando sesión…</p>
-      </main>
+      </PortalShell>
     )
   }
   if (estado.tipo === 'sin-sesion') {
@@ -48,26 +62,38 @@ export function RequiereSesion({ roles, children }: { roles: string[]; children:
   }
   if (!roles.includes(estado.sesion.rol)) {
     return (
-      <main id="contenido" tabIndex={-1}>
+      <PortalShell>
         <h1>Acceso no permitido</h1>
         <p>Tu rol ({estado.sesion.rol}) no puede ver esta pantalla.</p>
         <p>
-          <a href="/ingresar">Ingresar con otra cuenta</a>
+          <a href={hrefRuta('/ingresar', BASE_APP)}>Ingresar con otra cuenta</a>
         </p>
-      </main>
+      </PortalShell>
     )
   }
-  return <>{children}</>
+  const cuenta: Cuenta = { nombre: estado.sesion.usuario, rol: estado.sesion.rol }
+  const items = itemsPorRol(estado.sesion.rol).map((item) => ({ ...item, href: hrefRuta(item.href, BASE_APP) }))
+  return (
+    <AccountProvider cuenta={cuenta}>
+      <PortalShell
+        nav={
+          items.length > 0 ? (
+            <WorkspaceNav items={items} actualId={ruta} etiqueta="Pantallas de trabajo" />
+          ) : undefined
+        }
+      >
+        {children}
+      </PortalShell>
+    </AccountProvider>
+  )
 }
 
 export function IngresarPage({ onIngreso }: { onIngreso?: (sesion: Sesion) => void }) {
-  const idUsuario = useId()
-  const idClave = useId()
-  const idError = useId()
   const [usuario, setUsuario] = useState('')
   const [clave, setClave] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
+  const config = configuracionAcceso()
 
   async function enviar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -95,7 +121,7 @@ export function IngresarPage({ onIngreso }: { onIngreso?: (sesion: Sesion) => vo
       if (onIngreso) {
         onIngreso(sesion)
       } else {
-        window.location.assign('/')
+        window.location.assign(hrefRuta('/', BASE_APP))
       }
     } catch {
       setError('No pudimos conectarnos. Revisá tu conexión e intentá de nuevo.')
@@ -105,42 +131,49 @@ export function IngresarPage({ onIngreso }: { onIngreso?: (sesion: Sesion) => vo
   }
 
   return (
-    <main id="contenido" tabIndex={-1}>
-      <h1>Ingresar</h1>
-      <p>Cuentas sintéticas del demo. No use datos reales.</p>
-      <form className="formulario-ingreso" onSubmit={enviar} noValidate aria-describedby={error ? idError : undefined}>
-        <div className="campo">
-          <label htmlFor={idUsuario}>Usuario</label>
-          <input
-            id={idUsuario}
-            name="usuario"
-            autoComplete="username"
-            value={usuario}
-            onChange={(e) => setUsuario(e.target.value)}
-            required
-          />
+    <PortalShell nav={<PublicNav enlaces={navegacionPublica(BASE_APP)} rutaActual={hrefRuta('/ingresar', BASE_APP)} />}>
+      <PageHeader titulo="Ingresar" descripcion="Cuentas sintéticas del demo. No use datos reales." />
+      <AuthPanel titulo="Datos de acceso" accion="Ingresar" onEnviar={enviar} error={error} pendiente={enviando}>
+        <FormField etiqueta="Usuario">
+          {(control) => (
+            <input
+              {...control}
+              className="ui-field__input"
+              name="usuario"
+              autoComplete="username"
+              value={usuario}
+              onChange={(e) => setUsuario(e.target.value)}
+              required
+            />
+          )}
+        </FormField>
+        <FormField etiqueta="Clave">
+          {(control) => (
+            <input
+              {...control}
+              className="ui-field__input"
+              name="clave"
+              type="password"
+              autoComplete="current-password"
+              value={clave}
+              onChange={(e) => setClave(e.target.value)}
+              required
+            />
+          )}
+        </FormField>
+      </AuthPanel>
+      {config.proveedoresSso.length > 0 ? (
+        <div className="ui-stack">
+          {config.proveedoresSso.map((proveedor) => (
+            <a key={proveedor.id} className="ui-button ui-button--secundario" href={hrefRuta(proveedor.inicio, BASE_APP)}>
+              Ingresar con {proveedor.etiqueta}
+            </a>
+          ))}
         </div>
-        <div className="campo">
-          <label htmlFor={idClave}>Clave</label>
-          <input
-            id={idClave}
-            name="clave"
-            type="password"
-            autoComplete="current-password"
-            value={clave}
-            onChange={(e) => setClave(e.target.value)}
-            required
-          />
-        </div>
-        {error && (
-          <p id={idError} role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <button type="submit" disabled={enviando}>
-          {enviando ? 'Ingresando…' : 'Ingresar'}
-        </button>
-      </form>
-    </main>
+      ) : null}
+      <p>
+        <a href={hrefRuta(config.rutaRecuperacion, BASE_APP)}>¿No puede ingresar? Recuperar el acceso</a>
+      </p>
+    </PortalShell>
   )
 }

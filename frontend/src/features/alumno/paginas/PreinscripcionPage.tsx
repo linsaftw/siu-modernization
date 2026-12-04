@@ -1,80 +1,76 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { apiPreinscripcion, ErrorApi, type OpcionCarrera, type Recibo } from '../api/alumnoApi'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from 'react'
+import { apiPreinscripcion, erroresDeCampo, ErrorApi, type BorradorPreinscripcion, type OpcionCarrera, type Recibo, type ResultadoGuardado } from '../api/alumnoApi'
 import {
   DATOS_VACIOS,
   PASOS_PREINSCRIPCION,
-  normalizarDatos,
+  ULTIMO_PASO_GUARDABLE,
+  primerPasoConErrores,
   validarPaso,
   validarTodo,
   type CampoPreinscripcion,
   type DatosPreinscripcion,
   type ErroresPreinscripcion,
 } from '../dominio/preinscripcion'
-import {
-  descartarBorrador,
-  guardarBorrador,
-  leerBorrador,
-  liberarClaveIdempotencia,
-  obtenerClaveIdempotencia,
-} from '../dominio/borrador'
-import { AvisoEstado, CampoSelect, CampoTexto, ResumenErrores, type ErroresResumen } from '../componentes/CamposAccesibles'
+import { descartarBorrador, guardarBorrador, liberarClaveIdempotencia, obtenerClaveIdempotencia } from '../dominio/borrador'
+import { Button, FormField, PageHeader, Panel, PortalShell, Receipt, Status } from '../../../ui'
 
-const ETIQUETA_ID: Record<CampoPreinscripcion, string> = {
-  nombre: 'pre-nombre',
-  apellido: 'pre-apellido',
-  tipoDocumento: 'pre-tipo-doc',
-  numeroDocumento: 'pre-num-doc',
-  fechaNacimiento: 'pre-nacimiento',
-  correo: 'pre-correo',
-  telefono: 'pre-telefono',
-  domicilioCalle: 'pre-calle',
-  domicilioNumero: 'pre-numero',
-  localidad: 'pre-localidad',
-  codigoPostal: 'pre-cp',
-  turno: 'pre-turno',
-  carreraId: 'pre-carrera',
-  sede: 'pre-sede',
-  aceptaDatos: 'pre-acepta-datos',
-  aceptaVeracidad: 'pre-acepta-veracidad',
+type CampoCadena =
+  | 'apellido'
+  | 'nombre'
+  | 'numeroDocumento'
+  | 'fechaNacimiento'
+  | 'correo'
+  | 'telefono'
+  | 'domicilioCalle'
+  | 'domicilioNumero'
+  | 'localidad'
+  | 'codigoPostal'
+  | 'institucionSecundaria'
+  | 'anioEgresoSecundario'
+
+type EstadoPantalla = 'editando' | 'enviando' | 'enviado'
+
+function formatearFecha(iso: string): string {
+  return new Date(iso).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' })
 }
 
-type EstadoEnvio = 'editando' | 'enviando' | 'enviado'
-
-function formatearHora(iso: string): string {
-  return new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })
-}
-
+// Vista de la pagina del wizard: 5 pasos (ver PasoPreinscripcion.java). Un solo h1 via PageHeader.
 export default function PreinscripcionPage() {
-  // Referencia local (solo paso e id de borrador, sin PII) leída al montar.
-  const [borradorLocal] = useState(() => leerBorrador(window.localStorage))
-  const [paso, setPaso] = useState(() =>
-    borradorLocal ? Math.min(borradorLocal.paso, PASOS_PREINSCRIPCION.length - 1) : 0,
-  )
-  // Los datos personales nunca vienen de localStorage: siempre se recuperan desde la API.
+  const [paso, setPaso] = useState(0)
   const [datos, setDatos] = useState<DatosPreinscripcion>(DATOS_VACIOS)
-  const borradorIdRef = useRef<string | null>(borradorLocal?.borradorId ?? null)
-  const [errores, setErrores] = useState<ErroresPreinscripcion>({})
-  const [resumen, setResumen] = useState<ErroresResumen | null>(null)
   const [carreras, setCarreras] = useState<OpcionCarrera[] | null>(null)
-  const [estadoCarreras, setEstadoCarreras] = useState<string | null>(null)
-  const [estado, setEstado] = useState<EstadoEnvio>('editando')
+  const [errorCarreras, setErrorCarreras] = useState<string | null>(null)
+  const [errores, setErrores] = useState<ErroresPreinscripcion>({})
+  const [resumen, setResumen] = useState<{ titulo: string; items: { campo: CampoPreinscripcion; texto: string }[] } | null>(null)
+  const [errorGlobal, setErrorGlobal] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [estadoGuardado, setEstadoGuardado] = useState('')
+  const [ocupado, setOcupado] = useState(false)
+  const [estado, setEstado] = useState<EstadoPantalla>('editando')
   const [recibo, setRecibo] = useState<Recibo | null>(null)
-  const [avisoGuardado, setAvisoGuardado] = useState<string | null>(null)
-  const [avisoError, setAvisoError] = useState<string | null>(null)
-  const [pasoRestaurado, setPasoRestaurado] = useState<string | null>(() =>
-    borradorLocal ? `Recuperamos tu borrador guardado a las ${formatearHora(borradorLocal.guardadoEn)}.` : null,
-  )
-  const tituloPaso = useRef<HTMLHeadingElement>(null)
-  const primerRender = useRef(true)
-  const timerServidor = useRef<number | undefined>(undefined)
+  const [sucio, setSucio] = useState(false)
+  const [cargandoBorrador, setCargandoBorrador] = useState(true)
 
-  const pasoActual = PASOS_PREINSCRIPCION[paso]
-  const carreraSeleccionada = useMemo(
-    () => carreras?.find((c) => c.id === datos.carreraId),
-    [carreras, datos.carreraId],
-  )
+  // Referencia al borrador del servidor: id y version que vio el cliente por ultima vez.
+  const borrador = useRef<{ id: string | null; version: number }>({ id: null, version: 0 })
+  // Cola: los guardados y el envio corren de a uno para no mezclar versiones.
+  const cola = useRef<Promise<unknown>>(Promise.resolve())
+  const inicioPaso = useRef<HTMLParagraphElement>(null)
+  const primerFoco = useRef(true)
 
-  // Carga inicial: carreras y borrador desde la API (única fuente de datos personales).
+  const definicion = PASOS_PREINSCRIPCION[paso]
+  const esRevision = definicion.clave === 'revision'
+
+  // Carga inicial: catalogo de carreras y borrador activo (fuente de datos personales: solo la API).
   useEffect(() => {
     const controlador = new AbortController()
     apiPreinscripcion
@@ -82,55 +78,83 @@ export default function PreinscripcionPage() {
       .then(setCarreras)
       .catch((e: unknown) => {
         if (e instanceof DOMException && e.name === 'AbortError') return
-        setEstadoCarreras(e instanceof ErrorApi ? e.message : 'No pudimos cargar las carreras.')
+        setErrorCarreras(e instanceof ErrorApi ? e.message : 'No pudimos cargar las carreras.')
       })
     apiPreinscripcion
       .obtenerBorrador(controlador.signal)
       .then((remoto) => {
         if (!remoto) return
-        borradorIdRef.current = remoto.id
-        setDatos({ ...DATOS_VACIOS, ...remoto.datos })
-        setPaso(Math.min(remoto.paso, PASOS_PREINSCRIPCION.length - 1))
-        setPasoRestaurado('Recuperamos el borrador que dejaste guardado en el campus.')
+        aplicarBorrador(remoto)
+        setAviso('Recuperamos el borrador que dejaste guardado en el campus.')
       })
-      .catch(() => undefined)
+      .catch((e: unknown) => {
+        if (e instanceof DOMException && e.name === 'AbortError') return
+        setAviso(null)
+      })
+      .finally(() => setCargandoBorrador(false))
     return () => controlador.abort()
   }, [])
 
-  // Autosave: el servidor guarda los datos; localStorage solo guarda paso e id (sin PII).
+  // Foco al inicio del paso al cambiar de paso (no en la primera carga): lectores de pantalla anuncian el paso.
   useEffect(() => {
-    if (primerRender.current) {
-      primerRender.current = false
+    if (primerFoco.current) {
+      primerFoco.current = false
       return
     }
-    if (estado !== 'editando') return
-    window.clearTimeout(timerServidor.current)
-    timerServidor.current = window.setTimeout(() => {
-      setAvisoGuardado('Guardando borrador…')
-      apiPreinscripcion
-        .guardarBorrador(datos, paso)
-        .then((id) => {
-          if (id) borradorIdRef.current = id
-          guardarBorrador(window.localStorage, paso, borradorIdRef.current)
-          setAvisoGuardado('Borrador guardado en el campus.')
-        })
-        .catch(() => setAvisoGuardado('Sin conexión: se reintentará al volver a editar.'))
-    }, 800)
-    return () => window.clearTimeout(timerServidor.current)
-  }, [datos, paso, estado])
-
-  // Al cambiar de paso, el foco va al título del paso (lectores de pantalla anuncian el cambio).
-  const pasoInicial = useRef(true)
-  useEffect(() => {
-    if (pasoInicial.current) {
-      pasoInicial.current = false
-      return
-    }
-    tituloPaso.current?.focus()
+    inicioPaso.current?.focus()
   }, [paso])
+
+  // Autosave: solo cuando el usuario edito algo, el paso actual es valido y hay carrera o borrador.
+  useEffect(() => {
+    if (!sucio || estado !== 'editando' || ocupado || esRevision) return
+    if (Object.keys(validarPaso(definicion, datos)).length > 0) return
+    if (!borrador.current.id && !datos.carreraId) return
+    const indice = paso
+    const timer = window.setTimeout(() => {
+      setEstadoGuardado('Guardando borrador…')
+      encolar(() => guardarPaso(indice, datos))
+        .then((r) => {
+          if (r.recargado) return
+          setEstadoGuardado('Borrador guardado en el campus.')
+        })
+        .catch((e: unknown) => {
+          if (e instanceof ErrorApi && e.estado === 422) {
+            setEstadoGuardado('Algún campo todavía no se puede guardar. Revisalo.')
+          } else {
+            setEstadoGuardado('Sin conexión: se reintentará al volver a editar.')
+          }
+        })
+    }, 800)
+    return () => window.clearTimeout(timer)
+  }, [datos, sucio, paso, estado, ocupado, esRevision, definicion, datos.carreraId])
+
+  function aplicarBorrador(remoto: BorradorPreinscripcion) {
+    borrador.current = { id: remoto.id, version: remoto.version }
+    setDatos(remoto.datos)
+    setPaso(remoto.pasoIndice)
+  }
+
+  function encolar<T>(tarea: () => Promise<T>): Promise<T> {
+    const resultado = cola.current.then(tarea)
+    cola.current = resultado.catch(() => undefined)
+    return resultado
+  }
+
+  async function guardarPaso(indice: number, valores: DatosPreinscripcion): Promise<ResultadoGuardado> {
+    const r = await apiPreinscripcion.guardarPaso({
+      borradorId: borrador.current.id,
+      version: borrador.current.version,
+      paso: PASOS_PREINSCRIPCION[indice],
+      datos: valores,
+    })
+    borrador.current = { id: r.borrador.id, version: r.borrador.version }
+    guardarBorrador(window.localStorage, indice, r.borrador.id)
+    return r
+  }
 
   function actualizar<K extends CampoPreinscripcion>(campo: K, valor: DatosPreinscripcion[K]) {
     setDatos((previo) => ({ ...previo, [campo]: valor }))
+    setSucio(true)
     setErrores((previo) => {
       if (!previo[campo]) return previo
       const copia = { ...previo }
@@ -139,305 +163,368 @@ export default function PreinscripcionPage() {
     })
   }
 
-  function resumirErrores(erroresNuevos: ErroresPreinscripcion, titulo: string) {
+  function mostrarErrores(erroresNuevos: ErroresPreinscripcion, titulo: string) {
     const items = (Object.keys(erroresNuevos) as CampoPreinscripcion[]).map((campo) => ({
-      id: ETIQUETA_ID[campo],
+      campo,
       texto: erroresNuevos[campo] ?? '',
     }))
-    setResumen(items.length ? { titulo, items } : null)
     setErrores(erroresNuevos)
-    if (items.length) {
-      window.setTimeout(() => document.getElementById('resumen-errores')?.focus(), 0)
-    }
+    setResumen(items.length ? { titulo, items } : null)
+    setErrorGlobal(null)
+    if (items.length) window.setTimeout(() => document.getElementById('resumen-errores')?.focus(), 0)
   }
 
-  function siguiente(evento: FormEvent) {
+  function mostrarFallo(e: unknown, mensajeDefecto: string) {
+    if (e instanceof ErrorApi && e.estado === 422) {
+      const campos = erroresDeCampo(e)
+      const primerCampo = Object.keys(campos)[0] as CampoPreinscripcion | undefined
+      if (primerCampo) {
+        const indice = PASOS_PREINSCRIPCION.findIndex((p) => p.campos.includes(primerCampo))
+        if (indice >= 0) setPaso(indice)
+        mostrarErrores(campos, 'Revisá estos datos antes de seguir')
+        return
+      }
+    }
+    setErrorGlobal(e instanceof ErrorApi ? e.message : mensajeDefecto)
+  }
+
+  // Reemplaza el borrador local por el remoto tras un 409 (otra pestaña guardo una version mas nueva).
+  function aplicarRecargado(r: ResultadoGuardado) {
+    setDatos(r.borrador.datos)
+    borrador.current = { id: r.borrador.id, version: r.borrador.version }
+    setAviso('Otra pestaña guardó una versión más nueva. Cargamos esa versión: revisá tus datos antes de seguir.')
+    setErrores({})
+    setResumen(null)
+  }
+
+  async function siguiente(evento: FormEvent) {
     evento.preventDefault()
-    const erroresPaso = validarPaso(pasoActual, datos)
+    if (ocupado) return
+    const erroresPaso = validarPaso(definicion, datos)
     if (Object.keys(erroresPaso).length > 0) {
-      resumirErrores(erroresPaso, 'Revisá estos datos para seguir')
+      mostrarErrores(erroresPaso, 'Revisá estos datos para seguir')
       return
     }
-    setResumen(null)
-    setErrores({})
-    setPaso((p) => Math.min(p + 1, PASOS_PREINSCRIPCION.length - 1))
+    setOcupado(true)
+    setErrorGlobal(null)
+    try {
+      const indice = paso
+      const r = await encolar(() => guardarPaso(indice, datos))
+      if (r.recargado) {
+        aplicarRecargado(r)
+        return
+      }
+      setErrores({})
+      setResumen(null)
+      setAviso(null)
+      setSucio(false)
+      setPaso(indice + 1)
+    } catch (e) {
+      mostrarFallo(e, 'No pudimos guardar este paso. Probá de nuevo.')
+    } finally {
+      setOcupado(false)
+    }
   }
 
   async function enviar() {
-    if (estado === 'enviando') return // evita doble envío
+    if (ocupado) return
     const erroresTotales = validarTodo(datos)
     if (Object.keys(erroresTotales).length > 0) {
-      const primerPaso = PASOS_PREINSCRIPCION.findIndex((p) => p.campos.some((c) => erroresTotales[c]))
-      setPaso(primerPaso)
-      resumirErrores(erroresTotales, 'Faltan datos para enviar la preinscripción')
+      const indice = primerPasoConErrores(datos)
+      if (indice >= 0) setPaso(indice)
+      mostrarErrores(erroresTotales, 'Faltan datos para enviar la preinscripción')
       return
     }
+    setOcupado(true)
     setEstado('enviando')
-    setAvisoError(null)
+    setErrorGlobal(null)
     const clave = obtenerClaveIdempotencia(window.sessionStorage)
     try {
-      const resultado = await apiPreinscripcion.enviar(normalizarDatos(datos), clave)
-      setRecibo(resultado)
+      const resultado = await encolar(async () => {
+        // Todos los pasos guardables van primero, con la version vigente del servidor.
+        for (let i = 0; i <= ULTIMO_PASO_GUARDABLE; i++) {
+          const r = await guardarPaso(i, datos)
+          if (r.recargado) return { tipo: 'recargado' as const, r }
+        }
+        const id = borrador.current.id
+        if (!id) throw new ErrorApi(409, 'SIN_BORRADOR', 'No encontramos un borrador para enviar. Empezá de nuevo.')
+        const enviado = await apiPreinscripcion.enviar({
+          borradorId: id,
+          version: borrador.current.version,
+          claveIdempotencia: clave,
+          carreras: carreras ?? undefined,
+        })
+        return { tipo: 'enviado' as const, recibo: enviado }
+      })
+      if (resultado.tipo === 'recargado') {
+        aplicarRecargado(resultado.r)
+        setEstado('editando')
+        return
+      }
+      setRecibo(resultado.recibo)
       setEstado('enviado')
       descartarBorrador(window.localStorage)
       liberarClaveIdempotencia(window.sessionStorage)
     } catch (e) {
       setEstado('editando')
-      const error = e instanceof ErrorApi ? e : null
-      // Errores de validación del servidor no reutilizan la clave; los de red sí, para reintentar sin duplicar.
-      if (error && error.estado >= 400 && error.estado < 500 && error.estado !== 409 && error.estado !== 429) {
+      if (e instanceof ErrorApi && e.estado >= 400 && e.estado < 500 && e.estado !== 409 && e.estado !== 429) {
         liberarClaveIdempotencia(window.sessionStorage)
       }
-      setAvisoError(error ? error.message : 'No pudimos enviar la preinscripción. Probá de nuevo.')
+      if (e instanceof ErrorApi && e.estado === 409) {
+        setErrorGlobal('El borrador cambió en otra sesión. Revisá tus datos y volvé a enviar.')
+      } else {
+        mostrarFallo(e, 'No pudimos enviar la preinscripción. Probá de nuevo.')
+      }
+    } finally {
+      setOcupado(false)
     }
   }
 
+  const carreraElegida = useMemo(() => carreras?.find((c) => c.id === datos.carreraId), [carreras, datos.carreraId])
+
   if (estado === 'enviado' && recibo) {
     return (
-      <main className="alumno-pagina" id="contenido-principal">
-        <section className="tarjeta" aria-labelledby="titulo-recibo">
-          <h1 id="titulo-recibo" tabIndex={-1} ref={tituloPaso}>
-            Preinscripción recibida
-          </h1>
-          <p>
-            Guardá este número de recibo. Con él podés consultar el estado de tu preinscripción.
-          </p>
-          <dl className="recibo">
-            <dt>Número de recibo</dt>
-            <dd data-testid="recibo-numero">{recibo.numero}</dd>
-            <dt>Carrera</dt>
-            <dd>{recibo.carrera}</dd>
-            <dt>Sede</dt>
-            <dd>{recibo.sede}</dd>
-            <dt>Fecha y hora</dt>
-            <dd>{new Date(recibo.emitidoEn).toLocaleString('es-AR')}</dd>
-            <dt>Estado</dt>
-            <dd>{recibo.estado === 'RECIBIDA' ? 'Recibida' : 'En revisión'}</dd>
-          </dl>
-          <button type="button" className="boton" onClick={() => window.print()}>
-            Imprimir recibo
-          </button>
-        </section>
-      </main>
+      <PortalShell>
+        <div className="ui-stack">
+          <PageHeader titulo="Preinscripción recibida" descripcion="Guardá este número de recibo. Con él podés consultar el estado de tu preinscripción." />
+          <Receipt
+            titulo="Tu recibo"
+            filas={[
+              { etiqueta: 'Número de recibo', valor: recibo.numero },
+              { etiqueta: 'Carrera', valor: recibo.carrera },
+              { etiqueta: 'Fecha y hora', valor: formatearFecha(recibo.emitidoEn) },
+              { etiqueta: 'Estado', valor: recibo.estado === 'RECIBIDA' ? 'Recibida' : 'En revisión' },
+            ]}
+          />
+          <div>
+            <Button variante="secundario" onClick={() => window.print()}>
+              Imprimir recibo
+            </Button>
+          </div>
+        </div>
+      </PortalShell>
     )
   }
 
-  const esUltimo = paso === PASOS_PREINSCRIPCION.length - 1
+  const texto = (campo: CampoCadena, etiqueta: string, extra: InputHTMLAttributes<HTMLInputElement> = {}, ayuda?: string) => (
+    <FormField etiqueta={etiqueta} ayuda={ayuda} error={errores[campo]}>
+      {(c) => (
+        <input
+          {...c}
+          {...extra}
+          className="ui-field__input"
+          name={campo}
+          value={datos[campo]}
+          onChange={(e) => actualizar(campo, e.target.value)}
+        />
+      )}
+    </FormField>
+  )
+
+  const seleccion = (campo: 'carreraId' | 'tipoDocumento' | 'turno' | 'tituloSecundario', etiqueta: string, hijos: ReactNode, extra: SelectHTMLAttributes<HTMLSelectElement> = {}) => (
+    <FormField etiqueta={etiqueta} error={errores[campo]}>
+      {(c) => (
+        <select
+          {...c}
+          {...extra}
+          className="ui-field__input"
+          name={campo}
+          value={campo === 'tituloSecundario' ? valorTitulo(datos.tituloSecundario) : String(datos[campo])}
+          onChange={(e) => {
+            if (campo === 'tituloSecundario') actualizar(campo, e.target.value === '' ? null : e.target.value === 'si')
+            else actualizar(campo, e.target.value as never)
+          }}
+        >
+          {hijos}
+        </select>
+      )}
+    </FormField>
+  )
+
+  const acepta = (campo: 'aceptaDatos' | 'aceptaVeracidad', etiqueta: string) => (
+    <FormField etiqueta={etiqueta} error={errores[campo]}>
+      {(c) => (
+        <input {...c} type="checkbox" name={campo} checked={datos[campo]} onChange={(e) => actualizar(campo, e.target.checked)} />
+      )}
+    </FormField>
+  )
 
   return (
-    <main className="alumno-pagina" id="contenido-principal">
-      <header className="alumno-encabezado">
-        <p className="alumno-encabezado__marca">Campus Abierto Demo</p>
-        <h1 ref={tituloPaso} tabIndex={-1}>
-          Preinscripción
-        </h1>
-        <p className="alumno-encabezado__ayuda">
-          Datos ficticios para demostración. Podés salir y volver: tu borrador se conserva.
-        </p>
-      </header>
+    <PortalShell>
+      <div className="ui-stack">
+        <PageHeader
+          titulo="Preinscripción"
+          descripcion="Datos ficticios para demostración. Podés salir y volver: tu borrador se conserva."
+        />
 
-      <nav aria-label="Pasos de la preinscripción">
-        <ol className="pasos">
-          {PASOS_PREINSCRIPCION.map((p, indice) => {
-            const actual = indice === paso
-            return (
-              <li key={p.id} className={`pasos__item ${actual ? 'pasos__item--actual' : ''}`}>
-                <span className="pasos__numero" aria-hidden="true">
-                  {indice + 1}
-                </span>
-                <span>
-                  {p.titulo}
-                  {actual ? <span className="sr-only"> (paso actual)</span> : null}
-                </span>
-              </li>
-            )
-          })}
+        <ol className="ui-steps" aria-label="Pasos de la preinscripción">
+          {PASOS_PREINSCRIPCION.map((p, indice) => (
+            <li key={p.clave} className="ui-steps__item" aria-current={indice === paso ? 'step' : undefined}>
+              {indice + 1}. {p.titulo}
+            </li>
+          ))}
         </ol>
-      </nav>
 
-      {pasoRestaurado ? <AvisoEstado tipo="info">{pasoRestaurado}</AvisoEstado> : null}
-      <ResumenErrores resumen={resumen} />
-      {avisoError ? <AvisoEstado tipo="alerta">{avisoError}</AvisoEstado> : null}
-      {estadoCarreras ? <AvisoEstado tipo="alerta">{estadoCarreras}</AvisoEstado> : null}
-
-      <form className="tarjeta formulario" onSubmit={siguiente} noValidate aria-labelledby="titulo-paso">
-        <h2 id="titulo-paso" className="formulario__titulo">
-          {pasoActual.titulo}
-        </h2>
-
-        {pasoActual.id === 'personales' ? (
-          <>
-            <CampoTexto
-              id={ETIQUETA_ID.nombre}
-              etiqueta="Nombre"
-              value={datos.nombre}
-              autoComplete="given-name"
-              obligatorio
-              error={errores.nombre}
-              onChange={(e) => actualizar('nombre', e.target.value)}
-            />
-            <CampoTexto
-              id={ETIQUETA_ID.apellido}
-              etiqueta="Apellido"
-              value={datos.apellido}
-              autoComplete="family-name"
-              obligatorio
-              error={errores.apellido}
-              onChange={(e) => actualizar('apellido', e.target.value)}
-            />
-            <CampoSelect
-              id={ETIQUETA_ID.tipoDocumento}
-              etiqueta="Tipo de documento"
-              value={datos.tipoDocumento}
-              obligatorio
-              error={errores.tipoDocumento}
-              onChange={(e) => actualizar('tipoDocumento', e.target.value as DatosPreinscripcion['tipoDocumento'])}
-            >
-              <option value="DNI">DNI</option>
-              <option value="PASAPORTE">Pasaporte</option>
-            </CampoSelect>
-            <CampoTexto
-              id={ETIQUETA_ID.numeroDocumento}
-              etiqueta="Número de documento"
-              ayuda="Sin puntos. Ejemplo: 30123456"
-              inputMode="numeric"
-              value={datos.numeroDocumento}
-              obligatorio
-              error={errores.numeroDocumento}
-              onChange={(e) => actualizar('numeroDocumento', e.target.value)}
-            />
-            <CampoTexto
-              id={ETIQUETA_ID.fechaNacimiento}
-              etiqueta="Fecha de nacimiento"
-              type="date"
-              value={datos.fechaNacimiento}
-              autoComplete="bday"
-              obligatorio
-              error={errores.fechaNacimiento}
-              onChange={(e) => actualizar('fechaNacimiento', e.target.value)}
-            />
-          </>
-        ) : null}
-
-        {pasoActual.id === 'contacto' ? (
-          <>
-            <CampoTexto
-              id={ETIQUETA_ID.correo}
-              etiqueta="Correo electrónico"
-              ayuda="Te enviamos avisos y el recibo a esta dirección."
-              type="email"
-              inputMode="email"
-              autoComplete="email"
-              value={datos.correo}
-              obligatorio
-              error={errores.correo}
-              onChange={(e) => actualizar('correo', e.target.value)}
-            />
-            <CampoTexto
-              id={ETIQUETA_ID.telefono}
-              etiqueta="Teléfono (opcional)"
-              ayuda="Con código de área. Ejemplo: +54 11 5555-0100"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={datos.telefono}
-              error={errores.telefono}
-              onChange={(e) => actualizar('telefono', e.target.value)}
-            />
-          </>
-        ) : null}
-
-        {pasoActual.id === 'carrera' ? (
-          <>
-            {carreras === null && !estadoCarreras ? <p role="status">Cargando carreras…</p> : null}
-            {carreras ? (
-              <CampoSelect
-                id={ETIQUETA_ID.carreraId}
-                etiqueta="Carrera"
-                value={datos.carreraId}
-                obligatorio
-                error={errores.carreraId}
-                onChange={(e) => {
-                  actualizar('carreraId', e.target.value)
-                  actualizar('sede', '')
-                }}
-              >
-                <option value="">Elegí una carrera</option>
-                {carreras.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
+        {errorCarreras ? <Status tipo="error">{errorCarreras}</Status> : null}
+        {errorGlobal ? <Status tipo="error">{errorGlobal}</Status> : null}
+        {aviso ? <Status tipo="info">{aviso}</Status> : null}
+        {resumen ? (
+          <div id="resumen-errores" tabIndex={-1}>
+            <Status tipo="error">
+              <strong>{resumen.titulo}:</strong>
+              <ul>
+                {resumen.items.map((item) => (
+                  <li key={item.campo}>{item.texto}</li>
                 ))}
-              </CampoSelect>
-            ) : null}
-            {carreraSeleccionada ? (
-              <CampoSelect
-                id={ETIQUETA_ID.sede}
-                etiqueta="Sede"
-                value={datos.sede}
-                obligatorio
-                error={errores.sede}
-                onChange={(e) => actualizar('sede', e.target.value)}
-              >
-                <option value="">Elegí una sede</option>
-                {carreraSeleccionada.sedes.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </CampoSelect>
-            ) : null}
-            <ResumenDatos datos={datos} carreras={carreras ?? []} />
-          </>
+              </ul>
+            </Status>
+          </div>
         ) : null}
 
-        <div className="acciones">
-          {paso > 0 ? (
-            <button type="button" className="boton boton--secundario" onClick={() => setPaso(paso - 1)}>
-              Volver
-            </button>
-          ) : null}
-          {esUltimo ? (
-            <button
-              type="button"
-              className="boton"
-              disabled={estado === 'enviando'}
-              aria-busy={estado === 'enviando'}
-              onClick={() => void enviar()}
-            >
-              {estado === 'enviando' ? 'Enviando…' : 'Enviar preinscripción'}
-            </button>
-          ) : (
-            <button type="submit" className="boton">
-              Siguiente
-            </button>
-          )}
-        </div>
-        <p className="estado-guardado" aria-live="polite">
-          {avisoGuardado}
-        </p>
-      </form>
-    </main>
+        <Panel titulo={definicion.titulo}>
+          {cargandoBorrador ? <p role="status">Buscando tu borrador…</p> : null}
+          <form className="ui-stack" noValidate onSubmit={esRevision ? (e) => e.preventDefault() : siguiente}>
+            <p ref={inicioPaso} tabIndex={-1} className="ui-field__ayuda">
+              Paso {paso + 1} de {PASOS_PREINSCRIPCION.length}: {definicion.titulo}
+            </p>
+
+            {definicion.clave === 'datos_personales' ? (
+              <>
+                {seleccion(
+                  'carreraId',
+                  'Carrera',
+                  <>
+                    <option value="">Elegí una carrera</option>
+                    {(carreras ?? []).map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.nombre}
+                      </option>
+                    ))}
+                  </>,
+                  { required: true },
+                )}
+                {texto('apellido', 'Apellido', { autoComplete: 'family-name', required: true })}
+                {texto('nombre', 'Nombre', { autoComplete: 'given-name', required: true })}
+                {seleccion(
+                  'tipoDocumento',
+                  'Tipo de documento',
+                  <>
+                    <option value="DNI">DNI</option>
+                    <option value="PASAPORTE">Pasaporte</option>
+                  </>,
+                )}
+                {texto('numeroDocumento', 'Número de documento', { inputMode: 'numeric', required: true }, 'Sin puntos. Ejemplo: 30123456')}
+                {texto('fechaNacimiento', 'Fecha de nacimiento', { type: 'date', autoComplete: 'bday', required: true })}
+              </>
+            ) : null}
+
+            {definicion.clave === 'contacto' ? (
+              <>
+                {texto('correo', 'Correo electrónico', { type: 'email', inputMode: 'email', autoComplete: 'email', required: true }, 'Te enviamos avisos y el recibo a esta dirección.')}
+                {texto('telefono', 'Teléfono (opcional)', { type: 'tel', inputMode: 'tel', autoComplete: 'tel' }, 'Con código de área. Ejemplo: +54 11 5555-0100')}
+                {texto('domicilioCalle', 'Calle', { autoComplete: 'address-line1', required: true })}
+                {texto('domicilioNumero', 'Altura o número', { required: true })}
+                {texto('localidad', 'Localidad', { autoComplete: 'address-level2', required: true })}
+                {texto('codigoPostal', 'Código postal', { autoComplete: 'postal-code', required: true }, 'Ejemplo: 1648 o C1648ABC')}
+              </>
+            ) : null}
+
+            {definicion.clave === 'formacion' ? (
+              <>
+                {seleccion(
+                  'turno',
+                  'Turno preferido',
+                  <>
+                    <option value="">Elegí un turno</option>
+                    <option value="MANANA">Mañana</option>
+                    <option value="TARDE">Tarde</option>
+                    <option value="NOCHE">Noche</option>
+                    <option value="DISTANCIA">Distancia</option>
+                  </>,
+                )}
+                {seleccion(
+                  'tituloSecundario',
+                  '¿Tenés título secundario?',
+                  <>
+                    <option value="">Elegí una opción</option>
+                    <option value="si">Sí</option>
+                    <option value="no">No</option>
+                  </>,
+                )}
+                {datos.tituloSecundario === true ? (
+                  <>
+                    {texto('institucionSecundaria', 'Institución donde egresaste', { required: true })}
+                    {texto('anioEgresoSecundario', 'Año de egreso', { inputMode: 'numeric', required: true }, 'Cuatro dígitos. Ejemplo: 2019')}
+                  </>
+                ) : null}
+              </>
+            ) : null}
+
+            {definicion.clave === 'documentacion' ? (
+              <>
+                {acepta('aceptaDatos', 'Acepto el tratamiento de mis datos personales para esta preinscripción.')}
+                {acepta('aceptaVeracidad', 'Declaro que los datos informados son veraces.')}
+                <FormField etiqueta="Observaciones (opcional)" error={errores.observaciones}>
+                  {(c) => (
+                    <textarea
+                      {...c}
+                      className="ui-field__input"
+                      name="observaciones"
+                      rows={3}
+                      value={datos.observaciones}
+                      onChange={(e) => actualizar('observaciones', e.target.value)}
+                    />
+                  )}
+                </FormField>
+              </>
+            ) : null}
+
+            {esRevision ? (
+              <>
+                <Receipt
+                  titulo="Así quedan tus datos"
+                  filas={[
+                    { etiqueta: 'Carrera', valor: carreraElegida?.nombre ?? '—' },
+                    { etiqueta: 'Nombre', valor: `${datos.nombre} ${datos.apellido}`.trim() || '—' },
+                    { etiqueta: 'Documento', valor: datos.numeroDocumento ? `${datos.tipoDocumento === 'DNI' ? 'DNI' : 'Pasaporte'} ${datos.numeroDocumento}` : '—' },
+                    { etiqueta: 'Correo', valor: datos.correo || '—' },
+                    { etiqueta: 'Domicilio', valor: [datos.domicilioCalle, datos.domicilioNumero, datos.localidad].filter(Boolean).join(' ') || '—' },
+                    { etiqueta: 'Turno', valor: datos.turno || '—' },
+                  ]}
+                />
+                <p className="ui-field__ayuda">
+                  Al enviar, la preinscripción queda cerrada y no admite cambios. Podés volver a los pasos anteriores para corregir.
+                </p>
+              </>
+            ) : null}
+
+            <div className="ui-row">
+              {paso > 0 ? (
+                <Button variante="secundario" disabled={ocupado} onClick={() => setPaso(paso - 1)}>
+                  Volver
+                </Button>
+              ) : null}
+              {esRevision ? (
+                <Button disabled={ocupado} aria-busy={estado === 'enviando'} onClick={() => void enviar()}>
+                  {estado === 'enviando' ? 'Enviando…' : 'Enviar preinscripción'}
+                </Button>
+              ) : (
+                <Button type="submit" disabled={ocupado || cargandoBorrador}>
+                  Siguiente
+                </Button>
+              )}
+            </div>
+            <p className="ui-field__ayuda" aria-live="polite">
+              {estadoGuardado}
+            </p>
+          </form>
+        </Panel>
+      </div>
+    </PortalShell>
   )
 }
 
-function ResumenDatos({ datos, carreras }: { datos: DatosPreinscripcion; carreras: OpcionCarrera[] }) {
-  const nombreCarrera = carreras.find((c) => c.id === datos.carreraId)?.nombre ?? '—'
-  return (
-    <section aria-labelledby="titulo-resumen" className="resumen-datos">
-      <h3 id="titulo-resumen">Así quedan tus datos</h3>
-      <dl>
-        <dt>Nombre</dt>
-        <dd>{`${datos.nombre} ${datos.apellido}`.trim() || '—'}</dd>
-        <dt>Documento</dt>
-        <dd>{datos.numeroDocumento ? `${datos.tipoDocumento === 'DNI' ? 'DNI' : 'Pasaporte'} ${datos.numeroDocumento}` : '—'}</dd>
-        <dt>Correo</dt>
-        <dd>{datos.correo || '—'}</dd>
-        <dt>Carrera</dt>
-        <dd>{nombreCarrera}</dd>
-        <dt>Sede</dt>
-        <dd>{datos.sede || '—'}</dd>
-      </dl>
-    </section>
-  )
+function valorTitulo(valor: boolean | null): string {
+  if (valor === null) return ''
+  return valor ? 'si' : 'no'
 }
