@@ -32,6 +32,12 @@ describe('namespace compat stateless con PostgreSQL real', () => {
     expect(r.headers['set-cookie']).toBeUndefined();
   });
 
+  it('laApiPropiaSigueSiendoLaMismaYNoRespondeComoCompat', async () => {
+    const r = await app!.inject({ method: 'GET', url: '/api/demo/v1/acceso/csrf' });
+    expect(r.statusCode).toBe(404);
+    expect(r.json<{ codigo?: string }>().codigo).not.toBe('COMPAT_RUTA_NO_EXISTE'); // el plugin compat no intercepta la API propia
+  });
+
   it('rutaCercanaAlSpecQueNoExisteResponde404ConCodigoExplicito', async () => {
     const r = await app!.inject({ method: 'GET', url: '/guarani/rest/v2/alumnos-pasivos-no-existe' });
     expect(r.statusCode).toBe(404);

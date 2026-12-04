@@ -1,8 +1,13 @@
 import Fastify, { type FastifyInstance } from 'fastify';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compatPlugin } from '../../src/modules/compat/index.js';
 import { prepararDbAislada, type DbAislada } from '../soporte/dbAislada.js';
+
+const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 
 describe('adaptadores Guarani equivalentes al oraculo Java (PostgreSQL real)', () => {
   let base: DbAislada | undefined;
@@ -25,6 +30,22 @@ describe('adaptadores Guarani equivalentes al oraculo Java (PostgreSQL real)', (
     if (app !== undefined) await app.close();
     if (pool !== undefined) await pool.end();
     if (base !== undefined) await base.cerrar();
+  });
+
+  it('ambosSpecsDeclaranLaOperacionConEsquemaCumpleCondiciones', () => {
+    const ruta = '/alumnos/{alumno}/certificados/{certificado}';
+    for (const version of ['v1', 'v2'] as const) {
+      const spec = JSON.parse(readFileSync(
+        path.join(RAIZ, 'docs', 'inventory', 'specs', `guarani_${version}.json`), 'utf8',
+      )) as {
+        paths: Record<string, { get?: { responses?: Record<string, { schema?: { $ref?: string } }> } }>;
+        definitions: Record<string, { properties: Record<string, { type?: string }> }>;
+      };
+      expect(spec.paths[ruta]?.get?.responses?.['200']?.schema?.$ref, version)
+        .toBe('#/definitions/AlumnoCertificado');
+      expect(spec.definitions['AlumnoCertificado']?.properties['cumple_condiciones']?.type, version)
+        .toBe('boolean');
+    }
   });
 
   it('v1YV2RespondenConLaMismaFormaSintetica', async () => {
