@@ -306,3 +306,8 @@ Limites conocidos: el E2E no es idempotente (G01/G02 dejan estado en alumnos; li
 
 ## Checkout limpio (SHA 27717f3cb27d, 2026-12-04)
 `scripts/demo/instalar-limpio.sh`: clona HEAD a un directorio nuevo, `npm ci` + tsc + build, DB vacia en PG 17, 22 migraciones Java + 2 Node en orden (74 tablas), siembra sintetica (`scripts/demo/sembrar.mjs`), arranca `dist/main.js`, GET /csrf, login real alumno.a = 200, GET /catalogo/carreras = 200. VEREDICTO=PASS. Alcance: backend Node; no levanta el frontend ni Docker compose.
+
+## Upgrade/restore (SHA faecfa7bd5ee, 2026-12-04)
+- `upg601-20261204231919`: SIN_PERDIDA. preflight pre/post exit 0, backup+restore pre/post exit 0; todas las tablas de negocio con hash igual tras upgrade, restore y rollback. Unica diferencia esperada: `flyway_schema_history` 18->20 filas al aplicar V601/V602 y 20->18 tras rollback.
+- `scripts/db/upgrade-v1500-test.sh`: SIN_PERDIDA (55 tablas previas, 55->57->55, semilla compat 3, reaplicar OK).
+- Nota: una corrida intermedia dio REVISAR solo porque el shim de psql (`pgshim`, dentro del contenedor) no alcanzaba 127.0.0.1:55432; con el shim `--network host` pasa. No es un fallo de migracion.
