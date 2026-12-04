@@ -241,7 +241,7 @@ class PagosIntegracionTest {
 				.andExpect(status().isNotFound());
 		mvc.perform(get(RUTA_API + "/ordenes/" + id).with(user(ALUMNO).roles("ALUMNO")))
 				.andExpect(status().isOk());
-		mvc.perform(get(RUTA_API + "/ordenes/" + id).with(user(ADMIN).roles("ADMINISTRADOR")))
+		mvc.perform(get(RUTA_API + "/ordenes/" + id).with(user(ADMIN).roles("ADMIN")))
 				.andExpect(status().isOk());
 	}
 
@@ -272,7 +272,7 @@ class PagosIntegracionTest {
 				.andExpect(status().isForbidden());
 
 		mvc.perform(get(RUTA_API + "/conciliacion").param("desde", hoy.toString()).param("hasta", hoy.toString())
-						.with(user(ADMIN).roles("ADMINISTRADOR")))
+						.with(user(ADMIN).roles("ADMIN")))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.cuadra").value(true))
 				.andExpect(jsonPath("$.asientosDesbalanceados").value(0))

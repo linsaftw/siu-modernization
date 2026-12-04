@@ -41,7 +41,7 @@ import jakarta.validation.constraints.Size;
 @RequestMapping(path = "/api/demo/v1/pagos", produces = MediaType.APPLICATION_JSON_VALUE)
 class PagosController {
 
-	static final String ROL_ADMIN = "ROLE_ADMINISTRADOR";
+	static final String ROL_ADMIN = "ROLE_ADMIN";
 	static final String ROL_ANALISTA = "ROLE_ANALISTA";
 	private static final Pattern IDEMPOTENCY_KEY = Pattern.compile("^[A-Za-z0-9._:-]{8,64}$");
 
@@ -138,6 +138,59 @@ class PagosController {
 		PagosService.ConciliacionResumen r = servicio.conciliacion(desde, hasta);
 		return ResponseEntity.ok(new ConciliacionRespuesta(r.desde(), r.hasta(), r.cuadra(), r.porMoneda(),
 				r.asientosDesbalanceados(), r.acreditadasSinAsiento(), r.eventosPorResultado()));
+	}
+
+	public record OperacionSandboxDto(UUID id, String referencia, long montoCentavos, String moneda, String estado) {
+	}
+
+	public record OperacionesSandboxRespuesta(List<OperacionSandboxDto> operaciones) {
+	}
+
+	public record AsientoSandboxDto(String referencia, long montoCentavos) {
+	}
+
+	public record AsientosSandboxRespuesta(List<AsientoSandboxDto> asientos) {
+	}
+
+	/** Operaciones fixture del sandbox. Montos en centavos enteros; estado en minusculas para la UI. */
+	@GetMapping("/sandbox/operaciones")
+	ResponseEntity<OperacionesSandboxRespuesta> operacionesSandbox(Authentication auth) {
+		if (!puedeAdministrar(auth)) {
+			return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+		}
+		List<OperacionSandboxDto> operaciones = servicio.operacionesSandbox().stream()
+				.map(o -> new OperacionSandboxDto(o.id(), o.referencia(), aCentavos(o.monto()), o.moneda(),
+						estadoUi(o.estado())))
+				.toList();
+		return ResponseEntity.ok(new OperacionesSandboxRespuesta(operaciones));
+	}
+
+	/** Asientos contables fixture del sandbox (referencia de la orden y monto en centavos). */
+	@GetMapping("/sandbox/asientos")
+	ResponseEntity<AsientosSandboxRespuesta> asientosSandbox(Authentication auth) {
+		if (!puedeAdministrar(auth)) {
+			return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
+		}
+		List<AsientoSandboxDto> asientos = servicio.asientosSandbox().stream()
+				.map(a -> new AsientoSandboxDto(a.referencia(), aCentavos(a.monto())))
+				.toList();
+		return ResponseEntity.ok(new AsientosSandboxRespuesta(asientos));
+	}
+
+	private static boolean puedeAdministrar(Authentication auth) {
+		return tieneRol(auth, ROL_ADMIN) || tieneRol(auth, ROL_ANALISTA);
+	}
+
+	private static long aCentavos(BigDecimal monto) {
+		return monto.movePointRight(2).longValueExact();
+	}
+
+	private static String estadoUi(String estado) {
+		return switch (estado) {
+			case "ACREDITADA" -> "confirmado";
+			case "RECHAZADA" -> "rechazado";
+			default -> "pendiente";
+		};
 	}
 
 	private static boolean puedeVer(Authentication auth, OrdenPago orden) {

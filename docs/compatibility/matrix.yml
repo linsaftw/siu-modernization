@@ -1,0 +1,99 @@
+# Matriz de compatibilidad Toba (drop-in). Reglas:
+#  - PASS solo cuando hay corrida baseline y corrida candidata ejecutadas y comparadas.
+#  - Todo lo no ejecutado queda NOT_RUN o BLOCKED. Nunca PASS por lectura de codigo.
+#  - Evidencia = path relativo al repo indicado en `repo`, con fecha de corrida.
+# Estados: PASS | FAIL | PARTIAL | NOT_RUN | BLOCKED | DETERMINISMO_OK (no cuenta como PASS de compat)
+
+version: 1
+corte: "2026-12-03"
+
+filas:
+  - id: toba-3.5.2-baseline-vs-integ
+    producto: "SIU-Toba framework (fork modernizado)"
+    version: "baseline 3.5.2 (acb20a865 / harness) vs candidato modernization/integration"
+    php: "8.3 (siudocker/php:8.3-web-v1.6.0, docker-compose.yml:12 del fork)"
+    pg: "18 fijado por digest (modern/docker/docker-compose.baseline.yaml:5)"
+    esquema: "NOT_RUN (no hay corrida de instalacion de esquema contra candidato)"
+    consumidor: "harness modern/diff (CLI 33, HTTP 155, DB 8, unit 12 artefactos)"
+    auth: "NOT_RUN"
+    personalizacion: "NOT_RUN"
+    status: FAIL
+    evidencia: "modern/diff/out/20261203T221453 (repo siu-toba-modern); report.json comparaciones[1]: 208 artefactos, 199 iguales, 9 distintos, 0 solo-lado"
+    detalle: "CLI 'todas': base exit 255 (Fatal: toba_clase_php::set_meta_clase() undefined en test_reflexion.php:82) vs candidato exit 1; resto de distintos en report.md"
+    siguiente: "reproducir los 9 distintos y clasificar: bug de shim, bug de producto o deriva aceptada (registrar en VERIFY-REAL-REGRESSIONS.md)"
+
+  - id: toba-3.5.2-determinismo-baseline
+    producto: "SIU-Toba framework"
+    version: "baseline 3.5.2 corrido dos veces (base vs base2)"
+    php: "8.3"
+    pg: "18 por digest"
+    esquema: "NOT_RUN"
+    consumidor: "harness modern/diff"
+    auth: "NOT_RUN"
+    personalizacion: "NOT_RUN"
+    status: DETERMINISMO_OK
+    evidencia: "modern/diff/report.json comparaciones[0]: 208 de 208 iguales"
+    detalle: "mide solo que el harness es determinista; no es paridad candidato-baseline"
+
+  - id: toba-3.4.3-baseline
+    producto: "SIU-Toba framework (release 3.4.3)"
+    version: "v3.4.3 (worktree siu-toba-worktrees/v3.4.3, e7efa797e). Su archivo VERSION dice 3.4.1: discrepancia sin resolver"
+    php: "8.3 (imagen siu-toba-baseline:3.4.3 local, digest no registrado)"
+    pg: "NOT_RUN"
+    esquema: "NOT_RUN"
+    consumidor: "harness modern/diff: no hay corrida en modern/diff/out para 3.4.3"
+    auth: "NOT_RUN"
+    personalizacion: "NOT_RUN"
+    status: NOT_RUN
+    evidencia: "sin evidencia de corrida; solo formula de ids verificada en fuente (modern/compat/ef-ids, 16 checks, exit 0)"
+    siguiente: "correr modern/scripts/baseline.sh 3.4.3 via scripts/dev.sh toba V=3.4.3 y luego diff contra candidato"
+
+  - id: ids-html-efs-formula
+    producto: "Toba formularios (toba_ei_formulario / toba_ef)"
+    version: "3.5.2 y 3.4.3 (formula identica en lineas 73/72 y 547/546)"
+    php: "8.3 (php:8.3-cli@sha256:a59cecda6bd7ba9b117d3f1047963fdd6e04f8a87012401831ef3caf44324f9a)"
+    pg: "no aplica"
+    esquema: "fixture sintetico (metadatos inventados, objetos 940001/940002)"
+    consumidor: "EfIdGenerationTest.php"
+    auth: "no aplica"
+    personalizacion: "verificado con variante de filas/orden del fixture (ids estables)"
+    status: PARTIAL
+    evidencia: "modern/compat/ef-ids/run.sh en fork commit 191fb6547: 16/16 checks en 3.5.2 y 16/16 en 3.4.3, exit 0"
+    detalle: "prueba la formula y la deriva de fuente, no la generacion real con metadatos de instalacion; no reemplaza el diff de corrida"
+    siguiente: "agregar un caso con metadatos exportados de una instancia real de prueba (sintetica) y comparar contra corrida baseline de Araucano"
+
+  - id: araucano-consumidor
+    producto: "Araucano (aplicacion Toba)"
+    version: "NOT_RUN"
+    php: "NOT_RUN"
+    pg: "NOT_RUN"
+    esquema: "NOT_RUN"
+    consumidor: "Araucano"
+    auth: "NOT_RUN (login no se automatiza contra produccion)"
+    personalizacion: "NOT_RUN (cascada: schema de personalizacion, toba_personalizacion.php:79-90, 424-431)"
+    status: NOT_RUN
+    evidencia: "docs/compatibility/ui-contracts.yml araucano.*"
+
+  - id: guarani-3w-unsam-consumidor
+    producto: "Guarani 3w (UNSAM), portal publico"
+    version: "NOT_RUN (no es version controlada por el repo)"
+    php: "no aplica (sistema de tercero)"
+    pg: "no aplica"
+    esquema: "no aplica"
+    consumidor: "solo contratos observados en portal publico (addendum)"
+    auth: "NOT_RUN (sin login ni fuzz contra produccion)"
+    personalizacion: "no aplica"
+    status: NOT_RUN
+    evidencia: "docs/compatibility/ui-contracts.yml guarani_3w_unsam (observed-public, no re-verificado)"
+
+  - id: unq-acceso-saml
+    producto: "UNQ (acceso SAML)"
+    version: "NOT_RUN"
+    php: "no aplica"
+    pg: "no aplica"
+    esquema: "no aplica"
+    consumidor: "solo ruta publica acceso?auth=saml"
+    auth: "SAML delegado (NOT_RUN)"
+    personalizacion: "no aplica"
+    status: NOT_RUN
+    evidencia: "docs/compatibility/ui-contracts.yml unq.acceso.saml"

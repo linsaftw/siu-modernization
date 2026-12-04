@@ -1,0 +1,19 @@
+/* Tema oscuro: mismos nombres de token que tokens.css, solo cambian los valores de color. */
+:root[data-theme='oscuro'] {
+  color-scheme: dark;
+  --ui-color-fondo: #0f1b2a;
+  --ui-color-superficie: #172536;
+  --ui-color-texto: #eef3f8;
+  --ui-color-texto-suave: #b8c4d2;
+  --ui-color-borde: #2c3e54;
+  --ui-color-borde-control: #7d8ea3;
+  --ui-color-acento: #7fb2ea;
+  --ui-color-acento-texto: #0f1b2a;
+  --ui-color-exito: #7fd3a0;
+  --ui-color-alerta: #f2c46d;
+  --ui-color-error: #ff9aa6;
+  --ui-color-info: #9cc8f5;
+  --ui-color-peligro: #ff9aa6;
+  --ui-foco-color: #93c5fd;
+  --ui-shadow-1: 0 1px 2px rgb(0 0 0 / 0.4);
+}

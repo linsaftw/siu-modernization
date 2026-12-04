@@ -31,6 +31,12 @@ interface ActaRepository extends JpaRepository<Acta, UUID> {
 
 	boolean existsByInstitucionIdAndComisionIdAndPeriodo(UUID institucionId, String comisionId, String periodo);
 
+	/** Actas de una comision, la mas reciente primero (la vista por comision toma la primera). */
+	List<Acta> findByInstitucionIdAndComisionIdOrderByCreadaEnDesc(UUID institucionId, String comisionId);
+
+	List<Acta> findByInstitucionIdAndComisionIdAndPeriodoOrderByCreadaEnDesc(UUID institucionId, String comisionId,
+			String periodo);
+
 	/** Bloqueo pesimista de fila: serializa cargas, cierres y correcciones sobre la misma acta. */
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select a from Acta a where a.id = :id and a.institucionId = :institucionId")

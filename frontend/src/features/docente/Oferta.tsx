@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AsyncState, DataTable, PageHeader } from '../../ui'
 import { mensajeDe, pedir, type ComisionDocenteDto } from './api'
 import './panel.css'
 
@@ -16,48 +17,38 @@ export default function Oferta() {
     }
   }, [])
 
-  if (error) {
-    return (
-      <p role="alert" className="panel-error">
-        {error}
-      </p>
-    )
-  }
-  if (!comisiones) return <p role="status">Cargando comisiones…</p>
+  const estado = error ? 'error' : comisiones === null ? 'cargando' : 'listo'
 
   return (
-    <section className="panel" aria-labelledby="oferta-titulo">
-      <h1 id="oferta-titulo">Mi oferta docente</h1>
-      <p className="panel-meta">Comisiones asignadas, cupos y correlativas del período.</p>
-      {comisiones.length === 0 ? (
-        <p>No tenés comisiones asignadas en este período.</p>
-      ) : (
-        <div className="panel-tabla-wrap">
-          <table className="panel-tabla">
-            <caption className="sr-only">Comisiones asignadas al docente</caption>
-            <thead>
-              <tr>
-                <th scope="col">Materia</th>
-                <th scope="col">Turno</th>
-                <th scope="col">Inscriptos / cupo</th>
-                <th scope="col">Correlativas</th>
-              </tr>
-            </thead>
-            <tbody>
-              {comisiones.map((c) => (
-                <tr key={c.id}>
-                  <th scope="row">{c.materia}</th>
-                  <td>{c.turno}</td>
-                  <td>
-                    {c.inscriptos} / {c.cupo}
-                  </td>
-                  <td>{c.correlativas.length ? c.correlativas.join(', ') : 'Ninguna'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+    <section className="panel">
+      <PageHeader titulo="Mi oferta docente" descripcion="Comisiones asignadas, cupos y correlativas del período." />
+      <AsyncState
+        estado={estado}
+        textoCargando="Cargando comisiones…"
+        textoError={error ?? undefined}
+        textoVacio="No tenés comisiones asignadas en este período."
+      >
+        <DataTable
+          caption="Comisiones asignadas al docente"
+          columnas={[
+            { clave: 'materia', etiqueta: 'Materia' },
+            { clave: 'turno', etiqueta: 'Turno' },
+            {
+              clave: 'cupo',
+              etiqueta: 'Inscriptos / cupo',
+              render: (c) => `${c.inscriptos} / ${c.cupo}`,
+            },
+            {
+              clave: 'correlativas',
+              etiqueta: 'Correlativas',
+              render: (c) => (c.correlativas.length ? c.correlativas.join(', ') : 'Ninguna'),
+            },
+          ]}
+          filas={comisiones ?? []}
+          claveFila={(c) => c.id}
+          vacio={<p style={{ margin: 0 }}>No tenés comisiones asignadas en este período.</p>}
+        />
+      </AsyncState>
     </section>
   )
 }

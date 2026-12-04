@@ -1,0 +1,21 @@
+LICENCIA DEL CÓDIGO PROPIO: NO ASIGNADA TODAVÍA
+
+Este repositorio (siu-modernization, "Campus Abierto Demo") no tiene aún una licencia de uso, copia, modificación o distribución asignada por su titular.
+
+Mientras no se publique una licencia en este archivo, no se concede ningún permiso de uso, copia, modificación ni redistribución del código propio, más allá de lo que la ley aplicable permita sin consentimiento del titular.
+
+Esto es un marcador de decisión pendiente, no una licencia. El titular debe elegir y redactar la licencia antes de publicar el repositorio o aceptar contribuciones externas.
+
+COMPONENTES DE TERCEROS
+
+Los componentes de terceros mantienen sus propios términos, en particular:
+
+- SIU-TOBA framework: "LICENCIA DE USO" del Ministerio de Educación, Ciencia y Tecnología (texto en su repositorio, archivo licencia.txt). No es una licencia OSI.
+- Dependencias de Maven y npm: cada una con la licencia que declara su paquete.
+- Imágenes base de contenedor: según cada proyecto.
+
+Ver NOTICE para atribuciones y el aviso de que este proyecto no es un producto oficial del SIU.
+
+SIN GARANTÍA
+
+Salvo lo que establezca la ley aplicable, el código y los datos de este repositorio se entregan tal como están, sin garantía de ningún tipo.

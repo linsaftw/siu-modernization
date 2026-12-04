@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import {
   CLAVE_BORRADOR,
+  CLAVE_BORRADOR_LEGADO,
   descartarBorrador,
   guardarBorrador,
   leerBorrador,
   obtenerClaveIdempotencia,
   type AlmacenamientoLike,
 } from '../dominio/borrador'
-import { DATOS_VACIOS } from '../dominio/preinscripcion'
 import { claveValida, evaluarClave } from '../dominio/clave'
 
 function almacenFalso(): AlmacenamientoLike & { datos: Map<string, string> } {
@@ -20,35 +20,45 @@ function almacenFalso(): AlmacenamientoLike & { datos: Map<string, string> } {
   }
 }
 
-describe('borrador de preinscripción', () => {
-  it('restaura campos y paso tras guardar, sin perder datos', () => {
+describe('referencia de borrador de preinscripción (sin PII)', () => {
+  it('restaura paso e id de borrador tras guardar', () => {
     const almacen = almacenFalso()
-    const datos = { ...DATOS_VACIOS, nombre: 'Lucía', sede: 'Centro' }
-    guardarBorrador(almacen, datos, 2, new Date('2026-12-03T10:00:00Z'))
+    guardarBorrador(almacen, 2, 'b-123', new Date('2026-12-03T10:00:00Z'))
     const leido = leerBorrador(almacen)
     expect(leido?.paso).toBe(2)
-    expect(leido?.datos).toEqual(datos)
+    expect(leido?.borradorId).toBe('b-123')
   })
 
-  it('completa campos faltantes de borradores de versiones previas', () => {
+  it('no escribe datos personales en localStorage', () => {
+    const almacen = almacenFalso()
+    guardarBorrador(almacen, 0, null)
+    const crudo = almacen.getItem(CLAVE_BORRADOR) ?? ''
+    expect(crudo).not.toMatch(/documento|nacimiento|correo|nombre|apellido|telefono/i)
+    expect(JSON.parse(crudo)).not.toHaveProperty('datos')
+  })
+
+  it('purga la clave de la versión 1 que guardaba datos personales', () => {
     const almacen = almacenFalso()
     almacen.setItem(
-      CLAVE_BORRADOR,
-      JSON.stringify({ version: 1, guardadoEn: '2026-12-03T10:00:00Z', paso: 0, datos: { nombre: 'Lucía' } }),
+      CLAVE_BORRADOR_LEGADO,
+      JSON.stringify({ version: 1, guardadoEn: '2026-12-03T10:00:00Z', paso: 0, datos: { correo: 'x@y.com' } }),
     )
-    expect(leerBorrador(almacen)?.datos.apellido).toBe('')
+    expect(leerBorrador(almacen)).toBeNull()
+    expect(almacen.datos.has(CLAVE_BORRADOR_LEGADO)).toBe(false)
   })
 
-  it('descarta borradores corruptos sin lanzar error', () => {
+  it('descarta referencias corruptas o con forma incorrecta sin lanzar error', () => {
     const almacen = almacenFalso()
     almacen.setItem(CLAVE_BORRADOR, '{no es json')
     expect(leerBorrador(almacen)).toBeNull()
     expect(almacen.datos.has(CLAVE_BORRADOR)).toBe(false)
+    almacen.setItem(CLAVE_BORRADOR, JSON.stringify({ version: 2, guardadoEn: 'x', paso: 0, borradorId: null, datos: {} }))
+    expect(leerBorrador(almacen)).toBeNull()
   })
 
-  it('borra el borrador al descartarlo', () => {
+  it('borra la referencia al descartarla', () => {
     const almacen = almacenFalso()
-    guardarBorrador(almacen, DATOS_VACIOS, 0)
+    guardarBorrador(almacen, 0, 'b-1')
     descartarBorrador(almacen)
     expect(leerBorrador(almacen)).toBeNull()
   })

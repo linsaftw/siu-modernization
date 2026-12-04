@@ -14,6 +14,9 @@ public interface ComisionRepository extends JpaRepository<Comision, Long> {
 
 	List<Comision> findByPeriodoIdAndMateriaIdOrderByCodigoAsc(Long periodoId, Long materiaId);
 
+	/** Comisiones del docente autenticado: el filtro es por el usuario de la sesion, nunca por parametro. */
+	List<Comision> findByDocenteUsuarioOrderByPeriodoIdAscMateriaIdAscCodigoAsc(String docenteUsuario);
+
 	/**
 	 * Reserva atomica de un cupo: el UPDATE condicional toma el bloqueo de fila y solo cuenta si queda lugar.
 	 * Devuelve 1 si se reservo; 0 si la comision no existe, no esta abierta o no tiene cupo libre.

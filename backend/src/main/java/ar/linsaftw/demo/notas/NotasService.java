@@ -3,8 +3,11 @@ package ar.linsaftw.demo.notas;
 import static ar.linsaftw.demo.notas.NotasActor.ROL_ADMIN;
 import static ar.linsaftw.demo.notas.NotasActor.ROL_DOCENTE;
 
+import ar.linsaftw.demo.notas.NotasDtos.ActaComisionRespuesta;
 import ar.linsaftw.demo.notas.NotasDtos.ActaRespuesta;
 import ar.linsaftw.demo.notas.NotasDtos.ActaSolicitud;
+import ar.linsaftw.demo.notas.NotasDtos.AlumnoActaRespuesta;
+import ar.linsaftw.demo.notas.NotasDtos.EscalaComisionRespuesta;
 import ar.linsaftw.demo.notas.NotasDtos.CalificacionRespuesta;
 import ar.linsaftw.demo.notas.NotasDtos.CorreccionSolicitud;
 import ar.linsaftw.demo.notas.NotasDtos.EscalaRespuesta;
@@ -16,11 +19,14 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,13 +43,15 @@ public class NotasService {
 	private final ActaRepository actas;
 	private final CalificacionRepository calificaciones;
 	private final HistorialRepository historial;
+	private final JdbcClient jdbc;
 
 	public NotasService(EscalaNotaRepository escalas, ActaRepository actas, CalificacionRepository calificaciones,
-			HistorialRepository historial) {
+			HistorialRepository historial, JdbcClient jdbc) {
 		this.escalas = escalas;
 		this.actas = actas;
 		this.calificaciones = calificaciones;
 		this.historial = historial;
+		this.jdbc = jdbc;
 	}
 
 	@Transactional
@@ -116,6 +124,75 @@ public class NotasService {
 		actor.exigir(ROL_DOCENTE, ROL_ADMIN);
 		Acta acta = obtenerActa(actor, actaId);
 		return vista(acta, escala(acta, actor));
+	}
+
+	/**
+	 * Acta de una comision (la mas reciente, o la del periodo indicado). El docente solo ve comisiones
+	 * que dicta (catalogo_comision.docente_usuario = usuario de la sesion); el admin ve cualquiera.
+	 * Los alumnos salen solo con seudonimos sinteticos.
+	 */
+	@Transactional(readOnly = true)
+	public ActaComisionRespuesta actaDeComision(NotasActor actor, String comisionId, String periodo) {
+		actor.exigir(ROL_DOCENTE, ROL_ADMIN);
+		if (!actor.tiene(ROL_ADMIN) && !docenteDeComision(actor.id(), comisionId)) {
+			throw NotasException.de(HttpStatus.FORBIDDEN, "COMISION_NO_ASIGNADA",
+					"La comision no esta asignada al docente de la sesion.");
+		}
+		List<Acta> candidatas = periodo == null
+				? actas.findByInstitucionIdAndComisionIdOrderByCreadaEnDesc(actor.institucionId(), comisionId)
+				: actas.findByInstitucionIdAndComisionIdAndPeriodoOrderByCreadaEnDesc(actor.institucionId(),
+						comisionId, periodo.trim());
+		if (candidatas.isEmpty()) {
+			throw noEncontrado("ACTA_NO_ENCONTRADA", "La comision no tiene acta cargada.");
+		}
+		Acta acta = candidatas.get(0);
+		EscalaNota escala = escala(acta, actor);
+		int decimales = escala.getDecimales();
+		List<Calificacion> filas = calificaciones.findByActaIdAndInstitucionIdOrderByInscripcionIdAsc(acta.getId(),
+				actor.institucionId());
+		Map<String, String> alumnos = alumnosDeInscripciones(actor.institucionId(),
+				filas.stream().map(Calificacion::getInscripcionId).toList());
+		List<AlumnoActaRespuesta> vista = filas.stream().map(c -> {
+			String legajo = alumnos.getOrDefault(c.getInscripcionId(), c.getInscripcionId());
+			String valor = c.getValor() == null ? null : ValorNota.formatear(c.getValor(), decimales, false);
+			return new AlumnoActaRespuesta(c.getInscripcionId(), legajo, "Alumno sintetico " + legajo, valor);
+		}).toList();
+		return new ActaComisionRespuesta(acta.getId(),
+				acta.getEstado() == ActaEstado.CERRADA ? "cerrada" : "abierta",
+				new EscalaComisionRespuesta(escala.getMinimo().setScale(decimales, RoundingMode.UNNECESSARY),
+						escala.getMaximo().setScale(decimales, RoundingMode.UNNECESSARY), decimales,
+						escala.getNotaAprobacion().setScale(decimales, RoundingMode.UNNECESSARY)),
+				vista);
+	}
+
+	private boolean docenteDeComision(String usuario, String comisionId) {
+		return jdbc.sql("""
+				SELECT COUNT(*) FROM catalogo_comision
+				WHERE id::text = :comision AND docente_usuario = :usuario
+				""")
+				.param("comision", comisionId)
+				.param("usuario", usuario)
+				.query(Long.class)
+				.single() > 0;
+	}
+
+	/** Mapa inscripcionId -> alumno_id (seudonimo) de la solicitud de inscripcion, filtrado por tenant. */
+	private Map<String, String> alumnosDeInscripciones(UUID institucion, List<String> inscripciones) {
+		Map<String, String> mapa = new HashMap<>();
+		if (inscripciones.isEmpty()) {
+			return mapa;
+		}
+		jdbc.sql("""
+				SELECT id::text AS inscripcion, alumno_id
+				FROM inscripcion_solicitud
+				WHERE institucion_id = :institucion AND id::text IN (:ids)
+				""")
+				.param("institucion", institucion.toString())
+				.param("ids", inscripciones)
+				.query((rs, n) -> Map.entry(rs.getString("inscripcion"), rs.getString("alumno_id")))
+				.list()
+				.forEach(e -> mapa.put(e.getKey(), e.getValue()));
+		return mapa;
 	}
 
 	@Transactional

@@ -58,6 +58,8 @@ export_run_env() {  # puertos y proyecto compose propios del run (no pisan el st
   export RUN_ID="$1"
   export COMPOSE_PROJECT_NAME="siu-dev-$(printf '%s' "$1" | tr 'A-Z' 'a-z')"
   export DEMO_WEB_PORT=$((8300 + off)) DEMO_APP_PORT=$((9300 + off)) DEMO_DB_PORT=$((56100 + off))
+  # volumen propio del run: el compose usa un nombre fijo (siu-demo-db) que el stack demo ya tiene con otro historial Flyway
+  export DEMO_DB_VOLUME="siu-dev-$(printf '%s' "$1" | tr 'A-Z' 'a-z')-db"
 }
 
 summarize() {  # imprime solo el resumen; el log completo queda en el run-dir
@@ -150,7 +152,7 @@ run_gate() {  # run_gate <gate>: deja run-dir, <gate>.json y gates/<gate>.json; 
       cmd="cd frontend && npm ci --no-audit --no-fund && npx tsc -b && npx vite build && npx vitest run --reporter=default --reporter=json --outputFile.json='$rdir/vitest.json'";;
     e2e)
       rglob="$rdir/e2e-junit.xml"
-      cmd="mkdir -p '$ART/e2e' && rm -f '$ART/e2e/junit.xml' && docker compose -p '$COMPOSE_PROJECT_NAME' up -d --build --wait && (cd e2e && NODE_PATH='$ROOT/frontend/node_modules' E2E_BASE_URL='http://localhost:$DEMO_WEB_PORT' npx playwright test); rc=\$?; cp -f '$ART/e2e/junit.xml' '$rdir/e2e-junit.xml' 2>/dev/null; docker compose -p '$COMPOSE_PROJECT_NAME' down --remove-orphans >/dev/null 2>&1; exit \$rc";;
+      cmd="mkdir -p '$ART/e2e' && rm -f '$ART/e2e/junit.xml' && docker compose -p '$COMPOSE_PROJECT_NAME' up -d --build --wait && (cd e2e && NODE_PATH='$ROOT/frontend/node_modules' E2E_BASE_URL='http://localhost:$DEMO_WEB_PORT' npx playwright test); rc=\$?; cp -f '$ART/e2e/junit.xml' '$rdir/e2e-junit.xml' 2>/dev/null; docker compose -p '$COMPOSE_PROJECT_NAME' down --remove-orphans >/dev/null 2>&1; docker volume rm -f '$DEMO_DB_VOLUME' >/dev/null 2>&1; exit \$rc";;
     toba)
       # baseline.sh escribe SUMMARY.txt, no JUnit: sin reporte => FAIL hasta cablear el reporte
       rglob="$TOBA_DIR/modern/build/junit/*.xml"

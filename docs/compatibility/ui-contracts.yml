@@ -1,0 +1,100 @@
+# Contratos de UI de sistemas de terceros y de Toba que la compatibilidad debe respetar.
+# Estados permitidos:
+#   observed-public    visto en portal publico segun el addendum del usuario (no re-verificado aqui)
+#   verified-source    confirmado en codigo fuente de Toba (paths:linea indicados)
+#   verified-fixture   confirmado con el fixture sintetico y su test (modern/compat/ef-ids)
+#   unverified         afirmado pero sin evidencia propia; no usar como contrato
+#   not-applicable     fuera de alcance de este repo
+# Regla: no hardcodear ids generados por metadatos de Toba; los selectores de Toba se derivan de la formula.
+# No se navego ningun portal ni se envio formulario para escribir este archivo.
+
+version: 1
+fuentes:
+  addendum: "addendum del usuario (resumen), 2026-12-03"
+  toba_3_5_2: "/run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-toba-modern (rama modernization/harness-compat, HEAD 6219e6127, VERSION 3.5.2)"
+  toba_3_4_3: "/run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-toba-worktrees/v3.4.3 (HEAD e7efa797e, git describe v3.4.3; el archivo VERSION dice 3.4.1, discrepancia anotada)"
+
+guarani_3w_unsam:
+  sistema: "Guarani 3w (UNSAM)"
+  login:
+    - id: guarani.login.form
+      selector: "form#guarani_form_login"
+      estado: observed-public
+    - id: guarani.login.usuario
+      selector: "input#usuario"
+      estado: observed-public
+    - id: guarani.login.password
+      selector: "#password"
+      estado: observed-public
+    - id: guarani.login.boton_duplicado
+      selector: "input#login (duplicado con div#login)"
+      estado: observed-public
+      nota: "id repetido en el DOM; cualquier selector debe acotarse dentro de form#guarani_form_login, nunca usar #login solo"
+  layout:
+    - id: guarani.layout.nav
+      selector: "#js-nav"
+      estado: observed-public
+    - id: guarani.layout.dos_columnas
+      selector: "#layout_dos_columnas"
+      estado: observed-public
+    - id: guarani.layout.contenido_login
+      selector: "#contenido_login"
+      estado: observed-public
+  rutas_publicas_relativas:
+    - {id: guarani.ruta.acceso, ruta: "acceso", estado: observed-public}
+    - {id: guarani.ruta.fecha_examen, ruta: "fecha_examen", estado: observed-public}
+    - {id: guarani.ruta.horarios_cursadas, ruta: "horarios_cursadas", estado: observed-public}
+    - {id: guarani.ruta.validador_certificados, ruta: "validador_certificados", estado: observed-public}
+    - {id: guarani.ruta.ayuda_menu, ruta: "ayuda_menu", estado: observed-public}
+    - {id: guarani.ruta.recuperar, ruta: "acceso/recuperar", estado: observed-public}
+    - {id: guarani.ruta.alta_usuario_cursos, ruta: "alta_usuario_cursos", estado: observed-public}
+  nota_rutas: "rutas relativas al base path del portal; el host no se registra aqui"
+
+unq:
+  sistema: "UNQ (acceso SAML)"
+  rutas:
+    - id: unq.acceso.saml
+      ruta: "acceso?auth=saml"
+      estado: observed-public
+      nota: "flujo SAML delegado al IdP; no automatizar login (sin credenciales ni login contra produccion)"
+
+araucano:
+  sistema: "Araucano (Toba 3.x)"
+  formulario:
+    - id: araucano.form.contenedor
+      selector: "form#formulario_toba"
+      estado: verified-source
+      fuente: "toba_ci.php:43 y toba_ei_pantalla.php:39 (3.5.2); toba_ci.php:43 (3.4.3): nombre por defecto 'formulario_toba'"
+      nota: "el addendum lo observo en Araucano; el nombre puede cambiar por componente, por eso la fuente manda"
+  ids_generados:
+    - id: araucano.ef.formula_submit
+      formula: "submit = prefijo + '_' + objeto ; prefijo='form' para formularios"
+      estado: verified-source
+      fuente: "toba_ei.php:54 (3.5.2) / :53 (3.4.3); toba_ei_formulario.php:13"
+    - id: araucano.ef.formula_id_html
+      formula: "id html ef = 'ef_' + submit + identificador (sin separador entre submit e identificador)"
+      estado: verified-source
+      fuente: "toba_ef.php:73 (3.5.2) / :72 (3.4.3)"
+      nota: "el identificador viene de apex_objeto_ei_formulario_ef.identificador (diff_clave en toba_ei_formulario_def.php:15)"
+    - id: araucano.ef.formula_ml
+      formula: "fila multiplexada = agregado + '_' + id_html_original; agregado vacio no prefija"
+      estado: verified-source
+      fuente: "toba_ef.php:547 (3.5.2) / :546 (3.4.3); llamadas ir_a_fila en toba_ei_formulario_ml.php:331,356,651,848,960"
+    - id: araucano.ef.formula_verificada_fixture
+      formula: "ids del fixture sintetico (objeto 940001 + identificadores usuario, clave, datosusuario)"
+      estado: verified-fixture
+      fuente: "modern/compat/ef-ids/EfIdGenerationTest.php (fork, rama modernization/integration, commit 191fb6547)"
+  observados_addendum:
+    - id: araucano.ef.usuario
+      patron: "ef_form_<id>_datosusuario"
+      estado: unverified
+      nota: "la formula de Toba no pone '_' entre objeto e identificador: produce 'ef_form_<objeto><identificador>'. El patron del addendum solo es posible si el identificador empieza con '_' (como en el fixture 940002). No usar como contrato hasta confirmarlo con metadatos reales del mismo objeto."
+    - id: araucano.ef.clave
+      patron: "ef_form_<id>_clave"
+      estado: unverified
+      nota: "mismo caso que araucano.ef.usuario"
+    - id: araucano.boton.ingresar
+      patron: "form_<id>_datos_ingresar"
+      estado: unverified
+      nota: "no se traceo en el codigo la generacion del id del boton/evento; el prefijo form_<id> si coincide con la formula de submit"
+  regla: "los tests de Araucano derivan ids de los metadatos del objeto (identificador), nunca de literales"

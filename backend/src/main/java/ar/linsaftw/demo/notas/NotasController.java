@@ -1,5 +1,6 @@
 package ar.linsaftw.demo.notas;
 
+import ar.linsaftw.demo.notas.NotasDtos.ActaComisionRespuesta;
 import ar.linsaftw.demo.notas.NotasDtos.ActaRespuesta;
 import ar.linsaftw.demo.notas.NotasDtos.ActaSolicitud;
 import ar.linsaftw.demo.notas.NotasDtos.CalificacionRespuesta;
@@ -47,6 +48,13 @@ public class NotasController {
 	@GetMapping("/escalas")
 	public List<EscalaRespuesta> listarEscalas(Authentication autenticacion) {
 		return servicio.listarEscalas(actor(autenticacion));
+	}
+
+	/** Acta de una comision para la pantalla docente: /notas/comisiones/{comisionId}/acta. */
+	@GetMapping("/comisiones/{comisionId}/acta")
+	public ActaComisionRespuesta actaDeComision(@PathVariable String comisionId,
+			@RequestParam(name = "periodo", required = false) String periodo, Authentication autenticacion) {
+		return servicio.actaDeComision(actor(autenticacion), comisionId, periodo);
 	}
 
 	@PostMapping("/actas")

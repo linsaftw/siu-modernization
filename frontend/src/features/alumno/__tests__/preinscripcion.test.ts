@@ -20,8 +20,15 @@ const VALIDOS: DatosPreinscripcion = {
   fechaNacimiento: '2004-05-17',
   correo: 'lucia.demo@ejemplo.com.ar',
   telefono: '+54 11 5555-0100',
+  domicilioCalle: 'Calle Ficticia',
+  domicilioNumero: '1234',
+  localidad: 'Ciudad Demo',
+  codigoPostal: 'C1648ABC',
+  turno: 'TARDE',
   carreraId: 'lic-sistemas',
   sede: 'Centro',
+  aceptaDatos: true,
+  aceptaVeracidad: true,
 }
 
 describe('edadEnAnios', () => {
@@ -68,6 +75,46 @@ describe('validarCampo', () => {
   it('exige carrera y sede', () => {
     expect(validarCampo('carreraId', { ...VALIDOS, carreraId: '' }, HOY)).toMatch(/Elegí la carrera/)
     expect(validarCampo('sede', { ...VALIDOS, sede: '' }, HOY)).toMatch(/Elegí la sede/)
+  })
+})
+
+describe('validarCampo (domicilio, turno y declaraciones)', () => {
+  it('exige calle, número, localidad y código postal con el formato del backend', () => {
+    expect(validarCampo('domicilioCalle', { ...VALIDOS, domicilioCalle: '  ' }, HOY)).toMatch(/Ingresá la calle/)
+    expect(validarCampo('domicilioNumero', { ...VALIDOS, domicilioNumero: '' }, HOY)).toMatch(/Ingresá la altura/)
+    expect(validarCampo('localidad', { ...VALIDOS, localidad: '' }, HOY)).toMatch(/Ingresá tu localidad/)
+    expect(validarCampo('codigoPostal', { ...VALIDOS, codigoPostal: '' }, HOY)).toMatch(/Ingresá tu código postal/)
+  })
+
+  it('acepta códigos postales del formato argentino y rechaza el resto', () => {
+    expect(validarCampo('codigoPostal', { ...VALIDOS, codigoPostal: '1648' }, HOY)).toBeUndefined()
+    expect(validarCampo('codigoPostal', { ...VALIDOS, codigoPostal: 'c1648abc' }, HOY)).toBeUndefined()
+    expect(validarCampo('codigoPostal', { ...VALIDOS, codigoPostal: '16480' }, HOY)).toMatch(/formato inválido/)
+    expect(validarCampo('codigoPostal', { ...VALIDOS, codigoPostal: '1648ABCD' }, HOY)).toMatch(/formato inválido/)
+  })
+
+  it('exige un turno de la lista cerrada', () => {
+    expect(validarCampo('turno', { ...VALIDOS, turno: '' }, HOY)).toMatch(/Elegí un turno/)
+    expect(validarCampo('turno', { ...VALIDOS, turno: 'MADRUGADA' as never }, HOY)).toMatch(/Elegí un turno/)
+    expect(validarCampo('turno', { ...VALIDOS, turno: 'DISTANCIA' }, HOY)).toBeUndefined()
+  })
+
+  it('exige ambas declaraciones para enviar', () => {
+    expect(validarCampo('aceptaDatos', { ...VALIDOS, aceptaDatos: false }, HOY)).toMatch(/tratamiento de tus datos/)
+    expect(validarCampo('aceptaVeracidad', { ...VALIDOS, aceptaVeracidad: false }, HOY)).toMatch(/veraces/)
+    expect(validarCampo('aceptaVeracidad', VALIDOS, HOY)).toBeUndefined()
+  })
+
+  it('normaliza domicilio y código postal al enviar', () => {
+    const normalizado = normalizarDatos({ ...VALIDOS, domicilioCalle: ' Calle   Ficticia ', codigoPostal: ' c1648abc ' })
+    expect(normalizado.domicilioCalle).toBe('Calle Ficticia')
+    expect(normalizado.codigoPostal).toBe('C1648ABC')
+  })
+
+  it('DATOS_VACIOS arranca sin declaraciones aceptadas ni turno', () => {
+    expect(DATOS_VACIOS.aceptaDatos).toBe(false)
+    expect(DATOS_VACIOS.aceptaVeracidad).toBe(false)
+    expect(DATOS_VACIOS.turno).toBe('')
   })
 })
 

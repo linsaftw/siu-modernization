@@ -1,5 +1,8 @@
 // Araucano (A01): validación de la salida por período antes de descargarla/entregarla.
 
+// Columnas provisionales: confirmar contra el formato oficial documentado (ver docs/swarm/ui-docente-admin-requests.md).
+export const ARAUCANO_COLUMNAS = ['clave', 'titulo', 'cantidad']
+
 export const PATRON_PERIODO = /^\d{4}-(1|2|V)$/
 
 export function clavePeriodo(periodo: string): string | null {
@@ -12,6 +15,35 @@ export function claveIdempotencia(institucion: string, periodo: string): string 
 }
 
 export type ErrorSalida = { linea: number; mensaje: string }
+
+export type ConteoFilas = { validas: number; rechazadas: number }
+
+// Separa las filas de datos en validas y rechazadas, con el mismo criterio que validarSalida:
+// largo de columnas, clave presente y clave no repetida. El encabezado no cuenta.
+export function contarFilas(texto: string, columnasEsperadas: ReadonlyArray<string>): ConteoFilas {
+  const lineas = texto.replace(/^﻿/, '').split(/\r?\n/).filter((l) => l.length > 0)
+  const vistos = new Set<string>()
+  let validas = 0
+  let rechazadas = 0
+  for (const linea of lineas.slice(1)) {
+    const celdas = linea.split(';')
+    if (celdas.length !== columnasEsperadas.length || celdas[0].trim() === '' || vistos.has(celdas[0])) {
+      rechazadas++
+      continue
+    }
+    vistos.add(celdas[0])
+    validas++
+  }
+  return { validas, rechazadas }
+}
+
+// SHA-256 (hex) de los bytes UTF-8 del archivo exacto. Devuelve null si el navegador no expone crypto.subtle
+// (contexto no seguro): la pantalla lo muestra como no disponible en vez de inventar un valor.
+export async function sha256Hex(texto: string): Promise<string | null> {
+  if (typeof crypto === 'undefined' || !crypto.subtle) return null
+  const buffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto))
+  return Array.from(new Uint8Array(buffer), (b) => b.toString(16).padStart(2, '0')).join('')
+}
 
 export type ResultadoValidacion = {
   filas: number

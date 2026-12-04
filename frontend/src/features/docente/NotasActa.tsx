@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { Button, Dialog, PageHeader, Status } from '../../ui'
 import { mensajeDe, pedir, type ActaDto } from './api'
 import { aCsv } from './csv'
 import {
@@ -28,12 +29,12 @@ export default function NotasActa({ comisionId }: { comisionId: string }) {
   const [cargando, setCargando] = useState(true)
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null)
   const [aviso, setAviso] = useState('')
-  const [confirmaCierre, setConfirmaCierre] = useState(false)
+  const [dialogoCierre, setDialogoCierre] = useState(false)
   const idTabla = useId()
 
   useEffect(() => {
+    // El montaje se reinicia con key={comisionId} en App.tsx, así que el estado inicial ya es "cargando".
     let vigente = true
-    setCargando(true)
     pedir<ActaDto>(`/notas/comisiones/${encodeURIComponent(comisionId)}/acta`)
       .then((a) => {
         if (!vigente) return
@@ -144,12 +145,11 @@ export default function NotasActa({ comisionId }: { comisionId: string }) {
   }
 
   return (
-    <section aria-labelledby={`${idTabla}-titulo`} className="panel">
-      <h1 id={`${idTabla}-titulo`}>Acta de calificaciones</h1>
-      <p className="panel-meta">
-        Estado: <strong>{cerrada ? 'Cerrada' : 'Abierta'}</strong> · Escala {escala.minimo} a {escala.maximo}, hasta{' '}
-        {escala.decimales} decimales, aprobación desde {escala.notaAprobacion}.
-      </p>
+    <section className="panel">
+      <PageHeader
+        titulo="Acta de calificaciones"
+        descripcion={`Estado: ${cerrada ? 'Cerrada' : 'Abierta'} · Escala ${escala.minimo} a ${escala.maximo}, hasta ${escala.decimales} decimales, aprobación desde ${escala.notaAprobacion}.`}
+      />
       <p className="panel-resumen">
         Cargadas: {resumen.cargadas} · Pendientes: {resumen.pendientes} · Aprobados: {resumen.aprobados} ·
         Desaprobados: {resumen.desaprobados}
@@ -158,14 +158,10 @@ export default function NotasActa({ comisionId }: { comisionId: string }) {
       <div role="status" aria-live="polite" className="panel-aviso">
         {aviso}
       </div>
-      {errorGeneral && (
-        <p role="alert" className="panel-error">
-          {errorGeneral}
-        </p>
-      )}
+      {errorGeneral && <Status tipo="error">{errorGeneral}</Status>}
 
-      <div className="panel-tabla-wrap">
-        <table className="panel-tabla">
+      <div className="ui-table-wrap">
+        <table className="ui-table">
           <caption className="sr-only">Calificaciones de la comisión, una fila por estudiante</caption>
           <thead>
             <tr>
@@ -245,22 +241,38 @@ export default function NotasActa({ comisionId }: { comisionId: string }) {
         </table>
       </div>
 
-      <div className="panel-acciones">
-        <button type="button" className="panel-boton" onClick={exportar}>
+      <div className="ui-row">
+        <Button variante="secundario" onClick={exportar}>
           Exportar acta (CSV)
-        </button>
+        </Button>
         {!cerrada && (
-          <>
-            <label className="panel-check">
-              <input type="checkbox" checked={confirmaCierre} onChange={(ev) => setConfirmaCierre(ev.target.checked)} />
-              Confirmo que las calificaciones están verificadas
-            </label>
-            <button type="button" className="panel-boton panel-boton--primario" disabled={!confirmaCierre} onClick={cerrar}>
-              Cerrar acta
-            </button>
-          </>
+          <Button variante="peligro" onClick={() => setDialogoCierre(true)}>
+            Cerrar acta…
+          </Button>
         )}
       </div>
+
+      {/* Cierre irreversible sin reapertura inmediata: confirmacion explicita, el foco entra en "Cancelar". */}
+      <Dialog abierto={dialogoCierre} onCerrar={() => setDialogoCierre(false)} titulo="¿Cerrar el acta?">
+        <p>
+          Al cerrar el acta las calificaciones quedan bloqueadas. Corregir una nota exige reabrir el acta. Confirme que
+          todas las calificaciones están verificadas.
+        </p>
+        <div className="ui-row">
+          <Button variante="secundario" onClick={() => setDialogoCierre(false)}>
+            Cancelar
+          </Button>
+          <Button
+            variante="peligro"
+            onClick={() => {
+              setDialogoCierre(false)
+              void cerrar()
+            }}
+          >
+            Cerrar acta definitivamente
+          </Button>
+        </div>
+      </Dialog>
     </section>
   )
 }

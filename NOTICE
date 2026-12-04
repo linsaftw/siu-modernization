@@ -1,0 +1,19 @@
+Campus Abierto Demo (siu-modernization)
+
+AVISO IMPORTANTE
+
+Este proyecto NO es un producto oficial del SIU (Sistema Informático Universitario), ni de la Universidad, ni del Ministerio de Educación, ni de SIU-Toba. No tiene afiliación, aval, convenio ni certificación de ninguna de esas organizaciones.
+
+- La marca de la interfaz es "Campus Abierto Demo". No usa logos ni marcas del SIU.
+- Todos los datos son sintéticos y ficticios. No hay datos personales reales, ni correos reales, ni pagos reales, ni tarjetas.
+- Los nombres de sistemas (Guaraní, Araucano, Mapuche, Pilagá, Kolla, Wichi, Araí, SUDOCU, SQ, Toba) se usan sólo para identificar compatibilidades y contratos de referencia, sin implicar integración real. Las fuentes sintéticas de interoperabilidad no se conectan a esos sistemas.
+
+ATRIBUCIONES Y TERCEROS
+
+- SIU-Toba / framework: "LICENCIA DE USO" propia del Ministerio de Educación, Ciencia y Tecnología (archivo licencia.txt del repositorio framework). No es una licencia OSI. Un fork debe conservar la licencia, el registro de cambios y la leyenda "desarrollado con SIU-TOBA" en la ayuda de los sistemas derivados. Este repo todavía no contiene código de SIU-Toba (ver docs/COMPATIBILITY.md).
+- Repositorios de SIU-Toba sin licencia declarada (clase B en docs/inventory/licencias-repos.md): se usan sólo como referencia de lectura. No se redistribuyen.
+- Documentación y especificaciones de Guaraní (API REST, wiki de Guaraní-Araucano, personalizaciones) se descargaron de documentacion.siu.edu.ar para inventario. Su licencia no está verificada. No se redistribuyen en este repo salvo el inventario y sus hashes (docs/inventory/contratos-api.md).
+- Dependencias de terceros (Spring Boot, PostgreSQL, Flyway, Testcontainers, React, Vite, Playwright, axe-core, k6 y otras) conservan sus licencias originales. Ver los manifiestos pom.xml, package.json y el SBOM en docs/sbom/ cuando esté versionado.
+- Imágenes base de contenedor: postgres, eclipse-temurin, node, nginx-unprivileged. Sus licencias son las de cada proyecto.
+
+Para la licencia del código propio de este repositorio, ver el archivo LICENSE.

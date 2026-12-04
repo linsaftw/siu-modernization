@@ -60,8 +60,8 @@ services:
         - CMD
         - bash
         - -c
-        # Public demo endpoint (permitAll). /actuator/** answers 401 behind the app's catch-all security chain.
-        - "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /api/demo/v1/acceso/csrf HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"
+        # Readiness de actuator (permitAll en /actuator/health/**, ver ConfiguracionAcceso).
+        - "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"
       interval: 10s
       timeout: 5s
       retries: 12
@@ -107,4 +107,4 @@ services:
 
 volumes:
   demo-db:
-    name: siu-demo-db
+    name: ${DEMO_DB_VOLUME:-siu-demo-db}

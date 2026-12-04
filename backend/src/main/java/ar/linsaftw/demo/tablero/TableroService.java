@@ -49,6 +49,27 @@ class TableroService {
 				indicador.dimensiones(), indicador.metricas(), filas);
 	}
 
+	/**
+	 * Agregados de retencion por carrera para un periodo. Suprime (k-anonimato) los grupos con poblacion
+	 * menor que k. Toda consulta filtra por institucion.
+	 */
+	List<TableroDtos.FilaAgregada> agregados(String institucion, String periodo, String carrera) {
+		StringBuilder sql = new StringBuilder("""
+				SELECT carrera, SUM(ingresantes) AS poblacion, SUM(retenidos) AS retenidos
+				FROM tab_retencion
+				WHERE institucion = ? AND periodo = ?""");
+		List<Object> args = new ArrayList<>(List.of(institucion, periodo));
+		agregarFiltro(sql, args, "carrera", carrera);
+		sql.append(" GROUP BY carrera ORDER BY carrera");
+		return jdbc.query(sql.toString(), (rs, fila) -> {
+			long poblacion = rs.getLong("poblacion");
+			if (poblacion < k) {
+				return new TableroDtos.FilaAgregada(rs.getString("carrera"), null, null, true);
+			}
+			return new TableroDtos.FilaAgregada(rs.getString("carrera"), poblacion, rs.getLong("retenidos"), false);
+		}, args.toArray());
+	}
+
 	private List<Crudo> oferta(Filtros f) {
 		StringBuilder sql = new StringBuilder("""
 				SELECT materia, COUNT(*) AS comisiones, SUM(cupo) AS cupo, SUM(inscriptos) AS inscriptos

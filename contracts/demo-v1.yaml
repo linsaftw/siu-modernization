@@ -1,0 +1,215 @@
+openapi: 3.0.3
+info:
+  title: Campus Abierto Demo - API propia v1
+  version: 1.0.0-demo
+  description: >
+    API propia del demo bajo /api/demo/v1. Datos 100% sinteticos. Errores de dominio en JSON
+    {codigo, mensaje} salvo los modulos que responden RFC 9457 (catalogo, pagos). Nunca bajo /rest/v1 ni /rest/v2.
+servers:
+  - url: /api/demo/v1
+security:
+  - sesionCookie: []
+components:
+  securitySchemes:
+    sesionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+  schemas:
+    Error:
+      type: object
+      required: [codigo, mensaje]
+      properties:
+        codigo: { type: string }
+        mensaje: { type: string }
+    EscalaActa:
+      type: object
+      required: [minimo, maximo, decimales, notaAprobacion]
+      properties:
+        minimo: { type: number }
+        maximo: { type: number }
+        decimales: { type: integer, minimum: 0 }
+        notaAprobacion: { type: number }
+    AlumnoActa:
+      type: object
+      required: [inscripcionId, legajoSintetico, nombreSintetico, calificacion]
+      properties:
+        inscripcionId: { type: string }
+        legajoSintetico: { type: string, description: Seudonimo sintetico; nunca un legajo real. }
+        nombreSintetico: { type: string }
+        calificacion:
+          type: string
+          nullable: true
+          description: Decimal canonico con la cantidad de decimales de la escala ("7.50"). Null si pendiente o ausente.
+    ActaComision:
+      type: object
+      required: [actaId, estado, escala, alumnos]
+      properties:
+        actaId: { type: string, format: uuid }
+        estado: { type: string, enum: [abierta, cerrada] }
+        escala: { $ref: '#/components/schemas/EscalaActa' }
+        alumnos:
+          type: array
+          items: { $ref: '#/components/schemas/AlumnoActa' }
+    ComisionDocente:
+      type: object
+      required: [id, materia, turno, cupo, inscriptos, correlativas]
+      properties:
+        id: { type: string }
+        materia: { type: string }
+        turno: { type: string, enum: [MANANA, TARDE, NOCHE] }
+        cupo: { type: integer, description: Cupo total de la comision. }
+        inscriptos: { type: integer, description: Cupo ocupado (inscriptos confirmados). }
+        correlativas:
+          type: array
+          items: { type: string, description: Nombre de la materia correlativa. }
+    FilaAgregada:
+      type: object
+      required: [grupo, poblacion, retenidos, suprimido]
+      properties:
+        grupo: { type: string, description: Carrera. }
+        poblacion:
+          type: integer
+          nullable: true
+          description: Ingresantes del grupo. Null cuando suprimido es true (poblacion menor que k).
+        retenidos:
+          type: integer
+          nullable: true
+          description: Retenidos del grupo. Null cuando suprimido es true.
+        suprimido: { type: boolean }
+    OperacionSandbox:
+      type: object
+      required: [id, referencia, montoCentavos, moneda, estado]
+      properties:
+        id: { type: string, format: uuid }
+        referencia: { type: string }
+        montoCentavos: { type: integer, format: int64 }
+        moneda: { type: string, enum: [USD, EUR] }
+        estado: { type: string, enum: [pendiente, confirmado, rechazado] }
+    AsientoSandbox:
+      type: object
+      required: [referencia, montoCentavos]
+      properties:
+        referencia: { type: string }
+        montoCentavos: { type: integer, format: int64 }
+paths:
+  /notas/comisiones/{comisionId}/acta:
+    get:
+      summary: Acta de una comision (la mas reciente, o la del periodo indicado)
+      description: >
+        Rol DOCENTE: solo comisiones cuyo docente titular es el usuario de la sesion (403 COMISION_NO_ASIGNADA
+        en otro caso). Rol ADMIN: cualquier comision de su institucion.
+      parameters:
+        - name: comisionId
+          in: path
+          required: true
+          schema: { type: string }
+        - name: periodo
+          in: query
+          required: false
+          schema: { type: string }
+      responses:
+        '200':
+          description: Acta y escala
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ActaComision' }
+        '403':
+          description: Rol no permitido o comision no asignada al docente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: La comision no tiene acta (ACTA_NO_ENCONTRADA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /catalogo/docentes/me/comisiones:
+    get:
+      summary: Oferta del docente autenticado
+      description: Solo rol DOCENTE. El filtro sale de la sesion; no acepta parametros de docente.
+      responses:
+        '200':
+          description: Comisiones del docente
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [comisiones]
+                properties:
+                  comisiones:
+                    type: array
+                    items: { $ref: '#/components/schemas/ComisionDocente' }
+        '403':
+          description: El rol de la sesion no es DOCENTE (RFC 9457)
+  /tablero/agregados:
+    get:
+      summary: Agregados de retencion por carrera (W02)
+      description: >
+        Rol ANALISTA o ADMINISTRADOR. Periodo obligatorio. Grupos con poblacion menor que k (k-anonimato)
+        salen con suprimido true y sin cifras.
+      parameters:
+        - name: institucion
+          in: query
+          required: true
+          schema: { type: string, maxLength: 32, pattern: '^[A-Za-z0-9._-]{1,32}$' }
+        - name: periodo
+          in: query
+          required: true
+          schema: { type: string, pattern: '^\d{4}-[12]$', example: '2027-1' }
+        - name: carrera
+          in: query
+          required: false
+          schema: { type: string, maxLength: 32 }
+      responses:
+        '200':
+          description: Filas agregadas
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [filas]
+                properties:
+                  filas:
+                    type: array
+                    items: { $ref: '#/components/schemas/FilaAgregada' }
+        '400':
+          description: Parametro invalido o periodo ausente
+        '403':
+          description: Rol no permitido
+  /pagos/sandbox/operaciones:
+    get:
+      summary: Operaciones fixture del sandbox de pagos (E01)
+      description: Rol ADMINISTRADOR o ANALISTA. Montos en centavos enteros.
+      responses:
+        '200':
+          description: Operaciones
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [operaciones]
+                properties:
+                  operaciones:
+                    type: array
+                    items: { $ref: '#/components/schemas/OperacionSandbox' }
+        '403':
+          description: Rol no permitido
+  /pagos/sandbox/asientos:
+    get:
+      summary: Asientos contables fixture del sandbox de pagos (E01)
+      description: Rol ADMINISTRADOR o ANALISTA. Un asiento por orden acreditada.
+      responses:
+        '200':
+          description: Asientos
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [asientos]
+                properties:
+                  asientos:
+                    type: array
+                    items: { $ref: '#/components/schemas/AsientoSandbox' }
+        '403':
+          description: Rol no permitido

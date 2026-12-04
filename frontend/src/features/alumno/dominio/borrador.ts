@@ -1,15 +1,16 @@
-// Borrador local de la preinscripción (G01): autosave en el dispositivo para no perder
-// campos ante caída de red o de sesión. El servidor es la fuente de verdad cuando responde.
+// Referencia local del borrador de preinscripción (G01). NO guarda PII (documento, nacimiento,
+// correo, etc.): solo id de borrador, paso y marca de tiempo. Los datos se recuperan siempre
+// desde la API (/api/demo/v1/preinscripcion/borradores) con sesión iniciada.
 
-import { DATOS_VACIOS, type DatosPreinscripcion } from './preinscripcion'
-
-export const CLAVE_BORRADOR = 'campus-demo:alumno:preinscripcion:borrador:v1'
+export const CLAVE_BORRADOR = 'campus-demo:alumno:preinscripcion:referencia:v2'
+/** Clave de la versión 1, que guardaba datos personales en localStorage. Se purga siempre. */
+export const CLAVE_BORRADOR_LEGADO = 'campus-demo:alumno:preinscripcion:borrador:v1'
 
 export interface BorradorGuardado {
-  version: 1
+  version: 2
   guardadoEn: string // ISO
   paso: number
-  datos: DatosPreinscripcion
+  borradorId: string | null
 }
 
 export interface AlmacenamientoLike {
@@ -18,17 +19,18 @@ export interface AlmacenamientoLike {
   removeItem(clave: string): void
 }
 
-/** Lee el borrador; devuelve null si no hay o está corrupto (nunca lanza). */
+/** Lee la referencia; devuelve null si no hay o está corrupta (nunca lanza). Purga la clave legado con PII. */
 export function leerBorrador(almacen: AlmacenamientoLike): BorradorGuardado | null {
+  almacen.removeItem(CLAVE_BORRADOR_LEGADO)
   const crudo = almacen.getItem(CLAVE_BORRADOR)
   if (!crudo) return null
   try {
     const parseado: unknown = JSON.parse(crudo)
-    if (!esBorrador(parseado)) return null
-    return {
-      ...parseado,
-      datos: { ...DATOS_VACIOS, ...parseado.datos },
+    if (!esBorrador(parseado)) {
+      almacen.removeItem(CLAVE_BORRADOR)
+      return null
     }
+    return parseado
   } catch {
     almacen.removeItem(CLAVE_BORRADOR)
     return null
@@ -37,33 +39,34 @@ export function leerBorrador(almacen: AlmacenamientoLike): BorradorGuardado | nu
 
 export function guardarBorrador(
   almacen: AlmacenamientoLike,
-  datos: DatosPreinscripcion,
   paso: number,
+  borradorId: string | null,
   ahora: Date = new Date(),
 ): BorradorGuardado {
-  const borrador: BorradorGuardado = {
-    version: 1,
+  const referencia: BorradorGuardado = {
+    version: 2,
     guardadoEn: ahora.toISOString(),
     paso,
-    datos,
+    borradorId,
   }
-  almacen.setItem(CLAVE_BORRADOR, JSON.stringify(borrador))
-  return borrador
+  almacen.setItem(CLAVE_BORRADOR, JSON.stringify(referencia))
+  return referencia
 }
 
 export function descartarBorrador(almacen: AlmacenamientoLike): void {
   almacen.removeItem(CLAVE_BORRADOR)
+  almacen.removeItem(CLAVE_BORRADOR_LEGADO)
 }
 
 function esBorrador(valor: unknown): valor is BorradorGuardado {
   if (typeof valor !== 'object' || valor === null) return false
   const b = valor as Record<string, unknown>
   return (
-    b.version === 1 &&
+    b.version === 2 &&
     typeof b.guardadoEn === 'string' &&
     typeof b.paso === 'number' &&
-    typeof b.datos === 'object' &&
-    b.datos !== null
+    (b.borradorId === null || typeof b.borradorId === 'string') &&
+    !('datos' in b)
   )
 }
 

@@ -180,6 +180,18 @@ public class PagosService {
 		repo.insertarDocumento(orden.id(), doc.numero(), doc.sha256(), ahora);
 	}
 
+	/** Operaciones fixture del sandbox (lectura para administracion y analisis). */
+	@Transactional(readOnly = true)
+	public List<PagosRepositorio.OperacionSandbox> operacionesSandbox() {
+		return repo.listarOperaciones();
+	}
+
+	/** Asientos contables del sandbox (lectura para administracion y analisis). */
+	@Transactional(readOnly = true)
+	public List<PagosRepositorio.AsientoSandbox> asientosSandbox() {
+		return repo.listarAsientos();
+	}
+
 	@Transactional(readOnly = true)
 	public ConciliacionResumen conciliacion(LocalDate desde, LocalDate hasta) {
 		return new ConciliacionResumen(desde, hasta,

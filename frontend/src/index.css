@@ -1,8 +1,17 @@
 /* Base global de la demo. Sin estilos de plantilla: tipografía del sistema, contraste AA, foco visible. */
+/* Capa UI compartida (docs/UI.md): tokens --ui-*, base, componentes y tema oscuro. */
+@import './styles/tokens.css';
+@import './styles/themes.css';
+@import './styles/base.css';
+@import './styles/components.css';
+
 :root {
   color-scheme: light;
   /* Tokens de marca usados por panel.css. Blanco sobre #1d4ed8: 6.7:1 (AA). */
   --text: #1f2430;
+  /* --bg y --text-h los usa panel.css (admin/docente). Antes no estaban definidos: el texto del boton primario caia a #1f2430 sobre #1d4ed8. */
+  --bg: #ffffff;
+  --text-h: #111827;
   --border: #c9cdd6;
   --accent: #1d4ed8;
   --accent-bg: #e8effc;

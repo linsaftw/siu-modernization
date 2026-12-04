@@ -1,0 +1,25 @@
+/* Currícula y correlativas (G07). Usa las clases compartidas de docente/panel.css. */
+
+.curricula-anio {
+  margin-top: 1.5rem;
+}
+
+.curricula-requisitos {
+  margin: 0;
+  padding-left: 1rem;
+  font-size: 0.9rem;
+}
+
+.curricula-evaluacion {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid currentColor;
+}
+
+.curricula-ok {
+  font-weight: 600;
+}
+
+.curricula-faltantes ul {
+  padding-left: 1.25rem;
+}

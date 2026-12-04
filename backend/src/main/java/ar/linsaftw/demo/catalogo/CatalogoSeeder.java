@@ -2,6 +2,7 @@ package ar.linsaftw.demo.catalogo;
 
 import ar.linsaftw.demo.catalogo.CatalogoDtos.AgregarCorrelatividadRequest;
 import ar.linsaftw.demo.catalogo.CatalogoDtos.CarreraDto;
+import ar.linsaftw.demo.catalogo.CatalogoDtos.ComisionDto;
 import ar.linsaftw.demo.catalogo.CatalogoDtos.CrearCarreraRequest;
 import ar.linsaftw.demo.catalogo.CatalogoDtos.CrearComisionRequest;
 import ar.linsaftw.demo.catalogo.CatalogoDtos.CrearMateriaRequest;
@@ -40,6 +41,8 @@ public class CatalogoSeeder implements ApplicationRunner {
 	private static final Logger log = LoggerFactory.getLogger(CatalogoSeeder.class);
 	private static final String[] SEDES = { "Sede Central Demo", "Sede Norte Demo" };
 	private static final String[] DIAS = { "LU,MI", "MA,JU", "MI,VI" };
+	/** Cuenta sintetica de docente de acc_usuario (SemillaAccesoDemo). */
+	static final String USUARIO_DOCENTE_DEMO = "docente.a";
 
 	private final ObjectMapper mapper;
 	private final CurriculaService curriculas;
@@ -87,7 +90,11 @@ public class CatalogoSeeder implements ApplicationRunner {
 
 		Random azar = new Random(doc.semilla());
 		int docente = 1;
+		boolean primeraCarrera = true;
 		for (SeedCarrera sc : doc.carreras()) {
+			// Docente demo con cuenta: titular de la oferta de la primera carrera (V204, docente_usuario).
+			String titularDemo = primeraCarrera ? USUARIO_DOCENTE_DEMO : null;
+			primeraCarrera = false;
 			CarreraDto carrera = curriculas.crearCarrera(new CrearCarreraRequest(sc.codigo(), sc.nombre(),
 					sc.tituloOtorgado(), sc.duracionAnios()), origen);
 			int cargaTotal = sc.materias().stream().mapToInt(SeedMateria::cargaHoraria).sum();
@@ -120,9 +127,12 @@ public class CatalogoSeeder implements ApplicationRunner {
 						int cupo = 20 + azar.nextInt(21);
 						String sede = SEDES[azar.nextInt(SEDES.length)];
 						LocalTime[] franja = OfertaService.franjaDe(turno);
-						oferta.crearComision(materiaIds.get(sm.codigo()), periodo.id(), new CrearComisionRequest(
-								codigoComision, turno, sede, List.of(dias.split(",")), franja[0], franja[1],
-								String.format("Docente sintetico %02d", docente++), cupo));
+						ComisionDto creada = oferta.crearComision(materiaIds.get(sm.codigo()), periodo.id(),
+								new CrearComisionRequest(codigoComision, turno, sede, List.of(dias.split(",")),
+								franja[0], franja[1], String.format("Docente sintetico %02d", docente++), cupo));
+						if (titularDemo != null) {
+							oferta.asignarDocenteUsuario(creada.id(), titularDemo);
+						}
 					}
 				}
 			}

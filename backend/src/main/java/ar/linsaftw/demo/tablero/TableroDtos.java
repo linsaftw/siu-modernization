@@ -26,6 +26,16 @@ final class TableroDtos {
 			List<String> dimensiones, List<String> metricas, List<Fila> filas) {
 	}
 
+	/**
+	 * Grupo de GET /tablero/agregados. Si suprimido es true (poblacion menor que k), poblacion y retenidos
+	 * van nulos: el servidor no publica cifras de grupos pequenos.
+	 */
+	record FilaAgregada(String grupo, Long poblacion, Long retenidos, boolean suprimido) {
+	}
+
+	record AgregadosRespuesta(List<FilaAgregada> filas) {
+	}
+
 	/** Campo del diccionario de datos. */
 	record Campo(String indicador, String nombre, String tipo, String unidad, String definicion) {
 	}

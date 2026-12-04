@@ -27,8 +27,15 @@ const ETIQUETA_ID: Record<CampoPreinscripcion, string> = {
   fechaNacimiento: 'pre-nacimiento',
   correo: 'pre-correo',
   telefono: 'pre-telefono',
+  domicilioCalle: 'pre-calle',
+  domicilioNumero: 'pre-numero',
+  localidad: 'pre-localidad',
+  codigoPostal: 'pre-cp',
+  turno: 'pre-turno',
   carreraId: 'pre-carrera',
   sede: 'pre-sede',
+  aceptaDatos: 'pre-acepta-datos',
+  aceptaVeracidad: 'pre-acepta-veracidad',
 }
 
 type EstadoEnvio = 'editando' | 'enviando' | 'enviado'
@@ -38,8 +45,14 @@ function formatearHora(iso: string): string {
 }
 
 export default function PreinscripcionPage() {
-  const [paso, setPaso] = useState(0)
+  // Referencia local (solo paso e id de borrador, sin PII) leída al montar.
+  const [borradorLocal] = useState(() => leerBorrador(window.localStorage))
+  const [paso, setPaso] = useState(() =>
+    borradorLocal ? Math.min(borradorLocal.paso, PASOS_PREINSCRIPCION.length - 1) : 0,
+  )
+  // Los datos personales nunca vienen de localStorage: siempre se recuperan desde la API.
   const [datos, setDatos] = useState<DatosPreinscripcion>(DATOS_VACIOS)
+  const borradorIdRef = useRef<string | null>(borradorLocal?.borradorId ?? null)
   const [errores, setErrores] = useState<ErroresPreinscripcion>({})
   const [resumen, setResumen] = useState<ErroresResumen | null>(null)
   const [carreras, setCarreras] = useState<OpcionCarrera[] | null>(null)
@@ -48,7 +61,9 @@ export default function PreinscripcionPage() {
   const [recibo, setRecibo] = useState<Recibo | null>(null)
   const [avisoGuardado, setAvisoGuardado] = useState<string | null>(null)
   const [avisoError, setAvisoError] = useState<string | null>(null)
-  const [pasoRestaurado, setPasoRestaurado] = useState<string | null>(null)
+  const [pasoRestaurado, setPasoRestaurado] = useState<string | null>(() =>
+    borradorLocal ? `Recuperamos tu borrador guardado a las ${formatearHora(borradorLocal.guardadoEn)}.` : null,
+  )
   const tituloPaso = useRef<HTMLHeadingElement>(null)
   const primerRender = useRef(true)
   const timerServidor = useRef<number | undefined>(undefined)
@@ -59,15 +74,9 @@ export default function PreinscripcionPage() {
     [carreras, datos.carreraId],
   )
 
-  // Carga inicial: carreras y borrador (local primero, luego servidor si no hay local).
+  // Carga inicial: carreras y borrador desde la API (única fuente de datos personales).
   useEffect(() => {
     const controlador = new AbortController()
-    const local = leerBorrador(window.localStorage)
-    if (local) {
-      setDatos(local.datos)
-      setPaso(Math.min(local.paso, PASOS_PREINSCRIPCION.length - 1))
-      setPasoRestaurado(`Recuperamos tu borrador guardado a las ${formatearHora(local.guardadoEn)}.`)
-    }
     apiPreinscripcion
       .carreras(controlador.signal)
       .then(setCarreras)
@@ -75,36 +84,37 @@ export default function PreinscripcionPage() {
         if (e instanceof DOMException && e.name === 'AbortError') return
         setEstadoCarreras(e instanceof ErrorApi ? e.message : 'No pudimos cargar las carreras.')
       })
-    if (!local) {
-      apiPreinscripcion
-        .obtenerBorrador(controlador.signal)
-        .then((remoto) => {
-          if (remoto) {
-            setDatos({ ...DATOS_VACIOS, ...remoto.datos })
-            setPaso(Math.min(remoto.paso, PASOS_PREINSCRIPCION.length - 1))
-            setPasoRestaurado('Recuperamos el borrador que dejaste guardado en el campus.')
-          }
-        })
-        .catch(() => undefined)
-    }
+    apiPreinscripcion
+      .obtenerBorrador(controlador.signal)
+      .then((remoto) => {
+        if (!remoto) return
+        borradorIdRef.current = remoto.id
+        setDatos({ ...DATOS_VACIOS, ...remoto.datos })
+        setPaso(Math.min(remoto.paso, PASOS_PREINSCRIPCION.length - 1))
+        setPasoRestaurado('Recuperamos el borrador que dejaste guardado en el campus.')
+      })
+      .catch(() => undefined)
     return () => controlador.abort()
   }, [])
 
-  // Autosave: local inmediato, servidor con demora para no saturar la red.
+  // Autosave: el servidor guarda los datos; localStorage solo guarda paso e id (sin PII).
   useEffect(() => {
     if (primerRender.current) {
       primerRender.current = false
       return
     }
     if (estado !== 'editando') return
-    guardarBorrador(window.localStorage, datos, paso)
-    setAvisoGuardado('Borrador guardado en este dispositivo.')
     window.clearTimeout(timerServidor.current)
     timerServidor.current = window.setTimeout(() => {
+      setAvisoGuardado('Guardando borrador…')
       apiPreinscripcion
         .guardarBorrador(datos, paso)
-        .then(() => setAvisoGuardado('Borrador guardado en el campus.'))
-        .catch(() => setAvisoGuardado('Sin conexión: el borrador queda guardado en este dispositivo.'))
+        .then((id) => {
+          if (id) borradorIdRef.current = id
+          guardarBorrador(window.localStorage, paso, borradorIdRef.current)
+          setAvisoGuardado('Borrador guardado en el campus.')
+        })
+        .catch(() => setAvisoGuardado('Sin conexión: se reintentará al volver a editar.'))
     }, 800)
     return () => window.clearTimeout(timerServidor.current)
   }, [datos, paso, estado])

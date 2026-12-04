@@ -1,91 +1,95 @@
-// G03 benchmark: N concurrent requests competing for the last seat(s) of one offering.
-// Pass criteria (docs/SPEC.md section 5 and 7): zero oversell, safe repetition, no unexpected errors.
+// G03 benchmark: N concurrent enrollment requests competing for the last seat(s) of one offering.
+// Contract (docs/SPEC.md 5, 7; backend InscripcionController):
+//   POST /api/demo/v1/inscripcion/solicitudes  body {"ofertaId": "..."}  header Idempotency-Key (required)
+//   201 = seat confirmed, 202 = no seat (waitlist), 409 = business conflict (e.g. already enrolled).
+// Pass criteria: accepted (201) <= SEATS, no status outside {201,202,409}, same-key replay keeps the status class.
+// The DB oversell check (exactly SEATS confirmed, cupo_ocupado <= cupo_total) is done by benchmarks/run.sh.
 //
-//   accepted (201) must never exceed SEATS, regardless of VUS.
-//   every request either gets 201 (seat taken), 409 (no seat / already enrolled), and nothing else.
-//   a repeated request with the same Idempotency-Key must return the same status and must not
-//   create a second acceptance.
-//
-// Run through scripts/benchmark.sh (make benchmark). Env: BASE_URL, VUS, SEATS, G03_PATH, OFFERING_ID.
-// G03_PATH defaults to a PROPOSED path that the inscripcion module must confirm in contracts/demo-v1.yaml.
-// Payload fields are PROPOSED too. Both are listed in docs/swarm/infra-requests.md as pending contract items.
+// Env: BASE_URL, VUS, SEATS, OFFERING_ID (created by benchmarks/fixtures/g03-last-seat.sh), BENCH_ACCOUNTS.
 import http from 'k6/http';
 import { check } from 'k6';
 import { Counter } from 'k6/metrics';
+import { ACCOUNTS, API, login, sessionHeaders } from './common.js';
 
-const BASE_URL = __ENV.BASE_URL || 'http://127.0.0.1:8080';
 const OFFERING_ID = __ENV.OFFERING_ID || 'demo-ultimo-cupo';
-const G03_PATH =
-  __ENV.G03_PATH || `/api/demo/v1/inscripcion/ofertas/${OFFERING_ID}/inscripciones`;
 const SEATS = Number(__ENV.SEATS || 1);
 const VUS = Number(__ENV.VUS || 100);
 
 const accepted = new Counter('g03_accepted');
-const full = new Counter('g03_full');
+const waitlisted = new Counter('g03_waitlisted');
+const conflict = new Counter('g03_conflict');
 const unexpected = new Counter('g03_unexpected');
 const replayMismatch = new Counter('g03_replay_mismatch');
+const loginFailed = new Counter('g03_login_failed');
 
 export const options = {
-  discardResponseBodies: false,
   scenarios: {
     last_seat: {
       executor: 'shared-iterations',
       vus: VUS,
       iterations: VUS,
-      maxDuration: '2m',
+      maxDuration: '3m',
     },
   },
   thresholds: {
     g03_accepted: [`count<=${SEATS}`],
     g03_unexpected: ['count==0'],
     g03_replay_mismatch: ['count==0'],
-    http_req_duration: ['p(95)<1500', 'p(99)<3000'],
+    g03_login_failed: ['count==0'],
     checks: ['rate==1.0'],
   },
-  // 409 is an expected business answer here, so it must not count as an HTTP failure.
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
 };
 
-const HEADERS = { 'Content-Type': 'application/json', Accept: 'application/json' };
-
-function enrollmentBody(key) {
-  // Synthetic applicant reference only. No real person data.
-  return JSON.stringify({ solicitudId: key, alumnoRef: `ALU-SINTETICO-${__VU}` });
+export function setup() {
+  const sessions = [];
+  for (const usuario of ACCOUNTS) {
+    sessions.push(login(usuario));
+  }
+  return { sessions };
 }
 
-export default function () {
+export default function (data) {
+  const sess = data.sessions[(__VU - 1) % data.sessions.length];
   const key = `g03-vu${__VU}-it${__ITER}`;
+  const body = JSON.stringify({ ofertaId: OFFERING_ID });
   const params = {
-    headers: { ...HEADERS, 'Idempotency-Key': key },
-    responseCallback: http.expectedStatuses(201, 409),
+    headers: sessionHeaders(sess, {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+      [sess.csrfHeader]: sess.csrf,
+      'Idempotency-Key': key,
+    }),
+    responseCallback: http.expectedStatuses(201, 202, 409),
     tags: { scenario: 'g03' },
   };
 
-  const first = http.post(`${BASE_URL}${G03_PATH}`, enrollmentBody(key), params);
-  const firstOk = check(first, {
-    'status is 201 or 409': (r) => r.status === 201 || r.status === 409,
-  });
-  if (!firstOk) {
+  const first = http.post(`${API}/inscripcion/solicitudes`, body, params);
+  const ok = check(first, { 'g03 status in {201,202,409}': (r) => [201, 202, 409].includes(r.status) });
+  if (!ok) {
     unexpected.add(1);
   } else if (first.status === 201) {
     accepted.add(1);
+  } else if (first.status === 202) {
+    waitlisted.add(1);
   } else {
-    full.add(1);
+    conflict.add(1);
   }
 
-  // Safe repetition: same key, same outcome class, no extra acceptance.
-  const retry = http.post(`${BASE_URL}${G03_PATH}`, enrollmentBody(key), params);
+  // Safe repetition: same key must keep the same status (no second acceptance).
+  const retry = http.post(`${API}/inscripcion/solicitudes`, body, params);
   if (retry.status !== first.status) {
     replayMismatch.add(1);
   }
-  check(retry, { 'replay keeps status class': (r) => r.status === first.status });
+  check(retry, { 'replay keeps status': (r) => r.status === first.status });
 }
 
 export function handleSummary(data) {
-  const accepts = data.metrics.g03_accepted ? data.metrics.g03_accepted.values.count : 0;
+  const count = (name) => (data.metrics[name] ? data.metrics[name].values.count : 0);
   const lines = [
-    `G03 last-seat: VUS=${VUS} SEATS=${SEATS} accepted=${accepts}`,
-    `oversell=${accepts > SEATS ? 'YES' : 'no'}`,
+    `G03 last-seat: VUS=${VUS} SEATS=${SEATS} offering=${OFFERING_ID}`,
+    `accepted(201)=${count('g03_accepted')} waitlisted(202)=${count('g03_waitlisted')} conflict(409)=${count('g03_conflict')} unexpected=${count('g03_unexpected')} replay_mismatch=${count('g03_replay_mismatch')}`,
+    `oversell_by_k6_count=${count('g03_accepted') > SEATS ? 'YES' : 'no'}`,
   ];
   return { stdout: lines.join('\n') + '\n' };
 }

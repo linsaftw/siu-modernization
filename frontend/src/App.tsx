@@ -12,12 +12,15 @@ import Araucano from './features/admin/Araucano'
 import Pagos from './features/admin/Pagos'
 import Simulador from './features/admin/Simulador'
 import Tablero from './features/admin/Tablero'
+import CurriculaAlumno from './features/curricula/CurriculaAlumno'
+import InteropPage from './features/interop/InteropPage'
 
 // Shell mínimo sin router externo: el mapa de rutas vive aquí y cada pantalla es dueña de su contenido.
 const ENLACES: { ruta: string; etiqueta: string }[] = [
   { ruta: '/preinscripcion', etiqueta: 'Preinscripción' },
   { ruta: '/inscripcion', etiqueta: 'Inscripción a materias' },
   { ruta: '/notas', etiqueta: 'Mis notas' },
+  { ruta: '/curricula', etiqueta: 'Plan de estudios y correlativas' },
   { ruta: '/recuperar-acceso', etiqueta: 'Recuperar el acceso' },
   { ruta: '/docente/oferta', etiqueta: 'Mi oferta docente' },
   { ruta: '/docente/comisiones/c1/acta', etiqueta: 'Acta de calificaciones' },
@@ -25,6 +28,7 @@ const ENLACES: { ruta: string; etiqueta: string }[] = [
   { ruta: '/admin/simulador', etiqueta: 'Simulador de oferta' },
   { ruta: '/admin/araucano', etiqueta: 'Salida Araucano' },
   { ruta: '/admin/pagos', etiqueta: 'Pagos y conciliación' },
+  { ruta: '/interop', etiqueta: 'Interoperabilidad' },
 ]
 
 function rutaActual(): string {
@@ -68,13 +72,14 @@ function NoEncontrada() {
 
 const DOCENTE = ['DOCENTE', 'ADMIN']
 const ADMIN = ['ADMIN']
+const ANALISTA = ['ANALISTA', 'ADMIN']
 
 function resolver(ruta: string): ReactNode {
   const acta = /^\/docente\/comisiones\/([^/]+)\/acta$/.exec(ruta)
   if (acta)
     return (
       <RequiereSesion roles={DOCENTE}>
-        <NotasActa comisionId={decodeURIComponent(acta[1])} />
+        <NotasActa key={acta[1]} comisionId={decodeURIComponent(acta[1])} />
       </RequiereSesion>
     )
   switch (ruta) {
@@ -88,8 +93,16 @@ function resolver(ruta: string): ReactNode {
       return <InscripcionPage />
     case '/notas':
       return <NotasPage />
+    case '/curricula':
+      return <CurriculaAlumno />
     case '/recuperar-acceso':
       return <RecuperacionAccesoPage />
+    case '/interop':
+      return (
+        <RequiereSesion roles={ANALISTA}>
+          <InteropPage />
+        </RequiereSesion>
+      )
     case '/docente/oferta':
       return (
         <RequiereSesion roles={DOCENTE}>

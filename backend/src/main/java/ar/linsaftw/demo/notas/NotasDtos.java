@@ -84,4 +84,20 @@ public final class NotasDtos {
 			String actor,
 			Instant ocurridoEn) {
 	}
+
+	/**
+	 * Acta vista por comision (GET /notas/comisiones/{id}/acta). Escala en numeros JSON, como la consume
+	 * la UI docente. Datos de alumno solo seudonimos sinteticos: legajo y nombre sintetico.
+	 */
+	public record ActaComisionRespuesta(UUID actaId, String estado, EscalaComisionRespuesta escala,
+			List<AlumnoActaRespuesta> alumnos) {
+	}
+
+	public record EscalaComisionRespuesta(BigDecimal minimo, BigDecimal maximo, int decimales,
+			BigDecimal notaAprobacion) {
+	}
+
+	public record AlumnoActaRespuesta(String inscripcionId, String legajoSintetico, String nombreSintetico,
+			String calificacion) {
+	}
 }

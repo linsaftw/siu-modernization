@@ -87,7 +87,7 @@ class ControladorAcceso {
         }
         SecurityContext contexto = SecurityContextHolder.createEmptyContext();
         contexto.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + principal.rol().name()))));
+                principal, null, AutoridadesAcceso.de(principal)));
         CONTEXTO_SESION.saveContext(contexto, request, response);
         HttpSession sesion = request.getSession(false);
         sesiones.registerNewSession(sesion.getId(), principal);

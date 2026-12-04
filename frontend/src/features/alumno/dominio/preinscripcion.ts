@@ -3,6 +3,10 @@
 
 export type TipoDocumento = 'DNI' | 'PASAPORTE'
 
+export type Turno = 'MANANA' | 'TARDE' | 'NOCHE' | 'DISTANCIA'
+
+export const TURNOS: readonly Turno[] = ['MANANA', 'TARDE', 'NOCHE', 'DISTANCIA']
+
 export interface DatosPreinscripcion {
   nombre: string
   apellido: string
@@ -11,8 +15,15 @@ export interface DatosPreinscripcion {
   fechaNacimiento: string // AAAA-MM-DD
   correo: string
   telefono: string
+  domicilioCalle: string
+  domicilioNumero: string
+  localidad: string
+  codigoPostal: string
+  turno: Turno | ''
   carreraId: string
   sede: string
+  aceptaDatos: boolean
+  aceptaVeracidad: boolean
 }
 
 export const DATOS_VACIOS: DatosPreinscripcion = {
@@ -23,8 +34,15 @@ export const DATOS_VACIOS: DatosPreinscripcion = {
   fechaNacimiento: '',
   correo: '',
   telefono: '',
+  domicilioCalle: '',
+  domicilioNumero: '',
+  localidad: '',
+  codigoPostal: '',
+  turno: '',
   carreraId: '',
   sede: '',
+  aceptaDatos: false,
+  aceptaVeracidad: false,
 }
 
 export type CampoPreinscripcion = keyof DatosPreinscripcion
@@ -128,6 +146,37 @@ export function validarCampo(
       if (!/^\+?[\d\s()-]{6,20}$/.test(v)) return 'El teléfono solo puede tener números, espacios, guiones, paréntesis y un + inicial.'
       return undefined
     }
+    case 'domicilioCalle': {
+      const v = normalizarTexto(datos.domicilioCalle)
+      if (!v) return 'Ingresá la calle de tu domicilio.'
+      if (v.length > 120) return 'La calle no puede superar los 120 caracteres.'
+      return undefined
+    }
+    case 'domicilioNumero': {
+      const v = normalizarTexto(datos.domicilioNumero)
+      if (!v) return 'Ingresá la altura o número del domicilio.'
+      if (v.length > 10) return 'El número no puede superar los 10 caracteres.'
+      return undefined
+    }
+    case 'localidad': {
+      const v = normalizarTexto(datos.localidad)
+      if (!v) return 'Ingresá tu localidad.'
+      if (v.length > 80) return 'La localidad no puede superar los 80 caracteres.'
+      return undefined
+    }
+    case 'codigoPostal': {
+      const v = normalizarTexto(datos.codigoPostal).toUpperCase()
+      if (!v) return 'Ingresá tu código postal.'
+      // Mismo formato que el backend (ReglasCampos): letra opcional, 4 dígitos, hasta 3 letras finales.
+      if (!/^[A-Z]?\d{4}[A-Z]{0,3}$/.test(v)) return 'El código postal tiene un formato inválido. Ejemplo: 1648 o C1648ABC.'
+      return undefined
+    }
+    case 'turno':
+      return (TURNOS as readonly string[]).includes(datos.turno) ? undefined : 'Elegí un turno.'
+    case 'aceptaDatos':
+      return datos.aceptaDatos ? undefined : 'Debés aceptar el tratamiento de tus datos para enviar.'
+    case 'aceptaVeracidad':
+      return datos.aceptaVeracidad ? undefined : 'Debés declarar que los datos son veraces para enviar.'
     case 'carreraId':
       return datos.carreraId ? undefined : 'Elegí la carrera a la que querés preinscribirte.'
     case 'sede':
@@ -165,5 +214,9 @@ export function normalizarDatos(datos: DatosPreinscripcion): DatosPreinscripcion
     numeroDocumento: normalizarDocumento(datos.numeroDocumento),
     correo: normalizarTexto(datos.correo).toLowerCase(),
     telefono: datos.telefono.trim(),
+    domicilioCalle: normalizarTexto(datos.domicilioCalle),
+    domicilioNumero: normalizarTexto(datos.domicilioNumero),
+    localidad: normalizarTexto(datos.localidad),
+    codigoPostal: normalizarTexto(datos.codigoPostal).toUpperCase(),
   }
 }

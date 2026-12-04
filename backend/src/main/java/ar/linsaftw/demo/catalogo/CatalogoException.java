@@ -34,6 +34,10 @@ public class CatalogoException extends RuntimeException {
 		return new CatalogoException(HttpStatus.BAD_REQUEST, "Solicitud invalida", detalle);
 	}
 
+	static CatalogoException prohibido(String detalle) {
+		return new CatalogoException(HttpStatus.FORBIDDEN, "Prohibido", detalle);
+	}
+
 	static CatalogoException reglaDeNegocio(String detalle) {
 		return new CatalogoException(HttpStatus.UNPROCESSABLE_CONTENT, "Regla de negocio", detalle);
 	}

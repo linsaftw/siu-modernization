@@ -30,8 +30,8 @@ for (const { ruta, titulo, slug, journey } of PANTALLAS) {
 }
 
 // Estados de error de la API alumno: la UI debe anunciar el mensaje del servidor (formato {codigo, mensaje}).
-async function fallarApiAlumno(page: Page, estado: number, cuerpo: object, cabeceras: Record<string, string> = {}) {
-  await page.route('**/api/demo/v1/alumno/**', (ruta) =>
+async function fallarApiAlumno(page: Page, patron: string, estado: number, cuerpo: object, cabeceras: Record<string, string> = {}) {
+  await page.route(patron, (ruta) =>
     ruta.fulfill({
       status: estado,
       contentType: 'application/json',
@@ -42,7 +42,7 @@ async function fallarApiAlumno(page: Page, estado: number, cuerpo: object, cabec
 }
 
 test('G01 error 503 de carreras: muestra mensaje accionable y anuncia el error', async ({ page }, testInfo) => {
-  await fallarApiAlumno(page, 503, { codigo: 'SERVICIO_NO_DISPONIBLE', mensaje: 'El servicio no está disponible. Intentá más tarde.' })
+  await fallarApiAlumno(page, '**/api/demo/v1/catalogo/carreras', 503, { codigo: 'SERVICIO_NO_DISPONIBLE', mensaje: 'El servicio no está disponible. Intentá más tarde.' })
   // Borrador sintético en el paso 3 (carrera, índice 2): la pantalla abre directamente donde falla la carga.
   await page.addInitScript(() => {
     window.localStorage.setItem(
@@ -56,7 +56,8 @@ test('G01 error 503 de carreras: muestra mensaje accionable y anuncia el error',
 })
 
 test('G04 rate limit 429: el pedido de enlace indica cuándo reintentar', async ({ page }, testInfo) => {
-  await page.route('**/api/demo/v1/alumno/acceso/recuperacion', (ruta) =>
+  // Ruta real: POST /api/demo/v1/acceso/recuperaciones. Mock de 429 (el límite real requiere arranque dedicado con DEMO_ACCESO_RECUPERACIONPORIP bajo).
+  await page.route('**/api/demo/v1/acceso/recuperaciones', (ruta) =>
     ruta.fulfill({
       status: 429,
       contentType: 'application/json',
@@ -72,7 +73,7 @@ test('G04 rate limit 429: el pedido de enlace indica cuándo reintentar', async 
 })
 
 test('G04 respuesta uniforme: pedido de enlace muestra el mismo aviso exista o no la cuenta', async ({ page }) => {
-  await page.route('**/api/demo/v1/alumno/acceso/recuperacion', (ruta) =>
+  await page.route('**/api/demo/v1/acceso/recuperaciones', (ruta) =>
     ruta.fulfill({ status: 202, contentType: 'application/json', body: JSON.stringify({}) }),
   )
   await page.goto('/recuperar-acceso')

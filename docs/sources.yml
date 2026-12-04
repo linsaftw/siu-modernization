@@ -3,7 +3,7 @@ sources:
   - {name: framework, url: https://github.com/SIU-Toba/framework, head: 04dda8aa74f57d06f4069735e36bc8e9a563b595, latest_tag: v3.5.2, baseline_tag: v3.4.3, baseline_sha: e7efa797e776ae82ae7f5acdadb6ed1a220110ca, php: ">=8.3", licence: "licencia.txt (SIU-TOBA use/copy/modify/distribute, keep notices, record changes)", class: A}
   - {name: rest, url: https://github.com/SIU-Toba/rest, head: a4649aee7f22dc824fcfc670d20d8c3ed12c8658, tag: v4.1.0, licence: "none found at root, GitHub metadata null", class: B}
   - {name: template-proyecto-toba, head: 8a78e30ecbf49279fc54d7c1d218c8c465530c51, tag: v0.10, licence: none found, class: B}
-  - {name: js-app-launcher, head: 4234a0ac39abefc9d4a798678df0aa51be89997b, tag: v1.0.7, licence: none found, class: B}
+  - {name: js-app-launcher, head: 4234a0ac39abefc9d4a798678df0aa51be89997b, tag: v1.0.7, licence: "MIT declared in package.json and bower.json (checked 2026-12-03); no LICENSE file at root, so the manifest is the only grant", class: A-manifest, note: "upstream/js-app-launcher is reference-only; no code copied"}
   - {name: jwt-session, head: aee82f9952d0953c778eea8832858835776fe9a8, tag: v2.0.0, licence: none found, class: B}
   - {name: jwt-util, head: f321b5a68a4ed97d4ad0df2128de97af575c8699, tag: v2.1.0, licence: none found, class: B}
   - {name: docker-php, head: 5f065617dc590ed1ccc8c60254ae2136f9cdc7c1, tag: v1.6.0, licence: none found, class: B}

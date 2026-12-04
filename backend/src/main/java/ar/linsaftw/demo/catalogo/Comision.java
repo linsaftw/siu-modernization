@@ -46,6 +46,10 @@ public class Comision {
 	@Column(name = "docente_sintetico", nullable = false, length = 120)
 	private String docenteSintetico;
 
+	/** Usuario de acceso del docente titular (V204). Nulo si la comision no tiene docente con cuenta. */
+	@Column(name = "docente_usuario", length = 64)
+	private String docenteUsuario;
+
 	@Column(name = "cupo_total", nullable = false)
 	private int cupoTotal;
 
@@ -85,6 +89,10 @@ public class Comision {
 	public LocalTime getHoraInicio() { return horaInicio; }
 	public LocalTime getHoraFin() { return horaFin; }
 	public String getDocenteSintetico() { return docenteSintetico; }
+
+	public String getDocenteUsuario() { return docenteUsuario; }
+
+	public void asignarDocenteUsuario(String usuario) { this.docenteUsuario = usuario; }
 	public int getCupoTotal() { return cupoTotal; }
 	public int getCupoOcupado() { return cupoOcupado; }
 	public Tipos.EstadoComision getEstado() { return estado; }

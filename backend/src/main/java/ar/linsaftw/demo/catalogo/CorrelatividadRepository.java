@@ -9,6 +9,8 @@ public interface CorrelatividadRepository extends JpaRepository<Correlatividad, 
 
 	boolean existsByMateriaIdAndRequiereMateriaId(Long materiaId, Long requiereMateriaId);
 
+	List<Correlatividad> findByMateriaIdOrderByIdAsc(Long materiaId);
+
 	/** Aristas de correlatividad de todas las materias de un plan (para validar ciclos y evaluar cursadas). */
 	@Query("select c from Correlatividad c, Materia m where c.materiaId = m.id and m.planId = :planId order by c.id")
 	List<Correlatividad> findByPlanId(@Param("planId") Long planId);

@@ -246,6 +246,34 @@ public class PagosRepositorio {
 		return rs.getObject(columna, OffsetDateTime.class).toInstant();
 	}
 
+	/** Lectura de operaciones fixture (sandbox) para la conciliacion de administracion. */
+	public List<OperacionSandbox> listarOperaciones() {
+		return jdbc.sql("""
+				SELECT id, referencia, monto, moneda, estado FROM pago_orden
+				ORDER BY creado_en, referencia
+				""")
+				.query((rs, n) -> new OperacionSandbox(rs.getObject("id", UUID.class), rs.getString("referencia"),
+						rs.getBigDecimal("monto"), rs.getString("moneda").trim(), rs.getString("estado")))
+				.list();
+	}
+
+	/** Lectura de asientos contables del sandbox, con la referencia de la orden acreditada. */
+	public List<AsientoSandbox> listarAsientos() {
+		return jdbc.sql("""
+				SELECT o.referencia, a.monto FROM pago_asiento a
+				JOIN pago_orden o ON o.id = a.orden_id
+				ORDER BY a.fecha, o.referencia
+				""")
+				.query((rs, n) -> new AsientoSandbox(rs.getString("referencia"), rs.getBigDecimal("monto")))
+				.list();
+	}
+
+	public record OperacionSandbox(UUID id, String referencia, BigDecimal monto, String moneda, String estado) {
+	}
+
+	public record AsientoSandbox(String referencia, BigDecimal monto) {
+	}
+
 	public record NuevaOrden(UUID id, String pagadorRef, String institucionCodigo, String concepto,
 			BigDecimal monto, String moneda, String referencia, String idempotencyKey, String huellaSolicitud,
 			Instant ahora) {

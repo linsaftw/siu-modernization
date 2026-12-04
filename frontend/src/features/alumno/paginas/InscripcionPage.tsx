@@ -57,13 +57,10 @@ export default function InscripcionPage() {
     return () => controlador.abort()
   }, [])
 
+  // La oferta anterior se descarta en el cambio de carrera (evento), no dentro del efecto.
   useEffect(() => {
-    if (!carreraId) {
-      setOferta(null)
-      return
-    }
+    if (!carreraId) return
     const controlador = new AbortController()
-    setOferta(null)
     apiInscripcion
       .oferta(carreraId, controlador.signal)
       .then(setOferta)
@@ -142,7 +139,10 @@ export default function InscripcionPage() {
             id="ins-carrera"
             etiqueta="Carrera"
             value={carreraId}
-            onChange={(e) => setCarreraId(e.target.value)}
+            onChange={(e) => {
+              setCarreraId(e.target.value)
+              setOferta(null)
+            }}
           >
             <option value="">Elegí una carrera</option>
             {carreras.map((c) => (

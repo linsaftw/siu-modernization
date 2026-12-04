@@ -1,0 +1,26 @@
+# Pedidos de cambio de dependencias y build (para el master)
+
+Estado: pendientes. Ningún cambio aplicado. Origen: pasada de seguridad y licencias (ver `docs/SECURITY.md`).
+
+## 1. Plugin CycloneDX en el build del backend (opcional, recomendado)
+
+- Qué: agregar `org.cyclonedx:cyclonedx-maven-plugin` (2.9.1 o la vigente) al `<build><plugins>` de `backend/pom.xml`, con `makeBom` en la fase `package` y salida JSON 1.6.
+- Por qué: hoy el SBOM del backend se generó con la CLI en Docker (`maven:3.9-eclipse-temurin-25`). Sin el plugin en el pom, CI no puede regenerarlo ni publicarlo.
+- Cuándo: después del primer ciclo de CI verde. No bloquea el gate actual.
+- Comando de referencia (sin editar el pom, ya probado): `docker run --rm -v "$PWD/backend:/src" -w /src maven:3.9-eclipse-temurin-25 mvn -B -ntp org.cyclonedx:cyclonedx-maven-plugin:2.9.1:makeBom -DoutputFormat=json -DoutputName=backend-bom -DschemaVersion=1.6`
+
+## 2. Pasos de seguridad en CI (`.github/workflows/ci.yml`)
+
+- Qué: agregar un job `security` con (a) gitleaks sobre el diff del PR, (b) `npm audit --omit=dev --audit-level=high` en `frontend/`, (c) Trivy `sbom` sobre los SBOM generados.
+- Por qué: hoy CI no ejecuta ningún paso de seguridad (ver `docs/SECURITY.md`, sección 8).
+- Nota: es cambio de workflow, no de dependencias; lo debe aplicar quien tenga dueño del CI.
+
+## 3. Imagen frontend con usuario explícito
+
+- Qué: en `deploy/frontend.Dockerfile`, etapa `runtime`, agregar `USER 101` (usuario de `nginxinc/nginx-unprivileged`), verificado con `docker image inspect`.
+- Por qué: Trivy DS-0002 lo marca como HIGH; el falso positivo es probable pero no está verificado.
+
+## 4. No pedido
+
+- No hay cambios de versiones: `npm audit` y Trivy no reportan vulnerabilidades en las dependencias actuales.
+- No se pide cambiar licencias: no hay copyleft fuerte; las notas de licencias están en `docs/SECURITY.md`, sección 3.

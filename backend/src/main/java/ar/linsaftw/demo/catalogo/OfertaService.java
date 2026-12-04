@@ -1,5 +1,6 @@
 package ar.linsaftw.demo.catalogo;
 
+import ar.linsaftw.demo.catalogo.CatalogoDtos.ComisionDocenteDto;
 import ar.linsaftw.demo.catalogo.CatalogoDtos.ComisionDto;
 import ar.linsaftw.demo.catalogo.CatalogoDtos.CrearComisionRequest;
 import ar.linsaftw.demo.catalogo.CatalogoDtos.CrearPeriodoRequest;
@@ -8,6 +9,7 @@ import ar.linsaftw.demo.catalogo.CatalogoDtos.TurnoDto;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -32,12 +34,14 @@ public class OfertaService {
 	private final PeriodoLectivoRepository periodos;
 	private final ComisionRepository comisiones;
 	private final MateriaRepository materias;
+	private final CorrelatividadRepository correlatividades;
 
 	public OfertaService(PeriodoLectivoRepository periodos, ComisionRepository comisiones,
-			MateriaRepository materias) {
+			MateriaRepository materias, CorrelatividadRepository correlatividades) {
 		this.periodos = periodos;
 		this.comisiones = comisiones;
 		this.materias = materias;
+		this.correlatividades = correlatividades;
 	}
 
 	public static LocalTime[] franjaDe(Tipos.Turno turno) {
@@ -47,6 +51,38 @@ public class OfertaService {
 	public List<TurnoDto> listarTurnos() {
 		return Arrays.stream(Tipos.Turno.values())
 				.map(t -> new TurnoDto(t.name(), etiquetaTurno(t), FRANJAS.get(t)[0], FRANJAS.get(t)[1]))
+				.toList();
+	}
+
+	/**
+	 * Comisiones cuyo docente titular es el usuario de la sesion. Solo lectura; el usuario sale del
+	 * principal autenticado, nunca de un parametro del cliente.
+	 */
+	@Transactional(readOnly = true)
+	public List<ComisionDocenteDto> comisionesDeDocente(String docenteUsuario) {
+		List<Comision> mias = comisiones.findByDocenteUsuarioOrderByPeriodoIdAscMateriaIdAscCodigoAsc(docenteUsuario);
+		if (mias.isEmpty()) {
+			return List.of();
+		}
+		Map<Long, String> nombres = new HashMap<>();
+		materias.findAll().forEach(m -> nombres.put(m.getId(), m.getNombre()));
+		return mias.stream().map(c -> new ComisionDocenteDto(String.valueOf(c.getId()),
+				nombres.getOrDefault(c.getMateriaId(), "Materia sintetica " + c.getMateriaId()),
+				c.getTurno().name(), c.getCupoTotal(), c.getCupoOcupado(),
+				correlativasDe(c.getMateriaId(), nombres))).toList();
+	}
+
+	/** Vincula el docente titular (usuario de acceso) a una comision. Lo usa el seeder demo. */
+	@Transactional
+	public void asignarDocenteUsuario(Long comisionId, String docenteUsuario) {
+		Comision c = comisiones.findById(comisionId)
+				.orElseThrow(() -> CatalogoException.noEncontrado("Comision", comisionId));
+		c.asignarDocenteUsuario(docenteUsuario);
+	}
+
+	private List<String> correlativasDe(Long materiaId, Map<Long, String> nombres) {
+		return correlatividades.findByMateriaIdOrderByIdAsc(materiaId).stream()
+				.map(r -> nombres.getOrDefault(r.getRequiereMateriaId(), "Materia sintetica " + r.getRequiereMateriaId()))
 				.toList();
 	}
 

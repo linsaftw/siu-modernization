@@ -111,6 +111,14 @@ public final class CatalogoDtos {
 			LocalDate finExamenes) {
 	}
 
+	/** Oferta vista por el docente titular (GET /catalogo/docentes/me/comisiones). Sin datos de otros docentes. */
+	public record ComisionDocenteDto(String id, String materia, String turno, int cupo, int inscriptos,
+			List<String> correlativas) {
+	}
+
+	public record ComisionesDocenteRespuesta(List<ComisionDocenteDto> comisiones) {
+	}
+
 	public record ComisionDto(Long id, Long materiaId, Long periodoId, String codigo, Tipos.Turno turno, String sede,
 			List<String> dias, LocalTime horaInicio, LocalTime horaFin, String docenteSintetico, int cupoTotal,
 			int cupoOcupado, int cupoDisponible, Tipos.EstadoComision estado) {

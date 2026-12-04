@@ -1,0 +1,9 @@
+# Override solo para la pila de benchmark (proyecto propio, puertos propios).
+# Sube los limites de login del backend para que las rafagas de setup no den 429.
+# Produccion y la pila demo mantienen los defaults (20/usuario, 30/IP por 15 min).
+# Uso: COMPOSE_PROJECT_NAME/-p propio + -f docker-compose.yml -f benchmarks/compose.bench.yml
+services:
+  app:
+    environment:
+      DEMO_ACCESO_LOGIN_POR_IP: "100000"
+      DEMO_ACCESO_LOGIN_POR_USUARIO: "100000"

@@ -1,5 +1,6 @@
 package ar.linsaftw.demo.tablero;
 
+import ar.linsaftw.demo.tablero.TableroDtos.AgregadosRespuesta;
 import ar.linsaftw.demo.tablero.TableroDtos.Diccionario;
 import ar.linsaftw.demo.tablero.TableroDtos.Filtros;
 import ar.linsaftw.demo.tablero.TableroDtos.Respuesta;
@@ -28,7 +29,7 @@ import java.util.regex.Pattern;
 @RequestMapping("/api/demo/v1/tablero")
 class TableroController {
 
-	private static final Set<String> ROLES_LECTURA = Set.of("ROLE_ANALISTA", "ROLE_ADMINISTRADOR");
+	private static final Set<String> ROLES_LECTURA = Set.of("ROLE_ANALISTA", "ROLE_ADMIN");
 	private static final Pattern CODIGO = Pattern.compile("[A-Za-z0-9._-]{1,32}");
 	private static final Pattern PERIODO = Pattern.compile("\\d{4}-[12]");
 
@@ -49,6 +50,24 @@ class TableroController {
 		Indicador ind = resolver(indicador);
 		return new Diccionario(completo.kMinimoNormativo(), completo.kActual(), completo.reglaSupresion(),
 				TableroDiccionario.de(ind));
+	}
+
+	/**
+	 * Agregados de retencion por carrera para W02: GET /tablero/agregados?institucion&periodo&carrera.
+	 * El periodo es obligatorio. Grupos con poblacion menor que k vienen suprimidos (sin cifras).
+	 */
+	@GetMapping("/agregados")
+	AgregadosRespuesta agregados(
+			@RequestParam(name = "institucion") String institucion,
+			@RequestParam(name = "periodo") String periodo,
+			@RequestParam(name = "carrera", required = false) String carrera,
+			Authentication auth) {
+		exigirLectura(auth);
+		if (periodo == null) {
+			throw badRequest("periodo es obligatorio para agregados");
+		}
+		Filtros f = validar(Indicador.RETENCION, institucion, periodo, carrera, null, null);
+		return new AgregadosRespuesta(servicio.agregados(f.institucion(), f.periodo(), f.carrera()));
 	}
 
 	@GetMapping("/{indicador}")
