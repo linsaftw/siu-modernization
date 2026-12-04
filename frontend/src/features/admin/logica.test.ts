@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { claveIdempotencia, clavePeriodo, validarSalida } from './araucano'
+import { ARAUCANO_COLUMNAS, claveIdempotencia, clavePeriodo, contarFilas, validarSalida } from './araucano'
 import { conciliar, formatearMonto } from './pagos'
 import { MINIMO_GRUPO, porcentajeDecimal, publicarAgregados } from './tablero'
 import { simular, type Escenario } from './simulador'
@@ -71,23 +71,46 @@ describe('simulador: horas, cobertura e incertidumbre (W03)', () => {
   })
 })
 
-describe('araucano: validación de salida y claves (A01)', () => {
-  const columnas = ['clave', 'titulo', 'cantidad']
+describe('araucano: validación de salida y claves (A01, formato del backend)', () => {
+  const columnas = ARAUCANO_COLUMNAS
+  // Registro del archivo 1 con 8 campos separados por "|", como escribe AraucanoExportService.
+  const reg = (clave: string, titulo = 'LIC-SIST') =>
+    [clave, titulo, '2027', '', 'INGRESO_DIRECTO', 'UA-01', 'SEDE-CEN', ''].join('|')
 
-  it('valida una salida correcta con BOM', () => {
-    const r = validarSalida('﻿clave;titulo;cantidad\r\nT1;Lic;3\r\nT2;Prof;1\r\n', columnas)
-    expect(r).toMatchObject({ filas: 2, columnas: 3, valido: true, duplicados: [] })
+  it('valida una salida correcta con BOM y CRLF, sin encabezado', () => {
+    const r = validarSalida(`﻿${reg('ALU-000001')}\r\n${reg('ALU-000002')}\r\n`, columnas)
+    expect(r).toMatchObject({ filas: 2, columnas: 8, valido: true, duplicados: [] })
   })
 
-  it('detecta encabezado, columnas faltantes, clave vacía y duplicados', () => {
-    const r = validarSalida('clave;titulo\r\nT1;Lic\r\n;Prof;1\r\nT9;Lic;2\r\nT9;Lic;2\r\n', columnas)
+  it('rechaza un encabezado con ";" porque el backend no lo emite', () => {
+    const r = validarSalida(`alumno_id;codigo_titulo;anio_ingreso\r\n${reg('ALU-000001')}\r\n`, columnas)
     expect(r.valido).toBe(false)
-    expect(r.errores.map((e) => e.linea)).toEqual([1, 2, 3])
-    expect(r.duplicados).toEqual(['T9'])
+    expect(r.errores.map((e) => e.linea)).toEqual([1])
+  })
+
+  it('detecta columnas faltantes, clave vacía y duplicados', () => {
+    const r = validarSalida(
+      `ALU-000001|LIC|2027\r\n|LIC-SIST|2027|||INGRESO_DIRECTO|UA-01|SEDE-CEN\r\n${reg('ALU-000009')}\r\n${reg('ALU-000009')}\r\n`,
+      columnas,
+    )
+    expect(r.valido).toBe(false)
+    expect(r.errores.map((e) => e.linea)).toEqual([1, 2])
+    expect(r.duplicados).toEqual(['ALU-000009'])
+  })
+
+  it('no acepta un campo con ";" como separador válido', () => {
+    const r = validarSalida(`${reg('ALU-000001').replace(/\|/g, ';')}\r\n`, columnas)
+    expect(r.valido).toBe(false)
+    expect(r.errores[0].linea).toBe(1)
+  })
+
+  it('cuenta válidas y rechazadas igual que la validación', () => {
+    const texto = `${reg('ALU-000001')}\r\nBAD|solo\r\n${reg('ALU-000001')}\r\n`
+    expect(contarFilas(texto, columnas)).toEqual({ validas: 1, rechazadas: 2 })
   })
 
   it('detecta bytes de reemplazo (codificación no UTF-8)', () => {
-    const r = validarSalida('clave;titulo;cantidad\r\nT�;Lic;1\r\n', columnas)
+    const r = validarSalida(`ALU-�|LIC|2027|||||\r\n`, columnas)
     expect(r.errores[0].linea).toBe(0)
   })
 

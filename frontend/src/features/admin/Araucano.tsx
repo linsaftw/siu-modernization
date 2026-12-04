@@ -3,6 +3,8 @@ import { Button, DataTable, FormField, PageHeader, Panel, Receipt, Status } from
 import { mensajeDe, pedir } from '../docente/api'
 import {
   ARAUCANO_COLUMNAS,
+  ARAUCANO_LAYOUT,
+  ARAUCANO_SEPARADOR,
   clavePeriodo,
   contarFilas,
   sha256Hex,
@@ -23,7 +25,8 @@ type EntradaHistorial = {
 }
 
 // Pantalla por etapas: catalogo, periodo, validacion, generacion, historial y descarga.
-// Datos sinteticos: el formato oficial de Araucano no esta confirmado; las columnas son provisionales.
+// Formato: el mismo que emite AraucanoExportService (PROVISIONAL-V0): separador "|", sin encabezado, CRLF, UTF-8.
+// El layout oficial de SIU-Araucano no esta verificado; la pantalla lo declara en cada paso.
 // Archivo 1 (oferta) como salida de la pantalla; el backend exige rol administrador para exportar.
 const ARCHIVO_SALIDA = 1
 
@@ -76,7 +79,7 @@ export default function Araucano() {
       setValidacion(v)
       setConteo(c)
       setHash(h)
-      setDescarga(v.valido ? URL.createObjectURL(new Blob([texto], { type: 'text/csv;charset=utf-8' })) : null)
+      setDescarga(v.valido ? URL.createObjectURL(new Blob([texto], { type: 'text/plain;charset=utf-8' })) : null)
       secuencia.current += 1
       const entrada: EntradaHistorial = {
         id: String(secuencia.current),
@@ -101,11 +104,15 @@ export default function Araucano() {
         descripcion="Valida la salida por período antes de descargarla. Datos sintéticos: no se envía nada a sistemas reales."
       />
       <Status tipo="alerta">
-        Fixture sintético: el layout oficial de archivos de Araucano no está confirmado. Las columnas son provisionales.
+        Layout {ARAUCANO_LAYOUT}: formato provisional, no verificado contra el manual oficial de SIU-Araucano. Salida
+        sintética, no apta para Araucano real.
       </Status>
 
       <Panel titulo="1. Catálogo">
-        <p className="ui-field__ayuda">Columnas del archivo (provisionales): {ARAUCANO_COLUMNAS.join(';')}</p>
+        <p className="ui-field__ayuda">
+          Archivo 1 (oferta académica), {ARAUCANO_COLUMNAS.length} campos separados por "{ARAUCANO_SEPARADOR}", sin
+          encabezado, un registro por línea: {ARAUCANO_COLUMNAS.join(ARAUCANO_SEPARADOR)}
+        </p>
       </Panel>
 
       <Panel titulo="2. Período y generación">
@@ -189,13 +196,14 @@ export default function Araucano() {
                 { etiqueta: 'Período', valor: periodo },
                 { etiqueta: 'Filas válidas', valor: String(conteo.validas) },
                 { etiqueta: 'Filas rechazadas', valor: String(conteo.rechazadas) },
+                { etiqueta: 'Layout', valor: `${ARAUCANO_LAYOUT} (provisional)` },
                 { etiqueta: 'SHA-256', valor: hash ?? 'No disponible en este navegador' },
               ]}
               codigo={`araucano:${periodo}`}
             />
             <div className="ui-row">
-              <a className="ui-button ui-button--primario" href={descarga} download={`araucano-${periodo}.csv`}>
-                Descargar CSV
+              <a className="ui-button ui-button--primario" href={descarga} download={`araucano-${periodo}-archivo1.txt`}>
+                Descargar archivo 1 (.txt)
               </a>
             </div>
           </div>

@@ -40,25 +40,19 @@ Módulos del backend (un paquete por dominio):
 
 ## Puesta en marcha
 
-```sh
-make env          # crea .env desde .env.example si no existe (nunca lo sobrescribe)
-make demo         # levanta db + backend + web con compose y corre el seed
-make verify       # mvn verify (incluye Testcontainers) + npm ci/build/test + chequeo de compose
-make benchmark    # k6 G03 contra un stack que esté corriendo
-make reset-demo CONFIRM=yes   # borra el volumen de la base de demo y reconstruye
-```
-
-Onboarding en 5 comandos (las pruebas pesadas pasan por `scripts/dev.sh`, que toma un lock único y revisa el disco):
+Quickstart (probado en esta pasada, HEAD `93d5b96`):
 
 ```sh
-scripts/dev.sh status                 # disco libre y contenedores propios
-make env && make demo                 # stack local con datos sintéticos y seed
-scripts/dev.sh frontend               # tsc, vite build y vitest, con lock
-scripts/dev.sh backend                # mvnw verify (T=NombreClase para un solo test)
-scripts/dev.sh e2e                    # demo arriba + Playwright (fallos conocidos, ver EVIDENCE)
+make help         # lista todos los comandos
+make bootstrap    # .env sintético desde .env.example + npm ci del frontend (con lock)
+make verify       # backend + frontend + e2e, cada uno con reporte; falla si alguno no pasa
+make demo         # db + backend + web con compose y seed idempotente
+make demo-down    # baja el stack demo sin borrar volúmenes
 ```
 
-`make verify` existe, pero llama a Maven y npm sin lock. Preferí `scripts/dev.sh`.
+`make verify` delega en `scripts/dev.sh verify`: un lock único, guarda de disco y un run-id por gate. Estado real de cada gate: `make status`.
+
+Verificado en esta pasada: `make help`, `make verify` (PASS, backend 223, frontend 188, e2e 129 con 123 pasan y 6 skip por diseño). **NOT_RUN:** `make demo` y `make demo-down` no se corrieron en esta pasada, por el lock y los puertos del coordinador. Antes de presentar, correrlos y pegar el resultado. `make reset-demo CONFIRM=yes` borra el volumen de la base de demo: no usar sin confirmar.
 
 Puertos: el compose publica sólo en loopback. `DEMO_WEB_PORT` (8088 en `.env.example`) para la web y `DEMO_APP_PORT` (8080 en `.env.example`) para la API. Cada máquina puede cambiarlos en su `.env` local, que está excluido de git.
 
@@ -68,10 +62,12 @@ Puertos: el compose publica sólo en loopback. `DEMO_WEB_PORT` (8088 en `.env.ex
 
 El estado real por operación está en [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) y el detalle por caso (fuente, síntoma, reproducción, test, commit, resultado y limitación) en [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
-Resumen a 2026-12-03, sin ejecutar nada nuevo para este documento:
+Resumen a 2026-12-04 (HEAD `93d5b96`), corrida real de `make verify`:
 
-- **Backend:** el último log de `mvn verify` que quedó en `.artifacts/gate8.log` marca 179 tests, 0 fallos, 0 errores y `BUILD SUCCESS`. Ese log es posterior a `d70d7e5` y anterior a `941232e`.
-- **E2E (Playwright + axe):** `.artifacts/e2e/docente-admin-junit.xml` registra 96 casos con 38 fallos y 1 error. `.artifacts/e2e/junit.xml` tiene 0 casos y no sirve como evidencia. **No hay corrida verde registrada de G05.**
+- **Backend:** PASS, 223 tests, 0 fallos (run `20261204T044617Z-148172-backend`).
+- **Frontend:** PASS, 188 tests vitest (run `20261204T044617Z-148172-frontend`).
+- **E2E (Playwright + axe):** PASS, 129 casos: 123 pasan, 0 fallos, 6 skip por diseño (G01 wizard y G02 sólo en escritorio-1440). Run `20261204T044617Z-148172-e2e`. Detalle en `docs/EVIDENCE.md`.
+- **Compat:** FAIL. El gate `compat` no tiene tests que coincidan con `*Compat*, *Toba*` (`docs/COMPATIBILITY.md`).
 - **Tests que no corren en `mvn verify`:** `NotasFlujoIT` y `TicketPipelineIT` (sufijo `IT`, sin configuración de failsafe). Su resultado es NOT_RUN.
 - **Benchmarks:** las dos corridas en `.artifacts/benchmarks/` fallaron (login de setup 429 y tasas de fallo de lectura altas). No hay números válidos. Ver [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
 - **Frontend build y tests:** no ejecutados en esta pasada.

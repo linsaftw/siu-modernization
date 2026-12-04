@@ -8,6 +8,20 @@ version: 1
 corte: "2026-12-03"
 
 filas:
+  - id: gate-compat-siu-modernization
+    producto: "siu-modernization (gate compat del repo)"
+    version: "HEAD 93d5b96; ultimo run 20261204T041121Z-4064764-compat (sha e7ec001)"
+    php: "no aplica"
+    pg: "no aplica"
+    esquema: "NOT_RUN"
+    consumidor: "NOT_RUN"
+    auth: "NOT_RUN"
+    personalizacion: "NOT_RUN"
+    status: FAIL
+    evidencia: ".artifacts/gates/compat.json: exit=1, 0 tests con *Compat*,*Toba* (2026-12-04)"
+    detalle: "No hay tests de compat en backend/src/test. Sin PASS hasta que existan y corran en verde."
+    siguiente: "crear tests de compat contra baseline o retirar el gate con decision registrada"
+
   - id: toba-3.5.2-baseline-vs-integ
     producto: "SIU-Toba framework (fork modernizado)"
     version: "baseline 3.5.2 (acb20a865 / harness) vs candidato modernization/integration"

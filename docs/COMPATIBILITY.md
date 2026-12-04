@@ -2,6 +2,15 @@
 
 Corte: 2026-12-03. Referencia de código: `HEAD` = `941232e`, más cambios sin commitear presentes en el árbol de trabajo al escribir esto (no revisados aquí). Esta pasada **no ejecutó tests, build ni demo**: sólo leyó código, specs, logs y reportes existentes.
 
+## Estado del gate de compatibilidad (corte 2026-12-04, HEAD `93d5b96`)
+
+- Gate `compat` (`scripts/dev.sh compat`, filtro `*Compat*, *Toba*`): **FAIL**. Último run registrado: `20261204T041121Z-4064764-compat`, sha `e7ec001`, exit 1, "No tests matching pattern *Compat*, *Toba*". No se volvió a correr en `93d5b96`. El gate exige 0 tests = FAIL.
+- Hoy no existe ningún test de compatibilidad Toba en `backend/src/test`. La compatibilidad con Toba está documentada en `docs/compatibility/matrix.yml` y depende del repo hermano `../siu-toba-modern`, no de este repo.
+- Estados PASS en esta matriz: ninguno. `matrix.yml` no tiene filas PASS. Las filas PARTIAL y DETERMINISMO_OK tienen su evidencia en el repo hermano.
+- Operaciones del repo `siu-modernization` con evidencia de test PASS en el run `20261204T044617Z-148172-backend` y e2e: ver `docs/EVIDENCE.md`, matriz por caso. Eso no es compatibilidad Toba: son las rutas propias `/api/demo/v1/...`.
+- Guaraní API REST v1/v2 (`/rest/v1`, `/rest/v2`): NO IMPLEMENTADO / NO VERIFICADO en este repo.
+- Fork PHP de Toba: no existe en este repo. La licencia de SIU-Toba y su leyenda de obligación están en `docs/LICENSES.md`.
+
 ## Leyenda
 
 | Estado | Significado |

@@ -121,3 +121,32 @@ test.describe('tablero: UI como admin.a (mismo tenant INST-SINT-A)', () => {
     await sinDesbordeHorizontal(page)
   })
 })
+
+// El analista entra a la UI del tablero (ruta y navegacion permiten ANALISTA; el backend ya lo permitia).
+test.describe('tablero: UI como analista.a (mismo tenant INST-SINT-A)', () => {
+  let cookies: Cookies = []
+
+  test.beforeAll(async ({}, testInfo) => {
+    cookies = await loginCookies('analista.a', testInfo.project.use.baseURL)
+  })
+
+  test.beforeEach(async ({ context }) => {
+    await context.addCookies(cookies)
+  })
+
+  test('analista.a abre /admin/tablero y ve grupos publicados y suprimidos', async ({ page }, testInfo) => {
+    const errores = vigilarErrores(page)
+    await page.goto('/admin/tablero')
+    await expect(page.getByRole('heading', { level: 1, name: TITULO })).toBeVisible()
+    await page.getByRole('button', { name: 'Consultar' }).click()
+    const tabla = page.getByRole('table')
+    await expect(tabla).toBeVisible()
+    const admin = tabla.getByRole('row').filter({ hasText: 'CAR-ADM' })
+    await expect(admin).toHaveCount(1)
+    await expect(admin.getByRole('cell').nth(0)).toHaveText(/^\d+$/)
+    const pequeno = tabla.getByRole('row').filter({ hasText: 'CAR-OPT' })
+    await expect(pequeno.getByRole('cell').nth(0)).toHaveText('Suprimido (menos de 5)')
+    await capturar(page, testInfo, 'tablero-analista-datos')
+    expect(errores).toEqual([])
+  })
+})

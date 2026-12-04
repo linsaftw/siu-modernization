@@ -17,6 +17,13 @@ die() { echo "dev.sh: $*" >&2; exit 2; }
 free_gb() { df -Pk "$1" | awk 'NR==2{printf "%d", $4/1024/1024}'; }
 git_sha() { git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo none; }
 git_dirty() { git -C "$ROOT" status --porcelain 2>/dev/null | wc -l | tr -d ' '; }
+# Valor de configuracion con la misma precedencia que compose: entorno > .env > default.
+env_de() { local v="${!1:-}"; [ -n "$v" ] || v=$(grep -E "^$1=" "$ROOT/.env" 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '"'\''\r'); echo "${v:-$2}"; }
+# Hash del arbol frontend/ (sin node_modules ni dist): cambia si cambia cualquier fuente o lockfile.
+frontend_hash() {
+  (cd "$ROOT" && find frontend \( -name node_modules -o -name dist \) -prune -o -type f -print0 \
+    | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
+}
 
 clean_light() {  # solo cosas regenerables y propias del proyecto; nunca docker prune
   local t
@@ -153,7 +160,9 @@ run_gate() {  # run_gate <gate>: deja run-dir, <gate>.json y gates/<gate>.json; 
       cmd="cd frontend && npm ci --no-audit --no-fund && npx tsc -b && npx vite build && npx vitest run --reporter=default --reporter=json --outputFile.json='$rdir/vitest.json'";;
     e2e)
       rglob="$rdir/e2e-junit.xml"
-      cmd="mkdir -p '$ART/e2e' && rm -f '$ART/e2e/junit.xml' && docker compose -p '$COMPOSE_PROJECT_NAME' up -d --build --wait && (cd e2e && NODE_PATH='$ROOT/frontend/node_modules' E2E_BASE_URL='http://localhost:$DEMO_WEB_PORT' npx playwright test); rc=\$?; cp -f '$ART/e2e/junit.xml' '$rdir/e2e-junit.xml' 2>/dev/null; docker compose -p '$COMPOSE_PROJECT_NAME' down --remove-orphans >/dev/null 2>&1; docker volume rm -f '$DEMO_DB_VOLUME' >/dev/null 2>&1; exit \$rc";;
+      # El stack se reconstruye con el hash del arbol frontend/ y el contenedor web debe llevar ese mismo label.
+      export FRONTEND_TREE_HASH; FRONTEND_TREE_HASH=$(frontend_hash)
+      cmd="mkdir -p '$ART/e2e' && rm -f '$ART/e2e/junit.xml' && docker compose -p '$COMPOSE_PROJECT_NAME' up -d --build --wait && bash '$ROOT/scripts/dev.sh' _check-bundle '$COMPOSE_PROJECT_NAME' '$FRONTEND_TREE_HASH' && (cd e2e && NODE_PATH='$ROOT/frontend/node_modules' E2E_BASE_URL='http://localhost:$DEMO_WEB_PORT' npx playwright test); rc=\$?; cp -f '$ART/e2e/junit.xml' '$rdir/e2e-junit.xml' 2>/dev/null; docker compose -p '$COMPOSE_PROJECT_NAME' down --remove-orphans >/dev/null 2>&1; docker volume rm -f '$DEMO_DB_VOLUME' >/dev/null 2>&1; exit \$rc";;
     toba)
       # baseline.sh escribe SUMMARY.txt, no JUnit: sin reporte => FAIL hasta cablear el reporte
       rglob="$TOBA_DIR/modern/build/junit/*.xml"
@@ -305,7 +314,27 @@ cmd_bootstrap() {
   return $rc
 }
 
-cmd_demo() { docker compose up -d --build --wait --wait-timeout 300 && bash "$ROOT/scripts/seed-demo.sh"; }
+cmd_demo() {  # build con hash del frontend: nunca se levanta un bundle viejo
+  export FRONTEND_TREE_HASH; FRONTEND_TREE_HASH=$(frontend_hash)
+  docker compose up -d --build --wait --wait-timeout 300 && bash "$ROOT/scripts/seed-demo.sh" && cmd_demo_urls
+}
+
+cmd_demo_urls() {  # puertos y proyecto leidos de .env (o del entorno), no de defaults fijos
+  echo "demo: proyecto $(env_de COMPOSE_PROJECT_NAME siu-demo) | web http://localhost:$(env_de DEMO_WEB_PORT 8088) | api http://localhost:$(env_de DEMO_APP_PORT 8080) | db 127.0.0.1:$(env_de DEMO_DB_PORT 55432) (no publicado)"
+}
+
+# Compara el label del contenedor web con el hash del arbol actual. Falla si el bundle no es el de este codigo.
+cmd_check_bundle() {  # <proyecto> <hash>
+  local proyecto="$1" esperado="$2" cid got
+  cid=$(docker compose -p "$proyecto" ps -q web 2>/dev/null | head -n1)
+  [ -n "$cid" ] || { echo "[bundle] no hay contenedor web en $proyecto" >&2; return 76; }
+  got=$(docker inspect -f '{{index .Config.Labels "org.siu.frontend-tree"}}' "$cid" 2>/dev/null)
+  if [ "$got" != "$esperado" ]; then
+    echo "[bundle] BUNDLE VIEJO: web lleva frontend-tree=${got:-vacio}, el arbol es $esperado" >&2
+    return 76
+  fi
+  echo "[bundle] ok: web frontend-tree=$esperado"
+}
 
 cmd_demo_down() {  # sin -v: nunca borra volumenes; solo el proyecto de este run o el demo
   if [ -n "${RUN_ID:-}" ]; then export_run_env "$RUN_ID"; docker compose -p "$COMPOSE_PROJECT_NAME" down --remove-orphans
@@ -350,7 +379,8 @@ uso: scripts/dev.sh <comando>
   verify               backend + frontend + e2e (todos, exit 1 si alguno no pasa)
   verify-backend | verify-frontend | verify-e2e | compat (T=Clase para un test)
   backend | frontend | e2e | toba (V=3.5.2|3.4.3) | benchmark
-  demo | demo-down     stack demo (demo-down sin -v)
+  demo | demo-down     stack demo (demo-down sin -v); demo-urls imprime puertos de .env; frontend-hash
+                       hash del arbol frontend/ (build arg del web, label org.siu.frontend-tree)
   Todo lo pesado: flock unico, guarda de disco (MIN_GB=$MIN_GB), run-id en .artifacts/runs/<id>/ (RUN_ID=...).
 H
 }
@@ -373,6 +403,9 @@ case "${1:-help}" in
   compat)           run_gate compat ;;
   toba)             run_gate toba ;;
   benchmark)        run_gate benchmark ;;
+  frontend-hash)    frontend_hash ;;
+  demo-urls)        cmd_demo_urls ;;
+  _check-bundle)    shift; cmd_check_bundle "$@" ;;
   fake)             run_gate fake ;;
   verify|all)       run_all ;;
   _fake)            fake_run "${2:?}" ;;

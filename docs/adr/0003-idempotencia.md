@@ -26,5 +26,6 @@ SPEC §5 pide que repetir una solicitud de inscripción devuelva el mismo result
 
 ## Evidencia
 
-- `InscripcionIdempotenciaTest` (5 métodos), `PagosIntegracionTest`, `TicketPipelineIT`, `InteropPostgresTest`.
+- `InscripcionIdempotenciaTest` (5 métodos, PASS en el run `20261204T044617Z-148172-backend`), `PagosIntegracionTest` (13, PASS), `InteropPostgresTest` (6, PASS).
+- `TicketPipelineIT` NO corre en `mvn verify` (sufijo `IT`, sin failsafe): NOT_RUN. Ver `docs/EVIDENCE.md`, AI01.
 - Commits `7853a9f` (inscripción idempotente), `9ebde2b` (pagos con idempotencia), `1831a04` (tickets).

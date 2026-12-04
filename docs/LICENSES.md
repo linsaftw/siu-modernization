@@ -1,0 +1,91 @@
+# Licencias: código propio, SIU-Toba y dependencias
+
+Corte: 2026-12-04, HEAD `93d5b96`. Fuentes medidas: `LICENSE` y `NOTICE` de este repo, `licencia.txt` del repo hermano `../siu-toba-modern` (leído en esta pasada), `docs/inventory/licencias-repos.md`, `docs/sources.yml`, y los SBOM de `docs/sbom/` (conteos calculados con `jq` sobre los campos `licenses` de cada componente).
+
+Esto no es asesoramiento legal. Es un inventario medido, con los huecos marcados.
+
+## 1. Código propio de este repo
+
+| Ítem | Estado | Fuente |
+|---|---|---|
+| Licencia del código propio | **NO ASIGNADA.** El `LICENSE` dice que no se concede ningún permiso de uso, copia, modificación ni redistribución hasta que el titular publique una licencia. | `LICENSE` |
+| Decisión pendiente | El titular debe elegir y redactar la licencia antes de publicar el repo o aceptar contribuciones externas. | `LICENSE` |
+| Datos | Sintéticos y ficticios. Sin datos personales, correos, pagos ni tarjetas reales. | `NOTICE`, `CLAUDE.md` |
+| Marca | "Campus Abierto Demo". No es producto oficial del SIU, ni de la universidad, ni del Ministerio, ni de SIU-Toba. | `NOTICE` |
+
+**GAP:** sin licencia asignada, el código no es redistribuible por terceros. Acción: decisión del titular (no la toma un agente).
+
+## 2. SIU-Toba (framework)
+
+- **No es GPL ni AGPL.** Su licencia es una "LICENCIA DE USO" propia del Ministerio de Educación, Ciencia y Tecnología, no OSI. Texto medido en `../siu-toba-modern/licencia.txt` (encoding Windows-1252; el texto se leyó y no se copió al repo).
+- Resumen de cláusulas medidas en ese texto:
+  - Permite uso, copia, modificación y distribución gratuitos y a perpetuidad.
+  - No se puede remover el texto que describe la titularidad de los derechos en los fuentes.
+  - Si se modifica, hay que dejar constancia de los cambios.
+  - Si se distribuye, incluir el texto de la licencia. Una versión adaptada debe distribuirse bajo una licencia que respete las mismas condiciones.
+  - Un sistema desarrollado con SIU-Toba debe incluir en la ayuda en línea o en "Acerca de" la leyenda de que fue desarrollado con SIU-TOBA.
+  - Sin garantía, y el licenciante no responde por daños.
+  - La violación de cualquier cláusula revoca automáticamente la licencia.
+- **Estado en este repo:** no hay código de SIU-Toba en `siu-modernization`. El fork PHP no existe todavía (ver `docs/COMPATIBILITY.md`). Por eso hoy no aplican las obligaciones de redistribución del framework, pero `NOTICE` ya menciona la leyenda para cuando haya fork.
+- Repos de SIU-Toba sin licencia declarada (clase B, `docs/inventory/licencias-repos.md`): solo referencia de lectura, no se redistribuyen. `docs/sources.yml` registra `rest`, `template-proyecto-toba`, `jwt-session`, `jwt-util` y `docker-php` sin licencia encontrada.
+- `js-app-launcher`: MIT declarado en `package.json` y `bower.json` (sin archivo LICENSE en la raíz, según `docs/sources.yml`).
+
+## 3. Sistemas SIU no Toba (Guaraní, Araucano, Mapuche, Pilagá, Kolla, Wichi, Araí, SUDOCU, SQ)
+
+- Clase C según el mandato y `docs/sources.yml`: no hay código público verificado con licencia. No se incluye código de estos sistemas en el repo.
+- La documentación y las especificaciones (API REST Guaraní, wiki Guaraní-Araucano) se usaron solo para inventario. Su licencia no está verificada; no se redistribuyen salvo el inventario y sus hashes (`docs/inventory/contratos-api.md`).
+- **GAP:** no hay licencia verificada para ninguno de estos componentes. No aplica ningún "AGPL/GPL" porque no hay código de ellos.
+
+## 4. Dependencias de terceros (medido en los SBOM)
+
+Fuentes: `docs/sbom/backend-bom.cdx.json` (CycloneDX 1.6, 102 componentes, 0 sin licencia) y `docs/sbom/frontend-bom.cdx.json` (CycloneDX 1.6, regenerado en esta pasada con `@cyclonedx/cyclonedx-npm@4.2.1` desde `frontend/package-lock.json`; 161 componentes, 0 sin licencia).
+
+Backend (Maven), licencias declaradas por componente:
+
+| Licencia | Componentes |
+|---|---|
+| Apache-2.0 | 82 |
+| BSD-3-Clause | 8 |
+| MIT | 3 |
+| BSD-2-Clause | 1 |
+| CC0-1.0 | 1 |
+| CC0-1.0 + BSD-2-Clause | 1 |
+| EPL-2.0 | 1 |
+| EPL-2.0 + BSD-3-Clause | 1 |
+| EPL-2.0 + GPL-2.0 with classpath exception | 2 (`jakarta.annotation-api`, `jakarta.transaction-api`) |
+| EPL-2.0 + LGPL-2.1-only | 2 (`logback-classic`, `logback-core`) |
+
+Frontend (npm), conteo de los componentes del lock (incluye dependencias de desarrollo):
+
+| Licencia | Componentes |
+|---|---|
+| MIT | 112 |
+| Apache-2.0 | 28 |
+| MPL-2.0 | 14 (incluye `axe-core` 4.14.1 y `lightningcss`) |
+| BSD-2-Clause | 2 |
+| BSD-3-Clause | 2 |
+| ISC | 2 |
+| BlueOak-1.0.0 | 1 |
+
+Lectura de los números:
+
+- No hay AGPL ni GPL sin excepción en las dependencias. Las dos GPL-2.0 que aparecen tienen classpath exception (APIs Jakarta). Las LGPL de logback se usan como dependencias sin modificar.
+- MPL-2.0 (axe-core, lightningcss) exige compartir cambios de sus archivos si se modifican. Este repo no los modifica.
+- El frontend no tiene componentes GPL ni LGPL (0 entradas con "GPL" en `frontend-bom.cdx.json`). Los datos son declaraciones de `package.json` y del POM, no una auditoría legal: falta revisión jurídica.
+
+**Dependencias fuera del SBOM:** las imágenes base (`postgres`, `eclipse-temurin`, `node`, `nginx-unprivileged`) conservan sus licencias y no están en el SBOM.
+
+## 5. Herramientas y su estado
+
+| Ítem | Estado |
+|---|---|
+| SBOM backend `backend-bom.cdx.json` | Presente. Generado con `cyclonedx-maven-plugin` 2.9.1 según sus metadatos. **El plugin no está en `backend/pom.xml`** y no está cacheado en `~/.m2`, así que no se puede regenerar offline. **GAP:** pedido de plugin en `docs/swarm/deps-requests.md` (lo edita el coordinador). |
+| SBOM frontend `frontend-bom.cdx.json` | Regenerado en esta pasada con `npx -y @cyclonedx/cyclonedx-npm@4.2.1 --package-lock-only --output-format JSON --spec-version 1.6 frontend/package.json`. Exit 0. |
+| SBOM e2e | **No aplica como manifiesto propio:** `e2e/` no tiene `package.json` ni lock. Sus dependencias (`@playwright/test`, `@axe-core/playwright`) están declaradas en `frontend/package.json`, así que el SBOM frontend las cubre. |
+| Árbol Maven | `docs/sbom/java-tree.txt`, generado con `./mvnw -o -q dependency:tree` (offline, 163 líneas). Sirve de inventario, no reemplaza al SBOM. |
+| Escaneos (Trivy, gitleaks, npm audit) | Ya existen en `docs/sbom/*.json` de corridas anteriores. No se rehicieron en esta pasada. Ver `docs/SECURITY.md`. |
+
+## 6. Atribuciones
+
+- `NOTICE` atribuye SIU-TOBA, dependencias y la aclaración de que el proyecto no es oficial del SIU.
+- Imágenes base: cada proyecto aplica su propia licencia.

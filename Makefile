@@ -10,7 +10,7 @@ ARGS ?=
 
 .DEFAULT_GOAL := help
 .PHONY: help doctor bootstrap env status status-json changed quick verify verify-backend verify-frontend verify-e2e \
-        compat baseline benchmark checkpoint logs demo demo-down seed compose-config reset-demo
+        compat baseline benchmark checkpoint logs demo demo-urls demo-down seed compose-config reset-demo
 
 help:
 	@echo "make doctor            herramientas, JDK 25, disco, lock, estado del repo"
@@ -29,7 +29,9 @@ help:
 	@echo "make checkpoint        guarda el estado en .artifacts/checkpoints/"
 	@echo "make logs [RUN=<id>]   ultimas corridas con exit real, o detalle de una"
 	@echo "make demo              stack demo (db + backend + web) y seed idempotente"
+	@echo "make demo-urls         puertos y proyecto del stack demo leidos de .env (o del entorno)"
 	@echo "make demo-down         baja el stack demo sin borrar volumenes"
+	@echo "                       clon en paralelo: COMPOSE_PROJECT_NAME=<otro> DEMO_WEB_PORT=<p> DEMO_APP_PORT=<p> DEMO_DB_VOLUME=<otro>-db make demo"
 	@echo "make reset-demo CONFIRM=yes   borra el volumen demo y reconstruye (destructivo)"
 
 doctor:
@@ -86,7 +88,9 @@ logs:
 
 demo: env
 	@$(DEV) demo
-	@echo "demo: web http://localhost:$${DEMO_WEB_PORT:-8088} | api http://localhost:$${DEMO_APP_PORT:-8080}"
+
+demo-urls:
+	@$(DEV) demo-urls
 
 demo-down:
 	@$(DEV) demo-down

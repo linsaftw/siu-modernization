@@ -144,7 +144,7 @@ function resolver(ruta: string): ReactNode {
       )
     case '/admin/tablero':
       return (
-        <RequiereSesion roles={ADMIN} ruta={ruta}>
+        <RequiereSesion roles={ANALISTA} ruta={ruta}>
           <Tablero />
         </RequiereSesion>
       )

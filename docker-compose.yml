@@ -3,7 +3,8 @@
 # Secrets come only from the environment (.env, never committed; see .env.example).
 # Every image is pinned by tag and digest. Only loopback ports are published.
 
-name: siu-demo
+# Nombre de proyecto configurable: COMPOSE_PROJECT_NAME (por defecto siu-demo). Permite un segundo clon en paralelo.
+name: ${COMPOSE_PROJECT_NAME:-siu-demo}
 
 services:
   db:
@@ -55,6 +56,10 @@ services:
       # E2E local: limites de login mas altos (produccion mantiene los defaults 20/30 por 15 min)
       DEMO_ACCESO_LOGIN_POR_IP: ${DEMO_ACCESO_LOGIN_POR_IP:-30}
       DEMO_ACCESO_LOGIN_POR_USUARIO: ${DEMO_ACCESO_LOGIN_POR_USUARIO:-20}
+      # Araucano solo en demo sintetica: layout PROVISIONAL-V0 (no verificado) y fuente sintetica sembrable.
+      # Fuera de demo ambas banderas quedan en false (defaults del backend).
+      ARAUCANO_EXPORT_PERMITIR_LAYOUT_PROVISIONAL: ${DEMO_ARAUCANO_LAYOUT_PROVISIONAL:-true}
+      ARAUCANO_SINTETICO_HABILITADO: ${DEMO_ARAUCANO_SINTETICO:-true}
       # Catalogo sintetico semilla 2027 (carreras, comisiones, docente.a titular); idempotente.
       CATALOGO_SEED_ENABLED: "true"
       CATALOGO_SEED_FILE: /fixtures/catalogo/seed-2027.json
@@ -86,6 +91,10 @@ services:
     build:
       context: .
       dockerfile: deploy/frontend.Dockerfile
+      args:
+        # Hash del arbol frontend/ (scripts/dev.sh frontend-hash). Cambia la capa de build y queda como label:
+        # dev.sh e2e compara el label del contenedor con el hash actual y falla si no coincide (bundle viejo).
+        FRONTEND_TREE_HASH: ${FRONTEND_TREE_HASH:-none}
     image: siu-demo-web:local
     restart: unless-stopped
     depends_on:
@@ -112,4 +121,5 @@ services:
 
 volumes:
   demo-db:
-    name: ${DEMO_DB_VOLUME:-siu-demo-db}
+    # Por defecto siu-demo-db (sin cambios). Un clon en paralelo usa COMPOSE_PROJECT_NAME propio y su volumen propio.
+    name: ${DEMO_DB_VOLUME:-${COMPOSE_PROJECT_NAME:-siu-demo}-db}

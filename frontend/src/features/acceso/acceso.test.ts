@@ -35,7 +35,19 @@ describe('navegacion por marca y rol', () => {
     expect(docente).toContain('/docente/oferta')
     expect(docente).not.toContain('/admin/tablero')
     expect(itemsPorRol('ADMIN').map((i) => i.href)).toContain('/admin/pagos')
-    expect(itemsPorRol('ANALISTA').map((i) => i.href)).toEqual(['/interop'])
+    expect(itemsPorRol('ANALISTA').map((i) => i.href)).toEqual(['/admin/tablero', '/interop'])
+  })
+  it('el analista ve el tablero y no la administracion operativa (simulador, araucano, pagos)', () => {
+    const analista = itemsPorRol('ANALISTA').map((i) => i.href)
+    expect(analista).toContain('/admin/tablero')
+    expect(analista).not.toContain('/admin/simulador')
+    expect(analista).not.toContain('/admin/araucano')
+    expect(analista).not.toContain('/admin/pagos')
+    expect(itemsPorRol('DOCENTE').map((i) => i.href)).not.toContain('/admin/tablero')
+  })
+  it('sin capacidad de tablero el analista no ve el tablero', () => {
+    const marca = crearMarca({ nombre: 'X', capacidades: { tablero: false } })
+    expect(itemsPorRol('ANALISTA', marca).map((i) => i.href)).not.toContain('/admin/tablero')
   })
   it('sin capacidad de pagos no hay enlace a pagos', () => {
     const marca = crearMarca({ nombre: 'X', capacidades: { pagos: false, tablero: true } })

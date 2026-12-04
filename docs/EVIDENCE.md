@@ -2,6 +2,55 @@
 
 Corte: 2026-12-03. Commits tomados de `git log` del repo (HEAD al momento de esta revisión: `e427d3d`; `941232e` y `d70d7e5` existen en el historial). Los resultados vienen de `.artifacts/` y de `backend/target/surefire-reports/`, no de corridas nuevas: esta pasada no ejecutó tests ni la demo. Cuando un campo dice "no ejecutado", es eso.
 
+## Matriz de evidencia, corte 2026-12-04 (HEAD `93d5b96`)
+
+Esta matriz reemplaza las cifras de las secciones por caso de más abajo, que son del corte 2026-12-03 (HEAD `941232e`, sha `e7ec001` en los gates). Las secciones por caso quedan como historial y se citan solo donde la matriz no las contradice.
+
+Reglas de lectura:
+
+- **Run-id**: carpeta `.artifacts/runs/<run-id>/`. Corrida de esta pasada: `make verify` en HEAD `93d5b96`, dirty al inicio = 0 para backend.
+- **Veredicto** sale del gate (`.artifacts/gates/*.json`) o del reporte del run (surefire o junit). `PASS` = exit 0 y 0 fallos. `NOT_RUN` = el test existe pero ninguna corrida lo ejecutó. `GAP` = no hay test o falta un paso.
+- Los conteos de backend son los de surefire (`Tests run` por clase en `backend.log`), no de `@Test` en el código.
+
+Gates del corte (los cuatro son reproducibles con `scripts/dev.sh status`):
+
+| Gate | Run-id | SHA | Veredicto | Números |
+|---|---|---|---|---|
+| backend | `20261204T044617Z-148172-backend` | `93d5b96` | PASS | 223 tests, 0 fallos, 0 errores, 0 skip. 36 clases surefire |
+| frontend | `20261204T044617Z-148172-frontend` y `20261204T044950Z-191409-frontend` | `93d5b96` | PASS | 188 tests vitest, 14 archivos, 0 fallos |
+| e2e | `20261204T044617Z-148172-e2e` | `93d5b96` | PASS | 129 casos, 123 pasan, 0 fallos, 6 skip por diseño |
+| compat | `20261204T041121Z-4064764-compat` (sha `e7ec001`) | `e7ec001` | **FAIL** | 0 tests coinciden con `*Compat*, *Toba*`. No se volvió a correr en `93d5b96` |
+
+Causas de los 6 skip en e2e: `preinscripcion.g01.spec.ts` (`test.skip` si el proyecto no es `escritorio-1440`) y `inscripcion.g02.spec.ts` (mismo criterio). Son una corrida por base de datos, no fallos.
+
+`make verify` del corte: `verify: PASS` (log en `.artifacts/swarm-docs-make-verify.out`, EXIT=0). Los números del gate `e2e` coinciden con 123 pasan + 6 skip del reporte junit.
+
+### Matriz por caso
+
+| ID | Fuente (SPEC §5 / mandato) | Caso | Tests reales (archivo verificado con `rg`) | Run-id | Veredicto | Límite / GAP |
+|---|---|---|---|---|---|---|
+| G01 | Preinscripción con borrador | Pasos, validación, autosave, reanudar | Backend: `preinscripcion/PreinscripcionApiIntegracionTest` (9), `preinscripcion/ReglasCamposTest` (11). Frontend: `frontend/src/features/alumno/__tests__/borrador.test.ts`, `preinscripcion.test.ts`. E2E: `e2e/preinscripcion.g01.spec.ts` (6 casos) | `...148172-backend`, `...148172-e2e` | Backend PASS. E2E PASS en escritorio-1440. 4 skip por diseño en 360 y 768 | Wizard de punta a punta solo se corre en escritorio. Autosave con caída de red: no hay test E2E |
+| G02 | Autogestión e inscripción | Oferta, requisitos, historial, recibo, idempotencia, cancelación | Backend: `inscripcion/InscripcionIdempotenciaTest` (5), `InscripcionCancelacionTest` (9), `InscripcionApiTest` (7), `InscripcionAuditoriaTest` (2), `InscripcionLoginRealIntegracionTest` (5). E2E: `e2e/inscripcion.g02.spec.ts` (6 casos) | `...148172-backend`, `...148172-e2e` | Backend PASS. E2E PASS en escritorio-1440. 2 skip por diseño | La regla de cancelación "reversible" solo se prueba contra reglas de demo |
+| G03 | Concurrencia y cupos | 100 concurrentes sobre el último cupo, 0 sobreventa, repetición segura | Backend: `inscripcion/InscripcionConcurrenciaTest` (3), con PostgreSQL 17 por Testcontainers. Carga: `benchmarks/k6/g03-last-seat.js` | `...148172-backend` | Prueba de integración PASS. **k6 NOT_RUN** | No hay números de p50/p95/p99 ni tasa de error. `docs/BENCHMARKS.md` marca las corridas previas como no válidas |
+| G04 | Acceso: recuperación, rate limit, sesión | Token de un uso, expiración, rate limit, sin enumeración | Backend: `acceso/AccesoIntegracionTest` (12), `acceso/AccesoLimiteTasaTest` (3), `acceso/ReglasAccesoTest` (6). E2E: solo mock (`page.route`) | `...148172-backend` | Backend PASS. E2E NO prueba backend real | Bloqueo de cuenta sin prueba de extremo a extremo |
+| G05 | UX móvil, teclado, axe | 360, 768, 1440; axe WCAG 2.2 AA; desborde | E2E: `alumno.journeys.spec.ts` (36), `docente-admin.a11y.spec.ts` (45), `docente-notas.flujo.spec.ts` (6), `shell.spec.ts` (9) | `...148172-e2e` | PASS (0 fallos en los 96 casos de estos 4 specs) | Revisión manual de teclado y lector de pantalla **NOT_RUN** (no se hizo). Solo axe automatizado |
+| G06 | Notas y actas | BigDecimal, cierre, reapertura, correcciones, export, coma y punto | Backend: `notas/ValorNotaTest` (17), `notas/ExportadorCsvTest` (4), `notas/NotasActaComisionIntegracionTest` (1). Frontend: `features/docente/notas.test.ts`, `features/alumno/__tests__/notas.test.ts`. Backend **NO corre**: `notas/NotasFlujoIT` (9 `@Test`) | `...148172-backend` | Surefire PASS para las 22 unitarias. **NotasFlujoIT NOT_RUN** | Escala parametrizable por institución no verificada |
+| G07 | Oferta y currícula | Materias, comisiones, correlativas, cupos, certificados | Backend: `catalogo/CurriculaIntegrationTest` (5), `OfertaIntegrationTest` (4), `CertificadoIntegrationTest` (3), `SeedDemoIntegrationTest` (2), `CatalogoDocenteComisionesIntegracionTest` (3) | `...148172-backend` | PASS (17 casos) | Sin E2E de oferta. Los rollback `U200` a `U203` están en `backend/db/rollback/`, sin prueba de ejecución |
+| A01 | Araucano: catálogos y exportación por período | Recuentos, encoding, reejecución idempotente | Backend: `araucano/AraucanoIntegrationTest` (9), `AraucanoUnitTest` (9), `AraucanoAislamientoLoginRealIntegracionTest` (5). E2E: `e2e/araucano.spec.ts` (3 casos, 1 por viewport: "genera, valida y descarga sin error de encabezado") | `...148172-backend`, `...148172-e2e` | PASS | Formato **no oficial**: layout de archivos 0, 1, 2, 3 y 13 no público (`docs/inventory/contratos-api.md` §7) |
+| W01 | Interoperabilidad: linaje, calidad, cuarentena, replay | Dedup, cuarentena, reproceso idempotente | Backend: `interop/InteropPostgresTest` (6), `interop/InteropApiTest` (5), `interop/ReglasCalidadTest` (7) | `...148172-backend` | PASS (18 casos) | Fuentes sintéticas. Sin adaptadores a sistemas reales |
+| W02 | Tablero: filtros, supresión k=5, CSV con diccionario | Grupos bajo k no se publican; no cruce entre instituciones | Backend: `tablero/TableroUnitTest` (5), `TableroIntegracionTest` (9), `TableroAgregadosIntegracionTest` (8). E2E: `e2e/tablero.spec.ts` (18 casos, 6 tests por 3 viewports), incluye "grupo bajo k=5 aparece suprimido" | `...148172-backend`, `...148172-e2e` | PASS | k=5 sin verificación normativa (ver `docs/adr/0011-k-anonimato-tablero.md`). Supresión por celda sin complementaria |
+| W03 | Simulador: restricciones, cupos, horas, incertidumbre | Escenarios y costos sin decisiones laborales | Backend: `simulador/SimuladorIntegracionTest` (3), `simulador/CalculadoraSimulacionTest` (9) | `...148172-backend` | PASS (12 casos) | Sin E2E. Sin separación medida entre horas contratadas, reportadas y cobertura en UI |
+| E01 | Pagos y documentos (sandbox) | Idempotencia, conciliación, sin tarjetas reales | Backend: `pagos/PagosIntegracionTest` (13), `pagos/PagosSandboxLecturasIntegracionTest` (6), `pagos/PagosSinInstitucionIntegracionTest` (2), `pagos/dominio/FirmaWebhookSandboxTest` (4) | `...148172-backend` | PASS (25 casos) | Sandbox de fixture, sin pasarela real. Sin E2E |
+| AI01 | Tickets: triage, reproducción, test rojo, parche, verde, PR borrador | Run idempotente, aprobación humana | Backend: `tickets/TicketPipelineIT` (8 `@Test`). Es el único test de tickets del repo | `...148172-backend` | **NOT_RUN** (sufijo `IT`, `pom.xml` sin failsafe; surefire no lo listó) | Sin ejecución verificada. Sin E2E. Ver `docs/adr/0012-pipeline-tickets-ia-controlada.md` |
+| Transversal | ADR 0004 (tenancy), SPEC §4.2 | Aislamiento de datos entre instituciones | Backend: `soporte/RolesYTenantLoginRealIntegracionTest` (11) | `...148172-backend` | PASS | — |
+
+Correcciones de esta matriz frente a las secciones de abajo (corte 2026-12-03):
+
+- G01: `alumnoApi.ts` ya no llama a `/api/demo/v1/alumno`. Usa `/api/demo/v1/preinscripcion/borradores` y `/api/demo/v1/inscripcion/*` (verificado con `rg`). El comentario de `e2e/alumno.journeys.spec.ts` línea 5 todavía menciona `/alumno` y está desactualizado.
+- E2E: el reporte de `docente-admin` con 38 fallos del corte anterior ya no existe en el run `148172`: 0 fallos en todos los specs.
+- Conteos corregidos a surefire: `AraucanoIntegrationTest` 9 (no 7), `InteropPostgresTest` 6, `InteropApiTest` 5, `TableroIntegracionTest` 9, `TableroAgregadosIntegracionTest` 8, `ValorNotaTest` 17.
+- `e2e/araucano.spec.ts` es nuevo en el corte y no figuraba antes.
+
 ### Correcciones de esta pasada (leídas contra los reportes reales)
 
 - **`e2e/junit.xml` no existe en el repo.** `.artifacts/e2e/junit.xml` tiene 102 bytes, `tests="0"`, 2026-12-03 22:20. No registra casos. Las cifras "96 casos", "0 fallos" y "48 errores" de este documento y de `README.md` no salen de ese archivo y se retiran.
