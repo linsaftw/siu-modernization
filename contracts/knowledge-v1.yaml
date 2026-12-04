@@ -1,0 +1,51 @@
+# Contrato preliminar Pilar C (IAC) - /api/demo/v1/knowledge/...
+# Fuente de verdad de rutas: este archivo. Pendiente de integrarse en contracts/demo-v1.yaml por el coordinador.
+# Datos sinteticos. Sin implementacion HTTP aun: el modulo expone funciones de dominio testeadas.
+openapi: 3.1.0
+info:
+  title: Knowledge (IAC) demo API
+  version: 1.0.0-draft
+paths:
+  /api/demo/v1/knowledge/search:
+    post:
+      summary: Buscar conocimiento en un scope autorizado (ACL antes de recuperar y cache)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [scope, scopeId, consulta]
+              properties:
+                scope: { type: string, enum: [NATIONAL, INSTITUTION, COURSE, PRIVATE] }
+                scopeId: { type: string, maxLength: 64 }
+                consulta: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Fragmentos autorizados (sin retractados) }
+        '403': { description: Sin membresia activa en el scope }
+        '400': { description: Scope invalido }
+  /api/demo/v1/knowledge/answers:
+    post:
+      summary: Responder con claims citados o abstencion
+      responses:
+        '200':
+          description: Estado SUPPORTED, ABSTAINED o ERROR con motivo
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [estado]
+                properties:
+                  estado: { type: string, enum: [SUPPORTED, ABSTAINED, ERROR] }
+  /api/demo/v1/knowledge/contributions:
+    post:
+      summary: Crear aporte explicito (PII bloqueada, licencia obligatoria)
+      responses:
+        '201': { description: Aporte PENDING_REVIEW }
+        '422': { description: PII_BLOQUEADA o LICENCIA_NO_PERMITIDA }
+  /api/demo/v1/knowledge/contributions/{id}/reviews:
+    post:
+      summary: Revisar aporte (revisor distinto del autor, revision esperada)
+      responses:
+        '200': { description: Revisado }
+        '409': { description: CONFLICTO_REVISION }
