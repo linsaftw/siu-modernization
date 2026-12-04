@@ -24,7 +24,7 @@ describeDb('oferta contra PostgreSQL real', () => {
   let pool: pg.Pool;
 
   beforeAll(() => {
-    pool = createPool(testConfig({ database: { ...testConfig().database, url: url ?? '', poolMax: 20 } }));
+    pool = createPool({ ...testConfig().database, url: url ?? "", poolMax: 20 });
   });
 
   afterAll(async () => {

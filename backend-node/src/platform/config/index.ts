@@ -1,4 +1,7 @@
-import Ajv, { type SchemaObject } from 'ajv';
+import AjvModulo, { type SchemaObject } from 'ajv';
+
+// ajv es CommonJS: con NodeNext la clase vive en .default.
+const Ajv = AjvModulo.default;
 
 export type NodeEnv = 'development' | 'test' | 'production';
 export type LogLevel = 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace' | 'silent';

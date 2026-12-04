@@ -209,7 +209,7 @@ describe('C03 scopes, ACL antes de recuperar y cache', () => {
     expect(segunda.ok && segunda.desdeCache).toBe(true);
     await revocarMembresia(acl, async (t, s, si, m) => {
       const x = acl.membresias.find((q) => q.tenantId === t && q.scope === s && q.scopeId === si && q.memberId === m);
-      if (x) x.revocada = true;
+      if (x) (x as { revocada: boolean }).revocada = true;
     }, 't1', 'COURSE', 'c1', 'u1');
     const tras = await buscarConocimiento({ acl, recuperacion: rec, cache }, p, 'COURSE', 'c1', 'texto');
     expect(tras).toEqual({ ok: false, motivo: 'MEMBRESIA_REVOCADA' });
