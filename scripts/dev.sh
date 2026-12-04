@@ -484,6 +484,7 @@ uso: scripts/dev.sh <comando>
   backend | frontend | e2e | toba (V=3.5.2|3.4.3) | benchmark
   demo | demo-down     stack demo (demo-down sin -v); demo-urls imprime puertos de .env; frontend-hash
                        hash del arbol frontend/ (build arg del web, label org.siu.frontend-tree)
+  factory <plan|check-base|event|report|redgreen|pr-draft> fabrica D (CLI Node sin deps; docs/factory/README.md)
   Todo lo pesado: flock unico, guarda de disco (MIN_GB=$MIN_GB), run-id en .artifacts/runs/<id>/ (RUN_ID=...).
 H
 }
@@ -511,6 +512,7 @@ case "${1:-help}" in
   benchmark)        run_gate benchmark ;;
   frontend-hash)    frontend_hash ;;
   demo-urls)        cmd_demo_urls ;;
+  factory)          shift; exec node "$ROOT/scripts/factory/cli.mts" "$@" ;;  # fabrica D: plan|check-base|event|report|redgreen|pr-draft
   _check-bundle)    shift; cmd_check_bundle "$@" ;;
   fake)             run_gate fake ;;
   verify|all)       run_all ;;
