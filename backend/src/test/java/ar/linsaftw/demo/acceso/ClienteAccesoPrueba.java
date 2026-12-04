@@ -61,6 +61,12 @@ final class ClienteAccesoPrueba {
     }
 
     /** Obtiene un token CSRF para la cookie dada (o una sesion anonima nueva si cookie es null). */
+    /** POST anonimo con su propio par sesion+CSRF (el token solo vale junto a la cookie que lo emitio). */
+    Respuesta enviarAnonimo(String metodo, String ruta, String cuerpo) {
+        Sesion s = csrf(null);
+        return enviar(metodo, ruta, cuerpo, s.cookie(), s);
+    }
+
     Sesion csrf(String cookie) {
         Respuesta r = enviar("GET", "/api/demo/v1/acceso/csrf", null, cookie, null);
         if (r.estado() != 200) {

@@ -71,8 +71,7 @@ class AccesoIntegracionTest {
     }
 
     private String solicitarYLeerToken(ClienteAccesoPrueba c, String usuario) {
-        Respuesta r = c.enviar("POST", BASE + "/recuperaciones", "{\"usuario\":\"%s\"}".formatted(usuario),
-                null, c.csrf(null));
+        Respuesta r = c.enviarAnonimo("POST", BASE + "/recuperaciones", "{\"usuario\":\"%s\"}".formatted(usuario));
         assertEquals(202, r.estado());
         String cuerpo = jdbc.sql("SELECT cuerpo FROM acc_buzon_simulado WHERE usuario_id = :id ORDER BY id DESC LIMIT 1")
                 .param("id", idUsuario(usuario))
@@ -180,10 +179,10 @@ class AccesoIntegracionTest {
         ClienteAccesoPrueba c = cliente();
         String usuario = crearUsuario("recupera", Rol.ALUMNO);
 
-        Respuesta existente = c.enviar("POST", BASE + "/recuperaciones",
-                "{\"usuario\":\"%s\"}".formatted(usuario), null, c.csrf(null));
-        Respuesta inexistente = c.enviar("POST", BASE + "/recuperaciones",
-                "{\"usuario\":\"fantasma.%s\"}".formatted(UUID.randomUUID()), null, c.csrf(null));
+        Respuesta existente = c.enviarAnonimo("POST", BASE + "/recuperaciones",
+                "{\"usuario\":\"%s\"}".formatted(usuario));
+        Respuesta inexistente = c.enviarAnonimo("POST", BASE + "/recuperaciones",
+                "{\"usuario\":\"fantasma.%s\"}".formatted(UUID.randomUUID()));
         assertEquals(202, existente.estado());
         assertEquals(existente.estado(), inexistente.estado());
         assertEquals(existente.cuerpo(), inexistente.cuerpo());

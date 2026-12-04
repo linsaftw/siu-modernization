@@ -16,6 +16,7 @@ import org.springframework.security.config.annotation.web.configurers.AbstractHt
 import org.springframework.security.core.session.SessionRegistry;
 import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 
@@ -84,8 +85,18 @@ class ConfiguracionAcceso {
                 .csrf(Customizer.withDefaults())
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
-                .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)));
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        .accessDeniedHandler(accesoAccessDeniedHandler()));
         return http.build();
+    }
+
+    /**
+     * 403 sin sendError: un sendError dispara un dispatch ERROR a /error, que la cadena general (autenticada)
+     * rechaza con 401 y oculta el 403 real (CSRF invalido, rol insuficiente).
+     */
+    static AccessDeniedHandler accesoAccessDeniedHandler() {
+        return (request, response, denegacion) -> response.setStatus(HttpStatus.FORBIDDEN.value());
     }
 
     /** Resto de la aplicacion: mismo comportamiento que el valor por defecto de Spring Boot. */

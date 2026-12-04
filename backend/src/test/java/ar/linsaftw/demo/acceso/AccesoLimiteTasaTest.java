@@ -80,12 +80,12 @@ class AccesoLimiteTasaTest {
         ClienteAccesoPrueba c = new ClienteAccesoPrueba(puerto);
         String usuario = crearUsuario();
         for (int i = 0; i < 2; i++) {
-            Respuesta r = c.enviar("POST", "/api/demo/v1/acceso/recuperaciones",
-                    "{\"usuario\":\"%s\"}".formatted(usuario), null, c.csrf(null));
+            Respuesta r = c.enviarAnonimo("POST", "/api/demo/v1/acceso/recuperaciones",
+                    "{\"usuario\":\"%s\"}".formatted(usuario));
             assertEquals(202, r.estado());
         }
-        Respuesta tercera = c.enviar("POST", "/api/demo/v1/acceso/recuperaciones",
-                "{\"usuario\":\"%s\"}".formatted(usuario), null, c.csrf(null));
+        Respuesta tercera = c.enviarAnonimo("POST", "/api/demo/v1/acceso/recuperaciones",
+                "{\"usuario\":\"%s\"}".formatted(usuario));
         assertEquals(429, tercera.estado());
         assertNotNull(tercera.retryAfter());
     }
