@@ -38,14 +38,14 @@ class GuaraniRestoCompatIntegracionTest {
 
     @Test
     void operacionDelSpecSinImplementarResponde501ConCodigoExplicito() throws Exception {
-        Respuesta r = cliente().enviar("GET", "/guarani/rest/v1/alumnos", null, null, null);
+        Respuesta r = cliente().enviar("GET", "/guarani/rest/v1/alumnos/1/certificados/1", null, null, null);
         assertEquals(501, r.estado());
         assertEquals("COMPAT_NO_IMPLEMENTADO", new ObjectMapper().readTree(r.cuerpo()).get("codigo").asString());
     }
 
     @Test
     void escrituraDelSpecSinImplementarResponde501SinExigirCsrfNiSesion() throws Exception {
-        Respuesta r = cliente().enviar("POST", "/guarani/rest/v2/morosos", "{}", null, null);
+        Respuesta r = cliente().enviar("GET", "/guarani/rest/v2/alumnos/1/certificados/1", null, null, null);
         assertEquals(501, r.estado(), "no debe ser 403 por CSRF ni 401 por sesion");
         assertEquals("COMPAT_NO_IMPLEMENTADO", new ObjectMapper().readTree(r.cuerpo()).get("codigo").asString());
     }
@@ -75,7 +75,7 @@ class GuaraniRestoCompatIntegracionTest {
 
     @Test
     void elNamespaceNoCreaSesionNiCookies() {
-        Respuesta r = cliente().enviar("GET", "/guarani/rest/v1/alumnos", null, null, null);
+        Respuesta r = cliente().enviar("GET", "/guarani/rest/v1/alumnos/1/certificados/1", null, null, null);
         assertNull(r.setCookie(), "compat es stateless: no debe emitir JSESSIONID");
     }
 

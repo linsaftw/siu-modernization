@@ -80,7 +80,7 @@ class GuaraniInscripcionesContratoIntegracionTest {
     @Test
     void operacionesDelGrupoSinImplementarSigueEn501() throws Exception {
         HttpResponse<String> r = enviar(HttpClient.newHttpClient(),
-                "GET", "/guarani/rest/v1/convocatorias/1/aspirantes");
+                "GET", "/guarani/rest/v1/alumnos/1/certificados/1");
         assertEquals(501, r.statusCode());
         assertEquals("COMPAT_NO_IMPLEMENTADO", JSON.readTree(r.body()).get("codigo").asString());
     }
@@ -117,6 +117,7 @@ class GuaraniInscripcionesContratoIntegracionTest {
 
     private HttpResponse<String> enviar(HttpClient cliente, String metodo, String ruta) throws Exception {
         return cliente.send(HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + ruta))
+                .header("Authorization", ar.linsaftw.demo.soporte.ClienteAccesoPrueba.basic(ar.linsaftw.demo.soporte.ClienteAccesoPrueba.USUARIO_GUARANI_PRUEBA, ar.linsaftw.demo.soporte.ClienteAccesoPrueba.CLAVE_GUARANI_PRUEBA))
                 .method(metodo, HttpRequest.BodyPublishers.noBody()).build(),
                 HttpResponse.BodyHandlers.ofString());
     }

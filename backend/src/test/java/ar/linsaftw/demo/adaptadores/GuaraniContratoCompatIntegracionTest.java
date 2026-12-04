@@ -33,8 +33,12 @@ class GuaraniContratoCompatIntegracionTest {
             "PUT /cursos/{id_curso}/comisiones/{id_comision}", "DELETE /cursos/{id_curso}/comisiones/{id_comision}",
             "GET /comisiones", "GET /comisiones/{id_comision}", "GET /comisiones/{id_comision}/docentes",
             "GET /oferta-cursos", "GET /convocatorias", "GET /inscripciones", "GET /inscripciones-mesas",
-            "GET /preinscriptos");
-    private static final Set<String> IMPLEMENTADAS_V2 = Set.of("GET /licencias-estudiantiles");
+            "GET /preinscriptos", "GET /propuestas-formativas", "GET /propuestas-formativas/{id_propuesta}",
+            "GET /planes-versiones", "GET /planes-versiones/{id_plan_version}/actividades",
+            "POST /notificaciones-pagos", "POST /morosos", "PUT /convocatorias/{id_convocatoria}",
+            "GET /convocatorias/{id_convocatoria}/aspirantes", "GET /convocatorias/{id_convocatoria}/definicion",
+            "GET /inscripciones/{id_inscripcion}", "GET /preinscriptos/{id_preinscripcion}/agenda");
+    private static final Set<String> IMPLEMENTADAS_V2 = Set.of("GET /licencias-estudiantiles", "POST /reaperturas-convocatorias");
 
     private static boolean implementada(GuaraniPrueba.Operacion op) {
         String clave = op.metodo() + " " + op.plantilla();
@@ -79,8 +83,8 @@ class GuaraniContratoCompatIntegracionTest {
             }
             assertTrue(r.estado() != 500, "nunca 500: " + clave);
         }
-        assertEquals(55, implementadas);
-        assertEquals(28, gap);
+        assertEquals(78, implementadas);
+        assertEquals(5, gap);
     }
 
     @Test

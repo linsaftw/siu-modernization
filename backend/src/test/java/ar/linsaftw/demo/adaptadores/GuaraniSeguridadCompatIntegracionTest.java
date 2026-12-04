@@ -23,7 +23,7 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GuaraniSeguridadCompatIntegracionTest {
 
-    private static final String LECTURA = "/guarani/rest/v1/alumnos";
+    private static final String LECTURA = "/guarani/rest/v1/alumnos/1/certificados/1";
     private static final String ESCRITURA = "/guarani/rest/v2/cursos";
 
     @DynamicPropertySource
