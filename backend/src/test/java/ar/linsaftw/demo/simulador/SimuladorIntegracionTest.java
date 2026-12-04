@@ -71,7 +71,7 @@ class SimuladorIntegracionTest {
 		assertThat(hash1).hasSize(64);
 
 		// El resultado vivo y la corrida persistida comparten hash: la corrida es reproducible.
-		String vivo = ejecutar(get(BASE + "/" + escId + "/resultado"), 200);
+		String vivo = ejecutar(get(BASE + "/" + escId + "/resultado").with(user("analista-demo")), 200);
 		assertThat(JsonPath.<String>read(vivo, "$.hashEntradas")).isEqualTo(hash1);
 
 		// Reasignar la comision sin docente cambia la version del escenario y el hash de entradas.
@@ -87,10 +87,10 @@ class SimuladorIntegracionTest {
 				.isGreaterThan(JsonPath.<Number>read(corrida1, "$.corrida.escenarioVersion").longValue());
 		assertThat(JsonPath.<Number>read(corrida2, "$.resultado.coberturaFrentePct").doubleValue()).isEqualTo(100.0);
 
-		String historial = ejecutar(get(BASE + "/" + escId + "/corridas"), 200);
+		String historial = ejecutar(get(BASE + "/" + escId + "/corridas").with(user("analista-demo")), 200);
 		assertThat(JsonPath.<java.util.List<Object>>read(historial, "$")).hasSize(2);
 
-		String detalle = ejecutar(get(BASE + "/" + escId), 200);
+		String detalle = ejecutar(get(BASE + "/" + escId).with(user("analista-demo")), 200);
 		assertThat(JsonPath.<java.util.List<Object>>read(detalle, "$.docentes")).hasSize(2);
 		assertThat(JsonPath.<java.util.List<Object>>read(detalle, "$.comisiones")).hasSize(4);
 	}
@@ -100,7 +100,7 @@ class SimuladorIntegracionTest {
 		String escId = crearEscenario("Escenario validacion " + UUID.randomUUID());
 		agregarDocente(escId, "DOC-10", "12", "12");
 
-		mvc.perform(post(BASE + "/escenarios").with(user("analista-demo")).with(csrf())
+		mvc.perform(post(BASE).with(user("analista-demo")).with(csrf())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"institucion\":\"INST-DEMO\",\"periodo\":\"2027-1\",\"nombre\":\"x\","
 						+ "\"semanasDictado\":0,\"costoHoraReferencia\":1.00}"))
@@ -115,26 +115,27 @@ class SimuladorIntegracionTest {
 				.content("{\"materia\":\"MAT-Z\",\"comision\":\"C1\",\"cupoMaximo\":20,\"alumnosEsperados\":10,"
 						+ "\"horasFrenteSemana\":4,\"horasNoDocentesSemana\":1,\"docenteCodigo\":\"NO-EXISTE\"}"), 400);
 
-		ejecutar(get(BASE + "/" + UUID.randomUUID()), 404);
+		ejecutar(get(BASE + "/" + UUID.randomUUID()).with(user("analista-demo")), 404);
 		ejecutar(post(BASE + "/" + UUID.randomUUID() + "/corridas").with(user("analista-demo")).with(csrf()), 404);
 	}
 
 	@Test
 	void listadoFiltraPorInstitucionYPeriodo() throws Exception {
 		String periodo = "2099-" + UUID.randomUUID().toString().substring(0, 6);
-		ejecutar(post(BASE + "/escenarios").with(user("analista-demo")).with(csrf())
+		ejecutar(post(BASE).with(user("analista-demo")).with(csrf())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"institucion\":\"INST-FILTRO\",\"periodo\":\"" + periodo
 						+ "\",\"nombre\":\"Sintetico\",\"semanasDictado\":12,\"costoHoraReferencia\":1500.50}"), 201);
 
-		String lista = ejecutar(get(BASE).param("institucion", "INST-FILTRO").param("periodo", periodo), 200);
+		String lista = ejecutar(get(BASE).with(user("analista-demo"))
+				.param("institucion", "INST-FILTRO").param("periodo", periodo), 200);
 		assertThat(JsonPath.<java.util.List<Object>>read(lista, "$")).hasSize(1);
 		assertThat(new BigDecimal(JsonPath.<Number>read(lista, "$[0].incertidumbre").toString()))
 				.isEqualByComparingTo("0.1");
 	}
 
 	private String crearEscenario(String nombre) throws Exception {
-		String cuerpo = ejecutar(post(BASE + "/escenarios").with(user("analista-demo")).with(csrf())
+		String cuerpo = ejecutar(post(BASE).with(user("analista-demo")).with(csrf())
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"institucion\":\"INST-DEMO\",\"periodo\":\"2027-1\",\"nombre\":\"" + nombre
 						+ "\",\"semanasDictado\":10,\"costoHoraReferencia\":2.00}"), 201);
