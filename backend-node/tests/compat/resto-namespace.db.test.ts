@@ -31,4 +31,33 @@ describe('namespace compat stateless con PostgreSQL real', () => {
     const r = await app!.inject({ method: 'GET', url: '/guarani/rest/v2/alumnos-pasivos' });
     expect(r.headers['set-cookie']).toBeUndefined();
   });
+
+  it('rutaCercanaAlSpecQueNoExisteResponde404ConCodigoExplicito', async () => {
+    const r = await app!.inject({ method: 'GET', url: '/guarani/rest/v2/alumnos-pasivos-no-existe' });
+    expect(r.statusCode).toBe(404);
+    expect(r.json<{ codigo: string }>().codigo).toBe('COMPAT_RUTA_NO_EXISTE');
+  });
+
+  it('escrituraSobreRutaInexistenteNoExigeCsrfNiSesionResponde404', async () => {
+    const r = await app!.inject({ method: 'POST', url: '/guarani/rest/v2/alumnos-pasivos-no-existe', payload: {} });
+    expect(r.statusCode).toBe(404);
+    expect(r.json<{ codigo: string }>().codigo).toBe('COMPAT_RUTA_NO_EXISTE');
+  });
+
+  it('operacionSoloDeV2Responde404EnV1', async () => {
+    const r = await app!.inject({ method: 'GET', url: '/guarani/rest/v1/alumnos-pasivos' });
+    expect(r.statusCode).toBe(404);
+  });
+
+  it('rutaInexistenteResponde404ConCodigoPropio', async () => {
+    const r = await app!.inject({ method: 'GET', url: '/guarani/rest/v2/no-existe' });
+    expect(r.statusCode).toBe(404);
+    expect(r.json<{ codigo: string }>().codigo).toBe('COMPAT_RUTA_NO_EXISTE');
+  });
+
+  it('metodoNoDeclaradoResponde405ConAllow', async () => {
+    const r = await app!.inject({ method: 'DELETE', url: '/guarani/rest/v1/status' });
+    expect(r.statusCode).toBe(405);
+    expect(r.headers['allow']).toBe('GET');
+  });
 });
