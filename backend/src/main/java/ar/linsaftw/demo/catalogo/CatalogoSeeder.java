@@ -48,18 +48,20 @@ public class CatalogoSeeder implements ApplicationRunner {
 	private final CurriculaService curriculas;
 	private final OfertaService oferta;
 	private final CarreraRepository carreras;
+	private final ComisionRepository comisiones;
 	private final TransactionTemplate transaccion;
 	private final String archivo;
 	private final String institucion;
 
 	public CatalogoSeeder(ObjectMapper mapper, CurriculaService curriculas, OfertaService oferta,
-			CarreraRepository carreras, TransactionTemplate transaccion,
+			CarreraRepository carreras, ComisionRepository comisiones, TransactionTemplate transaccion,
 			@Value("${catalogo.seed.file:../fixtures/catalogo/seed-2027.json}") String archivo,
 			@Value("${catalogo.institucion:DEMO-UNIV}") String institucion) {
 		this.mapper = mapper;
 		this.curriculas = curriculas;
 		this.oferta = oferta;
 		this.carreras = carreras;
+		this.comisiones = comisiones;
 		this.transaccion = transaccion;
 		this.archivo = archivo;
 		this.institucion = institucion;
@@ -74,7 +76,8 @@ public class CatalogoSeeder implements ApplicationRunner {
 	void cargar(SeedDocumento doc) {
 		if (!doc.carreras().isEmpty()
 				&& carreras.existsByInstitucionCodigoAndCodigo(institucion, doc.carreras().get(0).codigo())) {
-			log.info("Catalogo demo ya cargado desde {}; no se modifica", archivo);
+			int rellenadas = comisiones.asignarTitularSiFalta(USUARIO_DOCENTE_DEMO, doc.carreras().get(0).codigo());
+			log.info("Catalogo demo ya cargado desde {}; titular demo rellenado en {} comisiones", archivo, rellenadas);
 			return;
 		}
 		String origen = "SEED-" + doc.semilla();

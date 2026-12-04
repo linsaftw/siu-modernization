@@ -8,6 +8,14 @@ import org.springframework.data.repository.query.Param;
 
 public interface ComisionRepository extends JpaRepository<Comision, Long> {
 
+	/** Relleno idempotente para catalogos sembrados antes de V204: asigna titular a comisiones de la carrera sin titular. */
+	@Modifying(flushAutomatically = true, clearAutomatically = true)
+	@Query(value = "UPDATE catalogo_comision c SET docente_usuario = :usuario FROM catalogo_materia m "
+			+ "JOIN catalogo_plan_estudios p ON p.id = m.plan_id JOIN catalogo_carrera k ON k.id = p.carrera_id "
+			+ "WHERE c.materia_id = m.id AND k.codigo = :carrera AND c.docente_usuario IS NULL "
+			+ "AND NOT EXISTS (SELECT 1 FROM catalogo_comision x WHERE x.docente_usuario = :usuario)", nativeQuery = true)
+	int asignarTitularSiFalta(@Param("usuario") String usuario, @Param("carrera") String carrera);
+
 	boolean existsByMateriaIdAndPeriodoIdAndCodigo(Long materiaId, Long periodoId, String codigo);
 
 	List<Comision> findByPeriodoIdOrderByMateriaIdAscCodigoAsc(Long periodoId);

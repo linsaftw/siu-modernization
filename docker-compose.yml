@@ -55,6 +55,9 @@ services:
       # E2E local: limites de login mas altos (produccion mantiene los defaults 20/30 por 15 min)
       DEMO_ACCESO_LOGIN_POR_IP: ${DEMO_ACCESO_LOGIN_POR_IP:-30}
       DEMO_ACCESO_LOGIN_POR_USUARIO: ${DEMO_ACCESO_LOGIN_POR_USUARIO:-20}
+      # Catalogo sintetico semilla 2027 (carreras, comisiones, docente.a titular); idempotente.
+      CATALOGO_SEED_ENABLED: "true"
+      CATALOGO_SEED_FILE: /fixtures/catalogo/seed-2027.json
     healthcheck:
       test:
         - CMD
@@ -67,6 +70,8 @@ services:
       retries: 12
       start_period: 60s
     read_only: true
+    volumes:
+      - ./fixtures:/fixtures:ro
     tmpfs:
       - /tmp:size=64m
     security_opt:
