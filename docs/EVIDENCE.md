@@ -9,18 +9,18 @@ Fuente de verdad de esta pasada: `docs/STATUS.md` (matriz de gates) y los report
 | Medicion | Valor | Fuente / exit |
 |---|---|---|
 | tsc backend-node | 0 errores | `npx tsc --noEmit -p tsconfig.json`, exit 0 |
-| Vitest backend-node | 611/611 | 2026-12-04 |
-| Diferencial Node vs oraculo Java | 176 pass / 4 diff / 0 gap | `scripts/diff/diff-routes.sh` |
+| Vitest backend-node | 746/746, 97 archivos, 0 skips | `vitest run --fileParallelism=false`, 2026-12-04 |
+| Diferencial Node vs oraculo Java | 180 pass / 0 diff / 0 gap | `scripts/diff/diff-routes.sh`, `.artifacts/cmp-fin-b/diff/report.json` |
 | Upgrade V601/V602 bajo V1100 | `SIN_PERDIDA`, exit 0, rollback U1501 OK | run `upg601-r20261204164142`; `docs/qa/UPGRADE-V601-2026-12-04.md` |
 | Seguridad npm audit | 0 vulnerabilidades (backend-node prod, frontend) | exit 0; `docs/qa/SEGURIDAD-2026-12-04.md` |
-| STRIDE | 19 casos: 18 pass, 1 fail (H-1) | `backend-node/tests/seguridad/amenazas-stride.test.ts` |
-| E2E Node | 208 passed, 20 failed, 3 not run (231) | `docs/qa/E2E-FALLOS-2026-12-04.md` |
-| UI axe 360/768/1440 (sin sesion) | 24/24 passed, 0 serious/critical | `.artifacts/ui-axe-20261204/`; `docs/qa/UI-AXE-2026-12-04.md` |
-| Benchmark Java vs Node | NO VERIFICADO (solo tsc 4 706 ms) | `docs/benchmarks/RESULTADOS-2026-12-04.md` |
+| STRIDE | H-1 a H-6 con pruebas; ver `docs/qa/SEGURIDAD-2026-12-04.md` | `backend-node/tests/seguridad/*.test.ts` |
+| E2E Node | 231 passed, 0 failed, 0 skipped | corrida contra Node propio; historial de fallos en `docs/qa/E2E-FALLOS-2026-12-04.md` |
+| UI axe 360/768/1440 | 24/24 sin sesion + 111 casos axe con sesion (37 por viewport) dentro de los 231 E2E | `.artifacts/ui-axe-20261204/`; `docs/qa/UI-AXE-2026-12-04.md` |
+| Benchmark Java vs Node | RAM y tiempo de verificacion medidos (una corrida): `mvn verify` 317,5 s vs tsc+vitest 63,9 s | `docs/benchmarks/RESULTADOS-2026-12-04.md` |
 
-Lo que no se mide hoy: benchmark de carga, RSS comparado, G03 por HTTP, identidad o paridad con Toba. No se afirma nada sobre ellos.
+Lo que sigue sin medirse: G03 por HTTP contra el stack completo (solo hay G03 con PostgreSQL real a nivel de servicio) y paridad de comportamiento con Toba (CLI Node 0/65). Ver la tabla "cierre de ola 9" al final de esta pasada para el resto.
 
-## Matriz de evidencia, corte 2026-12-04 (HEAD `93d5b96`, corrida previa)
+## Matriz de evidencia, corte 2026-12-04 (HEAD `93d5b96`, corrida previa; HISTORICA: las cifras vigentes estan en la tabla de arriba y en "cierre de ola 9")
 
 Esta matriz reemplaza las cifras de las secciones por caso de más abajo, que son del corte 2026-12-03 (HEAD `941232e`, sha `e7ec001` en los gates). Las secciones por caso quedan como historial y se citan solo donde la matriz no las contradice.
 

@@ -1,3 +1,4 @@
+import { categoriasPii, redactarTextoPii, type CategoriaPii } from '../pii.js';
 import { autorizar, type AlmacenAcl, type Principal, type Scope } from '../acl/alcance.js';
 
 /** Aportes explicitos: preview con redaccion PII, licencia obligatoria, revision independiente, objecion y retractacion. */
@@ -19,21 +20,14 @@ export interface Aporte {
   readonly revisores: readonly string[];
 }
 
-/** Detecta PII comun (correo, telefono, DNI/CUIL). Devuelve las categorias encontradas. */
-export function detectarPii(texto: string): readonly ('EMAIL' | 'TELEFONO' | 'DOCUMENTO')[] {
-  const hallazgos: ('EMAIL' | 'TELEFONO' | 'DOCUMENTO')[] = [];
-  if (/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/.test(texto)) hallazgos.push('EMAIL');
-  if (/(\+?\d[\d\s-]{7,}\d)/.test(texto)) hallazgos.push('TELEFONO');
-  if (/\b(\d{2}-?\d{8}-?\d|\d{7,8})\b/.test(texto)) hallazgos.push('DOCUMENTO');
-  return hallazgos;
+/** Detecta PII comun (correo, telefono, DNI/CUIL). Delega en knowledge/pii.ts (fuente unica, STRIDE H-5). */
+export function detectarPii(texto: string): readonly CategoriaPii[] {
+  return categoriasPii(texto);
 }
 
 /** Redaccion: reemplaza PII por marcadores antes de mostrar el preview. */
 export function redactarPii(texto: string): string {
-  return texto
-    .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, '[EMAIL]')
-    .replace(/(\+?\d[\d\s-]{7,}\d)/g, '[TELEFONO]')
-    .replace(/\b(\d{2}-?\d{8}-?\d|\d{7,8})\b/g, '[DOCUMENTO]');
+  return redactarTextoPii(texto);
 }
 
 export interface AlmacenAportes {

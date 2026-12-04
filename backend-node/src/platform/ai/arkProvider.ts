@@ -2,6 +2,7 @@ import { redactar } from '../redaccion.js';
 import { Semaforo } from './cola.js';
 import type { AiProvider, MensajeIA, RespuestaIA, SolicitudIA } from './tipos.js';
 import { ErrorIA } from './tipos.js';
+import { verificarDestinoResuelto } from '../../modules/knowledge/ingesta/ssrf.js';
 
 /** Nombres publicos que acepta el ingreso ARK /v1/chat/completions. */
 export const MODELOS_ARK = ['lite', 'flash', 'pro'] as const;
@@ -17,7 +18,19 @@ export interface ConfigArkAi {
   readonly maxRetries: number;
 }
 
+/** Evento de auditoria por llamada a ARK (STRIDE H-6). Nunca incluye prompt, respuesta ni credenciales. */
+export interface EventoAuditoriaIA {
+  readonly metodo: 'complete' | 'stream';
+  readonly modelo: string;
+  readonly resultado: 'ok' | 'error';
+  readonly codigoError?: string;
+  readonly duracionMs: number;
+  readonly caracteresPrompt: number;
+}
+
 export interface OpcionesArkAi {
+  /** Receptor de eventos de auditoria; por defecto ninguno. Un fallo del receptor no afecta a la llamada. */
+  readonly auditar?: (evento: EventoAuditoriaIA) => void;
   /** Base del backoff exponencial (ms). Por defecto 500. */
   readonly reintentoBaseMs?: number;
   /** Tope de espera por reintento, incluido Retry-After (ms). Si el servidor pide mas, no se reintenta. */
@@ -25,6 +38,8 @@ export interface OpcionesArkAi {
   /** Fuente de aleatoriedad del jitter, inyectable en tests. */
   readonly aleatorio?: () => number;
   readonly fetchImpl?: typeof fetch;
+  /** Anti DNS rebinding (STRIDE H-4). Por defecto resuelve el host y rechaza IP privada; no se aplica a loopback ni con fetchImpl inyectado. */
+  readonly verificarDestino?: (url: URL) => Promise<void>;
 }
 
 const ESTADOS_SERVIDOR = new Set([500, 502, 503, 504]);
@@ -124,6 +139,8 @@ export class ArkAiProvider implements AiProvider {
   private readonly endpoint: string;
   private readonly semaforo: Semaforo;
   private readonly fetchImpl: typeof fetch;
+  private readonly auditar: (evento: EventoAuditoriaIA) => void;
+  private readonly verificarDestino: (url: URL) => Promise<void>;
   private readonly reintentoBaseMs: number;
   private readonly esperaMaximaMs: number;
   private readonly aleatorio: () => number;
@@ -139,9 +156,28 @@ export class ArkAiProvider implements AiProvider {
     this.endpoint = endpointChatArk(cfg.baseUrl);
     this.semaforo = new Semaforo(cfg.maxConcurrency);
     this.fetchImpl = opciones.fetchImpl ?? fetch;
+    const url = new URL(this.endpoint);
+    const loopback = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    this.verificarDestino = opciones.verificarDestino ?? (opciones.fetchImpl !== undefined || loopback ? async () => {} : verificarDestinoResuelto);
     this.reintentoBaseMs = opciones.reintentoBaseMs ?? 500;
     this.esperaMaximaMs = opciones.esperaMaximaMs ?? 30_000;
     this.aleatorio = opciones.aleatorio ?? Math.random;
+    this.auditar = opciones.auditar ?? (() => {});
+  }
+
+  private emitir(req: SolicitudIA, metodo: 'complete' | 'stream', inicio: number, error: unknown): void {
+    try {
+      this.auditar({
+        metodo,
+        modelo: this.modeloDe(req),
+        resultado: error === undefined ? 'ok' : 'error',
+        ...(error === undefined ? {} : { codigoError: error instanceof ErrorIA ? error.codigo : 'desconocido' }),
+        duracionMs: Math.round(performance.now() - inicio),
+        caracteresPrompt: req.messages.reduce((n, m) => n + m.content.length, 0),
+      });
+    } catch {
+      // la auditoria nunca rompe la llamada
+    }
   }
 
   /** Concurrencia en uso y en espera, para observabilidad sin exponer datos sensibles. */
@@ -150,6 +186,31 @@ export class ArkAiProvider implements AiProvider {
   }
 
   async complete(req: SolicitudIA): Promise<RespuestaIA> {
+    const inicio = performance.now();
+    try {
+      const r = await this.completarInterno(req);
+      this.emitir(req, 'complete', inicio, undefined);
+      return r;
+    } catch (e) {
+      this.emitir(req, 'complete', inicio, e);
+      throw e;
+    }
+  }
+
+  async *stream(req: SolicitudIA): AsyncGenerator<string> {
+    const inicio = performance.now();
+    let error: unknown;
+    try {
+      yield* this.streamInterno(req);
+    } catch (e) {
+      error = e;
+      throw e;
+    } finally {
+      this.emitir(req, 'stream', inicio, error);
+    }
+  }
+
+  private async completarInterno(req: SolicitudIA): Promise<RespuestaIA> {
     const model = this.modeloDe(req);
     const cuerpo = JSON.stringify(this.cuerpo(req, model, false));
     for (let intento = 0; ; intento++) {
@@ -170,7 +231,7 @@ export class ArkAiProvider implements AiProvider {
     }
   }
 
-  async *stream(req: SolicitudIA): AsyncGenerator<string> {
+  private async *streamInterno(req: SolicitudIA): AsyncGenerator<string> {
     const model = this.modeloDe(req);
     const cuerpo = JSON.stringify(this.cuerpo(req, model, true));
     const liberar = await this.semaforo.adquirir(req.signal);
@@ -220,6 +281,11 @@ export class ArkAiProvider implements AiProvider {
   }
 
   private async enviar(cuerpo: string, stream: boolean, signal: AbortSignal): Promise<Response> {
+    try {
+      await this.verificarDestino(new URL(this.endpoint));
+    } catch {
+      throw new ErrorIA({ codigo: 'config', mensaje: 'destino ARK rechazado: resuelve a direccion privada o no resuelve' });
+    }
     const res = await this.fetchImpl(this.endpoint, {
       method: 'POST',
       headers: {

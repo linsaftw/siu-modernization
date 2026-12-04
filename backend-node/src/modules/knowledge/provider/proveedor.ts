@@ -76,6 +76,6 @@ export function proveedorDesdeAiProvider(provider: AiProvider): ProveedorIA {
 export function proveedorDesdeEntorno(env: NodeJS.ProcessEnv): ProveedorIA {
   const modo = env['KNOWLEDGE_PROVIDER'] ?? 'offline';
   if (modo === 'offline') return proveedorOffline;
-  if (modo === 'ark') return proveedorDesdeAiProvider(new ArkAiProvider(configArkDesdeEntorno(env)));
+  if (modo === 'ark') return proveedorDesdeAiProvider(new ArkAiProvider(configArkDesdeEntorno(env), { auditar: (e) => process.stderr.write(JSON.stringify({ evento: 'ark_ai_llamada', ...e }) + '\n') }));
   throw new ProveedorNoConfigurado(`KNOWLEDGE_PROVIDER=${modo} no tiene implementacion en este build (gap documentado)`);
 }
