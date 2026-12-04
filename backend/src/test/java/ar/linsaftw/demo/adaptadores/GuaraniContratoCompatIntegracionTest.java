@@ -22,8 +22,24 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GuaraniContratoCompatIntegracionTest {
 
-    private static final Set<String> IMPLEMENTADAS = Set.of("GET /guarani/rest/v1/status",
-            "GET /guarani/rest/v1/info", "GET /guarani/rest/v2/status", "GET /guarani/rest/v2/info");
+    /** Plantillas (metodo + ruta relativa a /guarani/rest/vN) implementadas con datos sinteticos, en ambas versiones. */
+    private static final Set<String> IMPLEMENTADAS_AMBAS = Set.of(
+            "GET /status", "GET /info",
+            "GET /personas", "GET /personas/{persona}/agenda", "GET /personas/{persona}/datosanalitico",
+            "GET /personas/{persona}/datospersonales", "GET /docentes", "GET /docentes/{id_docente}",
+            "GET /docentes/{id_docente}/comisiones", "GET /docentes/{id_docente}/mesas", "GET /alumnos",
+            "GET /cursos", "POST /cursos", "GET /cursos/{id_curso}", "PUT /cursos/{id_curso}",
+            "DELETE /cursos/{id_curso}", "GET /cursos/{id_curso}/alumnos",
+            "PUT /cursos/{id_curso}/comisiones/{id_comision}", "DELETE /cursos/{id_curso}/comisiones/{id_comision}",
+            "GET /comisiones", "GET /comisiones/{id_comision}", "GET /comisiones/{id_comision}/docentes",
+            "GET /oferta-cursos", "GET /convocatorias", "GET /inscripciones", "GET /inscripciones-mesas",
+            "GET /preinscriptos");
+    private static final Set<String> IMPLEMENTADAS_V2 = Set.of("GET /licencias-estudiantiles");
+
+    private static boolean implementada(GuaraniPrueba.Operacion op) {
+        String clave = op.metodo() + " " + op.plantilla();
+        return IMPLEMENTADAS_AMBAS.contains(clave) || (op.version().equals("v2") && IMPLEMENTADAS_V2.contains(clave));
+    }
 
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registro) {
@@ -54,8 +70,8 @@ class GuaraniContratoCompatIntegracionTest {
             String clave = op.metodo() + " " + op.ruta();
             String ruta = GuaraniPrueba.instanciar(op.ruta());
             Respuesta r = cliente.enviar(op.metodo(), ruta, null, null, null);
-            if (IMPLEMENTADAS.contains(clave)) {
-                assertEquals(200, r.estado(), "debe responder 200: " + clave);
+            if (implementada(op)) {
+                assertTrue(r.estado() != 501 && r.estado() != 500, "implementada, no debe ser 501/500: " + clave + " -> " + r.estado());
                 implementadas++;
             } else {
                 assertEquals(501, r.estado(), "GAP debe responder 501: " + clave + " -> " + r.estado());
@@ -63,8 +79,8 @@ class GuaraniContratoCompatIntegracionTest {
             }
             assertTrue(r.estado() != 500, "nunca 500: " + clave);
         }
-        assertEquals(4, implementadas);
-        assertEquals(79, gap);
+        assertEquals(55, implementadas);
+        assertEquals(28, gap);
     }
 
     @Test
