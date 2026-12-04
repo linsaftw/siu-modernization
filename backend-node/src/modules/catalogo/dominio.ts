@@ -2,7 +2,7 @@
  * Reglas puras del catalogo (oferta). Portadas de OfertaService.java, Tipos.java y CatalogoDtos.java.
  * Sin acceso a base de datos: se testean sin PostgreSQL.
  */
-import { prohibido, reglaDeNegocio, solicitudInvalida } from './problema.js';
+import { prohibido, reglaDeNegocio, solicitudInvalida, validacionBean } from './problema.js';
 
 export const CUATRIMESTRES = ['C1', 'C2', 'ANUAL'] as const;
 export type Cuatrimestre = (typeof CUATRIMESTRES)[number];
@@ -163,7 +163,7 @@ export function validarCrearPeriodo(body: unknown): CrearPeriodoEntrada {
     fechas.inicioInscripcion === undefined || fechas.finInscripcion === undefined ||
     fechas.inicioClases === undefined || fechas.finClases === undefined || fechas.finExamenes === undefined
   ) {
-    throw solicitudInvalida('Datos de periodo invalidos');
+    throw validacionBean('Datos de periodo invalidos');
   }
   return {
     codigo,
@@ -207,7 +207,7 @@ export function validarCrearComision(body: unknown): CrearComisionEntrada {
     docente === undefined ||
     typeof cupo !== 'number' || !Number.isInteger(cupo) || cupo < 0
   ) {
-    throw solicitudInvalida('Datos de comision invalidos');
+    throw validacionBean('Datos de comision invalidos');
   }
   return {
     codigo,
@@ -248,7 +248,7 @@ export function exigirDocente(roles: readonly string[]): void {
 /** Parsea un id de ruta (Long en Java). Acepta solo digitos, hasta 15 cifras para no perder precision. */
 export function parseId(valor: string): number {
   if (!/^\d{1,15}$/.test(valor)) {
-    throw solicitudInvalida('Identificador invalido');
+    throw validacionBean('Identificador invalido');
   }
   return Number(valor);
 }

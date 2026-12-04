@@ -127,10 +127,10 @@ describe('compat Guarani v1: certificados y escrituras v2 sin GAP de lectura', (
     await app.close();
   });
 
-  it('escritura v2 sin efecto (morosos) responde 501 y nunca 2xx', async () => {
+  it('morosos v2 sin fecha responde 400 (como Java) y nunca 2xx', async () => {
     const app = await crearApp();
     const res = await app.inject({ method: 'POST', url: '/guarani/rest/v2/morosos', headers: AUTH, payload: { transacciones: [] } });
-    expect(res.statusCode).toBe(501);
+    expect(res.statusCode).toBe(400);
     expect(res.headers['content-type']).toContain('application/problem+json');
     await app.close();
   });
@@ -141,10 +141,11 @@ describe('compat Guarani v1: contrato de operaciones de lectura (datos sintetico
     { url: '/guarani/rest/v1/alumnos', estado: 200, longitud: 3 },
     { url: '/guarani/rest/v1/alumnos?numero_documento=30000002', estado: 200, longitud: 1 },
     { url: '/guarani/rest/v1/personas?usuario=demo.bruno', estado: 200, longitud: 1 },
-    { url: '/guarani/rest/v1/personas/1001/agenda', estado: 200 },
+    { url: '/guarani/rest/v1/personas/1/agenda', estado: 200, longitud: 2 },
+    { url: '/guarani/rest/v1/personas/1001/agenda', estado: 404 },
     { url: '/guarani/rest/v1/personas/9999/agenda', estado: 404 },
-    { url: '/guarani/rest/v1/personas/1001/datosanalitico', estado: 200 },
-    { url: '/guarani/rest/v1/personas/1001/datospersonales', estado: 200 },
+    { url: '/guarani/rest/v1/personas/1/datosanalitico', estado: 200, longitud: 2 },
+    { url: '/guarani/rest/v1/personas/1/datospersonales', estado: 200, longitud: 1 },
     { url: '/guarani/rest/v1/docentes', estado: 200, longitud: 1 },
     { url: '/guarani/rest/v1/docentes/2001', estado: 200 },
     { url: '/guarani/rest/v1/docentes/9999', estado: 404 },
@@ -155,19 +156,19 @@ describe('compat Guarani v1: contrato de operaciones de lectura (datos sintetico
     { url: '/guarani/rest/v1/comisiones/3001', estado: 200 },
     { url: '/guarani/rest/v1/comisiones/3001/docentes', estado: 200, longitud: 1 },
     { url: '/guarani/rest/v1/comisiones/9999', estado: 404 },
-    { url: '/guarani/rest/v1/oferta-cursos', estado: 200, longitud: 2 },
+    { url: '/guarani/rest/v1/oferta-cursos', estado: 200, longitud: 3 },
     { url: '/guarani/rest/v1/convocatorias', estado: 200, longitud: 1 },
     { url: '/guarani/rest/v1/convocatorias/4001/definicion', estado: 200, longitud: 1 },
     { url: '/guarani/rest/v1/convocatorias/9999/definicion', estado: 404 },
     { url: '/guarani/rest/v1/convocatorias/4001/aspirantes', estado: 200, longitud: 1 },
-    { url: '/guarani/rest/v1/inscripciones?comision=3001', estado: 200, longitud: 1 },
+    { url: '/guarani/rest/v1/inscripciones?comision=301', estado: 200, longitud: 2 },
     { url: '/guarani/rest/v1/inscripciones/5001', estado: 200 },
     { url: '/guarani/rest/v1/inscripciones/5999', estado: 404 },
     { url: '/guarani/rest/v1/inscripciones-mesas', estado: 200, longitud: 1 },
-    { url: '/guarani/rest/v1/preinscriptos?usuario=demo.ana', estado: 200, longitud: 1 },
-    { url: '/guarani/rest/v1/preinscriptos/PRE-0001/agenda?fecha=2027-02-05', estado: 200, longitud: 1 },
-    { url: '/guarani/rest/v1/planes-versiones?propuesta_codigo=PROP-DEMO-1', estado: 200, longitud: 1 },
-    { url: '/guarani/rest/v1/planes-versiones/7001/actividades', estado: 200, longitud: 2 },
+    { url: '/guarani/rest/v1/preinscriptos?usuario=usuario-sintetico-1', estado: 200, longitud: 1 },
+    { url: '/guarani/rest/v1/preinscriptos/1/agenda?fecha=2027-03-10', estado: 200, longitud: 2 },
+    { url: '/guarani/rest/v1/planes-versiones?propuesta_codigo=PF-SIN-01', estado: 200, longitud: 1 },
+    { url: '/guarani/rest/v1/planes-versiones/2001/actividades', estado: 200, longitud: 2 },
     { url: '/guarani/rest/v1/planes-versiones/9/actividades', estado: 404 },
     { url: '/guarani/rest/v1/cursos', estado: 200, longitud: 0 },
     { url: '/guarani/rest/v1/cursos/1', estado: 404 },
@@ -230,7 +231,7 @@ describe('compat Guarani v1: escrituras con validacion', () => {
       method: 'POST',
       url: '/guarani/rest/v1/notificaciones-pagos',
       headers: AUTH,
-      payload: { transaccion: 9001, estado: 'PAGADO', concepto: 'SINTETICO' },
+      payload: { transaccion: 9001, estado: 'P', concepto: 'C' },
     });
     expect(ok.statusCode).toBe(201);
     const mal = await app.inject({
@@ -249,7 +250,7 @@ describe('compat Guarani v1: escrituras con validacion', () => {
       method: 'POST',
       url: '/guarani/rest/v1/morosos',
       headers: AUTH,
-      payload: { fecha: '2027-03-01', transacciones: [] },
+      payload: { fecha: '2027-03-01', transacciones: [9001] },
     });
     expect(res.statusCode).toBe(201);
     await app.close();

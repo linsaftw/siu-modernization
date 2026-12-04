@@ -6,18 +6,29 @@
  */
 import type { TxClient } from '../../../../platform/db/pool.js';
 import { crearPropuestasStore, type PropuestaCompat } from '../../store/propuestasStore.js';
-import { ACTIVIDADES_PLAN, PLANES_VERSIONES, PROPUESTAS, type Fila } from './datos.js';
+import { PROPUESTAS, type Fila } from './datos.js';
+import {
+  ACTIVIDADES_PLAN_JAVA,
+  PLANES_VERSIONES_JAVA,
+  cumpleFiltroJava,
+  enteroJava,
+  filtroJava,
+  problemaJava,
+  type FiltroJava,
+} from './datosOraculoG12.js';
 import {
   type HandlerCompat,
-  cuerpoObjeto,
   filtrar,
-  noEncontrado,
+  noExisteRecurso,
   OK,
   paginar,
   solicitudInvalida,
 } from './tipos.js';
 
 const propuestas = crearPropuestasStore();
+
+/** Transacciones de inscripcion sinteticas (oraculo Java AlmacenPropuestasGuarani.TRANSACCIONES). */
+const TRANSACCIONES_SINTETICAS: ReadonlySet<number> = new Set([9001, 9002, 9003, 9004, 9005]);
 
 const FILTRO_PROPUESTAS = {
   propuesta_codigo: 'codigo',
@@ -26,15 +37,6 @@ const FILTRO_PROPUESTAS = {
   ra_nombre: 'responsables_academicas.nombre',
 } as const;
 
-const FILTRO_PLANES = {
-  propuesta_nombre: 'propuesta.nombre',
-  propuesta_codigo: 'propuesta.codigo',
-  plan_nombre: 'plan.nombre',
-  plan_codigo: 'plan.codigo',
-  version_nombre: 'nombre',
-  version_codigo: 'codigo',
-  titulo_araucano: 'titulo_araucano',
-} as const;
 
 /** Siembra idempotente de propuestas sinteticas dentro de la transaccion del request. */
 async function sembrar(tx: TxClient, tenantId: string): Promise<void> {
@@ -64,19 +66,60 @@ export const obtenerPropuesta: HandlerCompat = async (ctx) => {
     await sembrar(tx, ctx.tenantId);
     return propuestas.obtener(tx, ctx.tenantId, id);
   });
-  if (encontrada === undefined) throw noEncontrado('Propuesta');
+  if (encontrada === undefined) throw noExisteRecurso(`La propuesta formativa ${id} no existe.`);
   return OK(aFila(encontrada));
 };
 
-/** GET /planes-versiones: filtros por propuesta, plan y version (nombre/codigo). */
-export const listarPlanesVersiones: HandlerCompat = async (ctx) =>
-  OK(paginar(filtrar(PLANES_VERSIONES, ctx.query, FILTRO_PLANES), ctx.query));
+function textoDe(fila: Fila, campo: string): string | null {
+  const valor = fila[campo];
+  return typeof valor === 'string' ? valor : null;
+}
 
-/** GET /planes-versiones/{id_plan_version}/actividades. */
+function textoAnidado(fila: Fila, padre: string, campo: string): string | null {
+  const hijo = fila[padre];
+  if (typeof hijo !== 'object' || hijo === null) return null;
+  const valor = (hijo as Readonly<Record<string, unknown>>)[campo];
+  return typeof valor === 'string' ? valor : null;
+}
+
+/** Parametro de planes-versiones y el campo que compara (ControladorPropuestasGuarani.planes-versiones). */
+const REGLAS_PLANES_JAVA: ReadonlyArray<readonly [string, (fila: Fila) => string | null]> = [
+  ['propuesta_nombre', (f) => textoAnidado(f, 'propuesta', 'nombre')],
+  ['propuesta_codigo', (f) => textoAnidado(f, 'propuesta', 'codigo')],
+  ['plan_nombre', (f) => textoAnidado(f, 'plan', 'nombre')],
+  ['plan_codigo', (f) => textoAnidado(f, 'plan', 'codigo')],
+  ['version_nombre', (f) => textoDe(f, 'nombre')],
+  ['version_codigo', (f) => textoDe(f, 'codigo')],
+  // titulo_araucano no tiene campo propio en el modelo sintetico: el oraculo compara con el nombre de la version.
+  ['titulo_araucano', (f) => textoDe(f, 'nombre')],
+];
+
+/** GET /planes-versiones: filtros con condicion (ver filtroJava), sin paginar (ControladorPropuestasGuarani). */
+export const listarPlanesVersiones: HandlerCompat = async (ctx) => {
+  const instancia = '/guarani/rest/v1/planes-versiones';
+  const filtros: Array<readonly [FiltroJava, (fila: Fila) => string | null]> = [];
+  for (const [parametro, campo] of REGLAS_PLANES_JAVA) {
+    const crudo = ctx.query[parametro];
+    if (crudo === undefined) continue;
+    const filtro = filtroJava(crudo);
+    if (!filtro.valida) {
+      return problemaJava(400, 'COMPAT_SOLICITUD_INVALIDA', `Condicion de filtro no soportada: ${filtro.condicion}`, instancia);
+    }
+    filtros.push([filtro, campo]);
+  }
+  return OK(PLANES_VERSIONES_JAVA.filter((v) => filtros.every(([f, campo]) => cumpleFiltroJava(f, campo(v)))));
+};
+
+/** GET /planes-versiones/{id_plan_version}/actividades (id no entero o inexistente: 404 ProblemDetail). */
 export const actividadesPlanVersion: HandlerCompat = async (ctx) => {
   const id = ctx.params['id_plan_version'] ?? '';
-  if (!PLANES_VERSIONES.some((v) => String(v['plan_version']) === id)) throw noEncontrado('Plan version');
-  return OK(ACTIVIDADES_PLAN[id] ?? []);
+  const instancia = `/guarani/rest/v1/planes-versiones/${id}/actividades`;
+  const numero = enteroJava(id);
+  const existe = numero !== null && PLANES_VERSIONES_JAVA.some((v) => v['plan_version'] === numero);
+  if (numero === null || !existe) {
+    return problemaJava(404, 'COMPAT_RECURSO_NO_EXISTE', `El plan version ${id} no existe.`, instancia);
+  }
+  return OK(ACTIVIDADES_PLAN_JAVA[numero] ?? []);
 };
 
 /**
@@ -84,17 +127,45 @@ export const actividadesPlanVersion: HandlerCompat = async (ctx) => {
  * notificacion; no hay store de pagos compat, por lo que no se persiste ni se concilia.
  */
 export const notificacionesPagos: HandlerCompat = async (ctx) => {
-  const cuerpo = cuerpoObjeto(ctx.cuerpo);
-  if (typeof cuerpo['transaccion'] !== 'number' || !Number.isInteger(cuerpo['transaccion'])) {
+  const cuerpo = cuerpoObjetoOpcional(ctx.cuerpo);
+  const transaccion = cuerpo['transaccion'];
+  if (transaccion === undefined || transaccion === null) throw solicitudInvalida('Falta el campo transaccion.');
+  if (typeof transaccion !== 'number' || !Number.isInteger(transaccion)) {
     throw solicitudInvalida('transaccion debe ser entero');
   }
-  if (typeof cuerpo['estado'] !== 'string') throw solicitudInvalida('estado debe ser texto');
+  if (cuerpo['estado'] !== 'P' && cuerpo['estado'] !== 'V') throw solicitudInvalida('El estado debe ser P o V.');
+  if (cuerpo['concepto'] !== 'C' && cuerpo['concepto'] !== 'P') throw solicitudInvalida('El concepto debe ser C o P.');
+  if (!TRANSACCIONES_SINTETICAS.has(transaccion)) {
+    throw noExisteRecurso(`La inscripcion con Nº transaccion ${transaccion} no existe.`);
+  }
   return { status: 201 };
 };
 
-/** POST /morosos: valida la lista de transacciones; no hay store de morosidad, no se persiste. */
+/** POST /morosos: valida fecha (AAAA-MM-DD) y transacciones (enteros positivos); no se persiste. */
 export const morosos: HandlerCompat = async (ctx) => {
-  const cuerpo = cuerpoObjeto(ctx.cuerpo);
-  if (!Array.isArray(cuerpo['transacciones'])) throw solicitudInvalida('transacciones debe ser lista');
+  const cuerpo = cuerpoObjetoOpcional(ctx.cuerpo);
+  const fecha = cuerpo['fecha'];
+  if (typeof fecha !== 'string' || fecha.trim() === '') throw solicitudInvalida('Falta el campo fecha.');
+  if (!esFechaIso(fecha)) throw solicitudInvalida('La fecha debe tener formato AAAA-MM-DD.');
+  const transacciones = cuerpo['transacciones'];
+  if (
+    !Array.isArray(transacciones) ||
+    transacciones.length === 0 ||
+    transacciones.some((t) => typeof t !== 'number' || !Number.isInteger(t) || t <= 0)
+  ) {
+    throw solicitudInvalida('transacciones debe ser una lista de enteros positivos.');
+  }
   return { status: 201 };
 };
+
+/** Cuerpo ausente o no objeto se trata como objeto vacio (Java: campo faltante). */
+function cuerpoObjetoOpcional(cuerpo: unknown): Record<string, unknown> {
+  if (typeof cuerpo !== 'object' || cuerpo === null || Array.isArray(cuerpo)) return {};
+  return cuerpo as Record<string, unknown>;
+}
+
+function esFechaIso(valor: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(valor)) return false;
+  const fecha = new Date(`${valor}T00:00:00Z`);
+  return !Number.isNaN(fecha.getTime()) && fecha.toISOString().slice(0, 10) === valor;
+}

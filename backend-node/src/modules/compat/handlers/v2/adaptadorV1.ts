@@ -3,7 +3,20 @@ import type { OperacionCompat } from '../../operaciones.js';
 import { DETALLE_404_V2, noImplementado, problemaV2 } from './compartido-v2.js';
 import type { ContextoV2, RespuestaV2, SolicitudV2 } from './tipos.js';
 
-type Adaptado = (ctx: ContextoV2, req: SolicitudV2, op: OperacionCompat) => Promise<RespuestaV2>;
+export type Adaptado = (ctx: ContextoV2, req: SolicitudV2, op: OperacionCompat) => Promise<RespuestaV2>;
+
+/**
+ * Cursos y comisiones v2 del oraculo Java (ControladorCursosGuarani) responden cada 404 con un detalle
+ * especifico que incluye los ids del path y el codigo COMPAT_RECURSO_NO_EXISTE. Envuelve un adaptador
+ * y reemplaza solo el cuerpo de los 404.
+ */
+export function conDetalleJava(a: Adaptado, detalle: (req: SolicitudV2) => string): Adaptado {
+  return async (ctx, req, op) => {
+    const r = await a(ctx, req, op);
+    if (r.status !== 404) return r;
+    return { status: 404, body: problemaV2(404, 'COMPAT_RECURSO_NO_EXISTE', detalle(req), req) };
+  };
+}
 
 /** Traduce un ErrorCompat de v1 al cuerpo de error v2 (detalle generico en 404 como en Java). */
 function errorDesdeV1(error: ErrorCompat, req: SolicitudV2): RespuestaV2 {

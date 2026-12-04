@@ -23,7 +23,7 @@ const TAG = 'baseline-java-b1v1';
 const MIGDIR = 'backend/src/main/resources/db/migration';
 const ROLLDIR = path.join(ROOT, 'backend/src/main/resources/db/rollback');
 const ident = RUN.replace(/-/g, '_');
-const DB = { old: `${ident}_old`, ref: `${ident}_ref`, destr: `${ident}_destr`, pre: `${ident}_prerest`, post: `${ident}_postrest`, rb: `${ident}_rb` };
+const DB = { old: `${ident}_old`, ref: `${ident}_ref`, destr: `${ident}_destr`, pre: `${ident}_prerest`, post: `${ident}_postrest`, rb: `${ident}_rb`, v1500: `${ident}_v1500` };
 const url = (db) => ADMIN.replace(/\/[^/]*$/, `/${db}`);
 const log = (m) => console.log(`[${new Date().toISOString()}] ${m}`);
 
@@ -107,7 +107,8 @@ async function snapshot(c) {
 }
 
 const sh = (cmd, args, opts = {}) => spawnSync(cmd, args, { encoding: 'utf8', maxBuffer: 1 << 26, ...opts });
-const docker = (args, env = {}) => sh('docker', ['run', '--rm', '--network', 'host', '-v', `${EV}:/ev`, '-e', `PGPASSWORD=siu_test_local`, '-e', 'PGOPTIONS', 'postgres:17-alpine', ...args], { env: { ...process.env, ...env } });
+const PG_IMAGE = process.env.SIU_QA_PG_IMAGE || 'postgres:17-alpine';
+const docker = (args, env = {}) => sh('docker', ['run', '--rm', '--network', 'host', '-v', `${EV}:/ev`, '-e', `PGPASSWORD=siu_test_local`, '-e', 'PGOPTIONS', PG_IMAGE, ...args], { env: { ...process.env, ...env } });
 const PG_HOST = ['-h', '127.0.0.1', '-p', '55432', '-U', 'siu_test'];
 
 async function main() {
@@ -202,17 +203,37 @@ async function main() {
   await admin(`create database ${DB.post}`);
   const r2 = docker(['pg_restore', '--no-owner', '--exit-on-error', '-d', url(DB.post), '/ev/post-upgrade.dump']);
   results.restore_post_exit = r2.status;
+  // Control de perdida: copia del post-upgrade con el rollback VIEJO (U602+U601, con DELETE). Solo medicion.
+  await admin(`create database ${DB.rb} template ${DB.post}`);
+  const cr = await conn(DB.rb);
+  await cr.query('begin');
+  await cr.query(fs.readFileSync(path.join(ROOT, 'backend/src/main/resources/db/rollback/U602__araucano_catalogos_tenant.sql'), 'utf8'));
+  await cr.query(fs.readFileSync(path.join(ROOT, 'backend/src/main/resources/db/rollback/U601__araucano_tenant_sesion.sql'), 'utf8'));
+  await cr.query('commit');
+  const rbViejo = await snapshot(cr);
+  await cr.end();
+  fs.writeFileSync(path.join(EV, 'control-rollback-u601-u602.json'), JSON.stringify(rbViejo, null, 2));
   c = await conn(DB.post);
   const restPost = await snapshot(c);
-  // 8. Rollback (U602 luego U601) sobre la copia restaurada post-upgrade.
+  // 8. Rollback nuevo U1501 (preservando) sobre la copia restaurada post-upgrade. Tenant principal explicito.
   await c.query('begin');
-  await c.query(fs.readFileSync(path.join(ROOT, 'backend/src/main/resources/db/rollback/U602__araucano_catalogos_tenant.sql'), 'utf8'));
-  await c.query(fs.readFileSync(path.join(ROOT, 'backend/src/main/resources/db/rollback/U601__araucano_tenant_sesion.sql'), 'utf8'));
+  await c.query(`set local siu.tenant_principal = '${TENANT}'`);
+  await c.query(fs.readFileSync(path.join(ROOT, 'backend/src/main/resources/db/rollback/U1501__araucano_resguardo_tenant.sql'), 'utf8'));
   await c.query('commit');
   const rb = await snapshot(c);
   await c.end();
   fs.writeFileSync(path.join(EV, 'rollback.json'), JSON.stringify(rb, null, 2));
   fs.writeFileSync(path.join(EV, 'restaurado-post.json'), JSON.stringify(restPost, null, 2));
+
+  // 8b. Ruta V1500 (backend-node/db/migrations) aplicada sobre la base vieja con datos (copia de old).
+  await admin(`create database ${DB.v1500} template ${DB.old}`);
+  const cv = await conn(DB.v1500);
+  await cv.query('begin');
+  await cv.query(fs.readFileSync(path.join(ROOT, 'backend-node/db/migrations/V1500__compat_guarani_stores.sql'), 'utf8'));
+  await cv.query('commit');
+  const v1500 = await snapshot(cv);
+  await cv.end();
+  fs.writeFileSync(path.join(EV, 'v1500-sobre-vieja.json'), JSON.stringify(v1500, null, 2));
 
   // 9. Comparacion de conteos y hashes sin la columna nueva.
   const araucano = Object.keys(antes.tablas).filter((t) => t.startsWith('araucano_'));
@@ -226,8 +247,14 @@ async function main() {
     hash_negocio_igual_despues: antes.tablas[t].hash_sin_institucion === despues.tablas[t]?.hash_sin_institucion,
     hash_negocio_igual_restaurado_pre: antes.tablas[t].hash_completo === restPre.tablas[t]?.hash_completo,
     hash_igual_restaurado_post: despues.tablas[t]?.hash_completo === restPost.tablas[t]?.hash_completo,
+    hash_igual_tras_rollback: antes.tablas[t].hash_completo === rb.tablas[t]?.hash_completo,
+    filas_control_rollback_viejo: rbViejo.tablas[t]?.filas,
+    filas_v1500_sobre_vieja: v1500.tablas[t]?.filas,
+    hash_igual_v1500: antes.tablas[t].hash_completo === v1500.tablas[t]?.hash_completo,
   }));
   results.tablas = tablas;
+  results.resguardo_tras_rollback = Object.fromEntries(araucano.map((t) => [t, rb.tablas[`${t}_resguardo`]?.filas ?? null]));
+  results.rollback_viejo_filas_perdidas = Object.fromEntries(araucano.map((t) => [t, antes.tablas[t].filas - (rbViejo.tablas[t]?.filas ?? 0)]));
   results.araucano = araucano;
   const flyAntes = antes.flyway.map((f) => `${f.version}:${f.checksum}`);
   const flyDespues = despues.flyway.map((f) => `${f.version}:${f.checksum}`);
@@ -240,11 +267,19 @@ async function main() {
   // flyway_schema_history crece a proposito (filas 601/602); su preservacion se mide aparte (flyway_checksums_preservados).
   const perdida = tablas.filter((t) => t.tabla !== 'flyway_schema_history')
     .filter((t) => t.filas_despues !== t.filas_antes || !t.hash_negocio_igual_despues);
-  const restauracion = tablas.filter((t) => !t.hash_igual_restaurado_post);
+  const restauracion = tablas.filter((t) => !t.hash_igual_restaurado_post || !t.hash_negocio_igual_restaurado_pre);
+  // Rollback U1501 (preservando): conteos y hashes de las tablas de negocio iguales al estado previo al upgrade.
+  const rollbackMal = tablas.filter((t) => t.tabla !== 'flyway_schema_history')
+    .filter((t) => t.filas_tras_rollback !== t.filas_antes || !t.hash_igual_tras_rollback);
+  const v1500Mal = tablas.filter((t) => t.tabla !== 'flyway_schema_history')
+    .filter((t) => t.filas_v1500_sobre_vieja !== t.filas_antes || !t.hash_igual_v1500);
   results.tablas_con_perdida = perdida.map((t) => t.tabla);
   results.tablas_no_restauradas_igual = restauracion.map((t) => t.tabla);
+  results.tablas_rollback_no_iguales = rollbackMal.map((t) => t.tabla);
+  results.tablas_v1500_no_iguales = v1500Mal.map((t) => t.tabla);
   results.veredicto = results.preflight_pre_exit === 0 && results.preflight_post_exit === 0 && results.backup_pre_exit === 0
     && results.restore_pre_exit === 0 && results.restore_post_exit === 0 && perdida.length === 0 && restauracion.length === 0
+    && rollbackMal.length === 0 && v1500Mal.length === 0
     && results.flyway_checksums_preservados ? 'SIN_PERDIDA' : 'REVISAR';
   fs.writeFileSync(path.join(EV, 'resultados.json'), JSON.stringify(results, null, 2));
 

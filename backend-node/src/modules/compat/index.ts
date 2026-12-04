@@ -52,6 +52,25 @@ function problema(reply: FastifyReply, status: number, codigo: string, detalle: 
     .send({ type: 'about:blank', title: TITULOS[status] ?? 'Error', status, detail: detalle, codigo });
 }
 
+const TITULOS_V1: Readonly<Record<number, string>> = {
+  400: 'Bad Request',
+  401: 'Unauthorized',
+  404: 'Not Found',
+  405: 'Method Not Allowed',
+  409: 'Conflict',
+  412: 'Precondition Failed',
+  500: 'Internal Server Error',
+  501: 'Not Implemented',
+};
+
+/** Error de handler v1 con la forma del oraculo Java: { detail, instance, status, title, codigo }. */
+function problemaV1(reply: FastifyReply, status: number, codigo: string, detalle: string, instancia: string): FastifyReply {
+  return reply
+    .code(status)
+    .type(CONTENT_TYPE_PROBLEM)
+    .send({ detail: detalle, instance: instancia, status, title: TITULOS_V1[status] ?? 'Error', codigo });
+}
+
 function rutaDe(url: string): string {
   const ruta = new URL(url, 'http://localhost').pathname;
   return ruta.length > 1 && ruta.endsWith('/') ? ruta.slice(0, -1) : ruta;
@@ -163,7 +182,7 @@ const compatPlugin: FastifyPluginAsync<CompatOpciones> = async (app: FastifyInst
       return reply.send(respuesta.cuerpo);
     } catch (error) {
       if (error instanceof ErrorCompat) {
-        return problema(reply, error.status, error.codigo, error.message);
+        return problemaV1(reply, error.status, error.codigo, error.message, ruta);
       }
       if (typeof error === 'object' && error !== null && (error as { code?: unknown }).code === '23505') {
         return problema(reply, 409, 'COMPAT_CONFLICTO', 'Ya existe un registro con esa clave');

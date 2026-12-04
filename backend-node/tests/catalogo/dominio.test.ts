@@ -9,15 +9,18 @@ import {
   validarFechasPeriodo,
   verificarCuatrimestreYHoras,
 } from '../../src/modules/catalogo/dominio.js';
-import { CatalogoError } from '../../src/modules/catalogo/problema.js';
+import { CatalogoError, ValidacionBeanError } from '../../src/modules/catalogo/problema.js';
 import { parseId } from '../../src/modules/catalogo/dominio.js';
 
-/** Devuelve el statusCode del CatalogoError lanzado por fn, o undefined si no lanza. */
+/**
+ * Devuelve el statusCode del error de dominio lanzado por fn, o undefined si no lanza.
+ * Las validaciones de bean (@Valid, tipo de ruta) son ValidacionBeanError: 400 con cuerpo Spring por defecto.
+ */
 function estadoDe(fn: () => unknown): number | undefined {
   try {
     fn();
   } catch (e) {
-    return e instanceof CatalogoError ? e.statusCode : undefined;
+    return e instanceof CatalogoError || e instanceof ValidacionBeanError ? e.statusCode : undefined;
   }
   return undefined;
 }

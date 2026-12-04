@@ -44,6 +44,58 @@ export async function buscarActivoPorUsuario(db: TxClient, usuario: string): Pro
   };
 }
 
+export interface FilaResumenUsuario {
+  readonly id: number;
+  readonly usuario: string;
+  readonly nombreVisible: string;
+  readonly rol: Rol;
+}
+
+function aResumen(fila: Record<string, unknown>): FilaResumenUsuario {
+  return {
+    id: Number(fila['id']),
+    usuario: String(fila['usuario']),
+    nombreVisible: String(fila['nombre_visible']),
+    rol: String(fila['rol']) as Rol,
+  };
+}
+
+export async function listarEnInstitucion(db: TxClient, institucionId: number): Promise<FilaResumenUsuario[]> {
+  const rows = await filas(db,
+    'SELECT id, usuario, nombre_visible, rol FROM acc_usuario ' +
+    'WHERE institucion_id = $1 AND activo ' +
+    'ORDER BY usuario',
+    [institucionId]);
+  return rows.map((r) => aResumen(r as Record<string, unknown>));
+}
+
+export async function buscarEnInstitucion(
+  db: TxClient,
+  id: number,
+  institucionId: number,
+): Promise<FilaResumenUsuario | undefined> {
+  const rows = await filas(db,
+    'SELECT id, usuario, nombre_visible, rol FROM acc_usuario ' +
+    'WHERE id = $1 AND institucion_id = $2 AND activo',
+    [id, institucionId]);
+  const fila = rows[0] as Record<string, unknown> | undefined;
+  return fila === undefined ? undefined : aResumen(fila);
+}
+
+export async function contarPorRol(db: TxClient, institucionId: number): Promise<Record<string, number>> {
+  const rows = await filas(db,
+    'SELECT rol, count(*) AS total FROM acc_usuario ' +
+    'WHERE institucion_id = $1 AND activo ' +
+    'GROUP BY rol ORDER BY rol',
+    [institucionId]);
+  const resumen: Record<string, number> = {};
+  for (const r of rows) {
+    const fila = r as Record<string, unknown>;
+    resumen[String(fila['rol'])] = Number(fila['total']);
+  }
+  return resumen;
+}
+
 /** Auditoria de solo insercion (acc_auditoria). Los triggers del esquema impiden UPDATE y DELETE. */
 export async function auditar(
   db: TxClient,

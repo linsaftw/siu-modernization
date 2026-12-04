@@ -6,11 +6,29 @@
 
 export const PROBLEM_CONTENT_TYPE = 'application/problem+json';
 
+
+/** ProblemDetail como lo serializa Spring: sin "type" (about:blank se omite) y con "instance" (ruta). */
 export interface ProblemBody {
-  readonly type: 'about:blank';
   readonly title: string;
   readonly status: number;
   readonly detail: string;
+  readonly instance?: string;
+}
+
+/**
+ * Validacion de bean (@Valid / JSON invalido / tipo de parametro): en Java no pasa por
+ * CatalogoExceptionHandler sino por el manejador por defecto de Spring (timestamp, status, error, path).
+ */
+export class ValidacionBeanError extends Error {
+  readonly statusCode = 400;
+  constructor(detalle: string) {
+    super(detalle);
+    this.name = 'ValidacionBeanError';
+  }
+}
+
+export function validacionBean(detalle: string): ValidacionBeanError {
+  return new ValidacionBeanError(detalle);
 }
 
 export class CatalogoError extends Error {
@@ -45,6 +63,11 @@ export function reglaDeNegocio(detalle: string): CatalogoError {
   return new CatalogoError(422, 'Regla de negocio', detalle);
 }
 
-export function problemaDe(error: CatalogoError): ProblemBody {
-  return { type: 'about:blank', title: error.titulo, status: error.statusCode, detail: error.message };
+export function problemaDe(error: CatalogoError, instance?: string): ProblemBody {
+  return {
+    title: error.titulo,
+    status: error.statusCode,
+    detail: error.message,
+    ...(instance !== undefined ? { instance } : {}),
+  };
 }

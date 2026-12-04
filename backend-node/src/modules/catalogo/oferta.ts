@@ -4,7 +4,6 @@
  */
 import { withTransaction, type ConnectablePool } from '../../platform/db/pool.js';
 import {
-  horaJson,
   normalizarDias,
   validarFechasPeriodo,
   verificarCuatrimestreYHoras,
@@ -75,8 +74,8 @@ export interface ComisionDocenteDto {
   readonly correlativas: readonly string[];
 }
 
-/** Hora como la serializa Jackson (HH:mm si segundos cero, si no HH:mm:ss). */
-const horaApi = horaJson;
+/** Hora de comision: ComisionDto (LocalTime) serializa siempre HH:mm:ss en el oraculo Java ("08:00:00"). */
+const horaApi = (hms: string): string => (hms.length === 5 ? `${hms}:00` : hms);
 
 function periodoDto(p: PeriodoRow): PeriodoDto {
   return {

@@ -46,7 +46,8 @@ export function validateTestFile(file: string, allowedRoots: readonly string[]):
   if (!existsSync(file)) return [...errs, `no existe: ${file}`];
   const real = realpathSync(file);
   const ok = allowedRoots.some((r) => {
-    const rr = realpathSync(r);
+    let rr: string;
+    try { rr = realpathSync(r); } catch { return false; }
     return real === rr || real.startsWith(rr + sep);
   });
   if (!ok) errs.push(`fuera de raices permitidas: ${real}`);
@@ -127,6 +128,10 @@ export async function redGreen(input: RedGreenInput): Promise<RedGreenVerdict> {
   const greenFile = join(input.patchedDir, input.testRel);
   if (!existsSync(redFile) || !existsSync(greenFile)) {
     return { verdict: 'INVALID', label: input.label, reason: 'test ausente en uno de los checkouts', test_hash: null, red: null, green: null };
+  }
+  const errsRaiz = [...validateTestFile(redFile, input.allowedRoots), ...validateTestFile(greenFile, input.allowedRoots)];
+  if (errsRaiz.length > 0) {
+    return { verdict: 'INVALID', label: input.label, reason: errsRaiz.join('; '), test_hash: null, red: null, green: null };
   }
   const hashRed = sha256Of(redFile);
   const hashGreen = sha256Of(greenFile);

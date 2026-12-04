@@ -1,7 +1,7 @@
 import type { OperacionCompat } from '../../operaciones.js';
 import { certificadoAlumno } from '../certificados.js';
 import { crearHandlersInscripciones, type OverlayConvocatorias } from '../v1/inscripciones.js';
-import { actividadesPlanVersion, listarPlanesVersiones, morosos, notificacionesPagos } from '../v1/propuestas.js';
+import { morosos, notificacionesPagos } from '../v1/propuestas.js';
 import {
   actualizarCurso,
   alumnosDeCurso,
@@ -10,26 +10,20 @@ import {
   crearCurso,
   docentesDeComision,
   listarComisiones,
-  listarCursos,
   obtenerComision,
   obtenerCurso,
-  ofertaCursos,
   quitarComision,
 } from '../v1/cursos.js';
 import {
-  agendaPersona,
   comisionesDeDocente,
-  datosAnalitico,
-  datosPersonales,
   listarAlumnos,
-  listarDocentes,
   listarPersonas,
   mesasDeDocente,
   obtenerDocente,
 } from '../v1/personas.js';
 import type { HandlerCompat } from '../v1/tipos.js';
-import { noEncontrado, parametro } from './compartido-v2.js';
-import { desdeV1, escrituraV1, validacionV1 } from './adaptadorV1.js';
+import { parametro, problemaV2 } from './compartido-v2.js';
+import { conDetalleJava, desdeV1, escrituraV1, validacionV1 } from './adaptadorV1.js';
 import { definicionesAlumnosV2 } from './alumnosV2.js';
 import {
   aspirantesConvocatoriaV2,
@@ -44,6 +38,16 @@ import {
   inscripcionesV2,
   preinscriptosV2,
 } from './inscripcionesV2.js';
+import {
+  actividadesPlanVersionSintetica,
+  agendaPersonaSintetica,
+  cursosSintetico,
+  datosAnaliticoSintetico,
+  datosPersonalesSintetico,
+  docentesSintetico,
+  ofertaCursosSintetica,
+  planesVersionesSintetico,
+} from './sinteticoV2G21Handlers.js';
 import type { ContextoV2, EstadoHandlerV2, RespuestaV2, SolicitudV2 } from './tipos.js';
 
 /**
@@ -90,17 +94,45 @@ const propuestasListar: Definicion = {
   },
 };
 
+/** Propuestas del seed Java AlmacenPropuestasGuarani (solo 1001 y 1002), forma comoV2. */
+const PROPUESTAS_JAVA_V2: Readonly<Record<string, Readonly<Record<string, string | number>>>> = {
+  '1001': { propuesta: 1001, propuesta_nombre_abreviado: 'TecDatos', plan: 3001, plan_cobrable: 'S', nro_transaccion: 9001 },
+  '1002': { propuesta: 1002, propuesta_nombre_abreviado: 'Redes', plan: 3002, plan_cobrable: 'N', nro_transaccion: 9002 },
+};
+
+const CODIGO_NO_EXISTE = 'COMPAT_RECURSO_NO_EXISTE';
+
+/** 404 con mensaje especifico del oraculo Java (no el generico de noEncontrado). */
+function noExisteJava(req: SolicitudV2, mensaje: string): RespuestaV2 {
+  return { status: 404, body: problemaV2(404, CODIGO_NO_EXISTE, mensaje, req) };
+}
+
+/** 400 de validacion con el mensaje exacto de Java (ProblemDetail + codigo). */
+function invalidaJava(req: SolicitudV2, mensaje: string): RespuestaV2 {
+  return { status: 400, body: problemaV2(400, 'COMPAT_SOLICITUD_INVALIDA', mensaje, req) };
+}
+
+function cuerpoRegistro(cuerpo: unknown): Readonly<Record<string, unknown>> | undefined {
+  return typeof cuerpo === 'object' && cuerpo !== null && !Array.isArray(cuerpo)
+    ? (cuerpo as Readonly<Record<string, unknown>>)
+    : undefined;
+}
+
 const propuestaPorId: Definicion = {
   estado: 'parcial',
-  nota: 'devuelve datos sembrados; forma Propuesta del spec no validada campo a campo',
-  ejecutar: async (ctx, req) => {
+  nota: 'seed Java AlmacenPropuestasGuarani (1001, 1002) con comoV2; otros ids 404 con mensaje Java',
+  ejecutar: async (_ctx, req) => {
     const id = parametro(req.params, 'id_propuesta');
-    if (id === undefined) return noEncontrado(req);
-    const fila = await ctx.propuestas.obtener(ctx.tx, ctx.tenantId, id);
-    if (fila === undefined) return noEncontrado(req);
-    return { status: 200, body: fila.datos };
+    const fila = id === undefined ? undefined : PROPUESTAS_JAVA_V2[id];
+    if (fila === undefined) return noExisteJava(req, `La propuesta formativa ${id ?? ''} no existe.`);
+    return { status: 200, body: fila };
   },
 };
+
+const NOTA_SEMILLA_G21 = 'semilla Java copiada del oraculo (ids y forma exactos para las personas 1-4 y planes 2001-2002); fuera de la semilla 404 como Java; filtros de query no portados';
+
+/** Lectura v2 con datos sinteticos de la semilla Java (sinteticoV2G21Handlers.ts). */
+const sintetica = (nota: string, ejecutar: Ejecutor): Definicion => ({ estado: 'parcial', nota, ejecutar });
 
 /** Lectura v1 reusada: nota fija del mismo controlador Java. */
 const reusada = (handler: HandlerCompat, nota = NOTA_V1): Definicion => ({
@@ -108,6 +140,75 @@ const reusada = (handler: HandlerCompat, nota = NOTA_V1): Definicion => ({
   nota,
   ejecutar: desdeV1(handler),
 });
+
+/** Detalle 404 de cursos v2 (ControladorCursosGuarani.noExiste con el id del path). */
+const cursoNoExiste = (req: SolicitudV2): string => `El curso ${req.params['id_curso']} no existe.`;
+
+/** Validaciones previas con el orden y los mensajes de ControladorPropuestasGuarani (Java). */
+const notificacionesPagosV2 = validacionV1(notificacionesPagos, 'notificaciones de pago sin persistencia idempotente');
+const morososV2 = validacionV1(morosos, 'morosos sin fuente del proceso');
+
+const pagoV2: Ejecutor = async (ctx, req, op) => {
+  const c = cuerpoRegistro(req.body);
+  if (c === undefined || c['transaccion'] === undefined || c['transaccion'] === null) {
+    return invalidaJava(req, 'Falta el campo transaccion.');
+  }
+  if (c['estado'] !== 'P' && c['estado'] !== 'V') return invalidaJava(req, 'El estado debe ser P o V.');
+  if (c['concepto'] !== 'C' && c['concepto'] !== 'P') return invalidaJava(req, 'El concepto debe ser C o P.');
+  return notificacionesPagosV2(ctx, req, op);
+};
+
+/** Fecha AAAA-MM-DD estricta (como LocalDate.parse de Java): rechaza 2026-02-30. */
+function fechaIsoValida(fecha: string): boolean {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+  if (m === null) return false;
+  const [anio, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const d = new Date(Date.UTC(anio, mes - 1, dia));
+  return d.getUTCFullYear() === anio && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
+}
+
+const moroso: Ejecutor = async (ctx, req, op) => {
+  const c = cuerpoRegistro(req.body);
+  const fecha = c?.['fecha'];
+  if (fecha === undefined || fecha === null || (typeof fecha === 'string' && fecha.trim() === '')) {
+    return invalidaJava(req, 'Falta el campo fecha.');
+  }
+  if (typeof fecha !== 'string' || !fechaIsoValida(fecha)) {
+    return invalidaJava(req, 'La fecha debe tener formato AAAA-MM-DD.');
+  }
+  const txs = c?.['transacciones'];
+  if (!Array.isArray(txs) || txs.length === 0 || txs.some((t) => typeof t !== 'number' || !Number.isInteger(t) || t <= 0)) {
+    return invalidaJava(req, 'transacciones debe ser una lista de enteros positivos.');
+  }
+  return morososV2(ctx, req, op);
+};
+
+/** Validacion previa de plataforma e id_curso_externo (ControladorCursosGuarani.validarEscritura). */
+function escrituraCursoV2(ejecutar: Ejecutor): Ejecutor {
+  return async (ctx, req, op) => {
+    const c = cuerpoRegistro(req.body);
+    const plataforma = c?.['plataforma'];
+    const externo = c?.['id_curso_externo'];
+    if (c === undefined || plataforma === undefined || plataforma === null || externo === undefined || externo === null) {
+      return invalidaJava(req, 'Faltan plataforma o id_curso_externo.');
+    }
+    if (typeof plataforma === 'number' && typeof externo === 'number' && (plataforma <= 0 || externo <= 0)) {
+      return invalidaJava(req, 'plataforma e id_curso_externo deben ser enteros positivos.');
+    }
+    return ejecutar(ctx, req, op);
+  };
+}
+
+/** Escritura de comision: el 404 combinado de Java (curso o comision inexistente). */
+function asignacionComisionV2(ejecutar: Ejecutor): Ejecutor {
+  return async (ctx, req, op) => {
+    const r = await ejecutar(ctx, req, op);
+    if (r.status !== 404) return r;
+    const curso = parametro(req.params, 'id_curso') ?? '';
+    const comision = parametro(req.params, 'id_comision') ?? '';
+    return noExisteJava(req, `El curso ${curso} o la comision ${comision} no existe.`);
+  };
+}
 
 const DEFINICIONES: Readonly<Record<string, Definicion>> = {
   'GET /guarani/rest/v2/status': status,
@@ -121,42 +222,42 @@ const DEFINICIONES: Readonly<Record<string, Definicion>> = {
   'GET /guarani/rest/v2/alumnos/{alumno}/certificados/{certificado}': { estado: 'parcial', nota: 'regla sintetica (certificado par = cumple), no la de Guarani; forma AlumnoCertificado verificada', ejecutar: desdeV1(certificadoAlumno) },
   'GET /guarani/rest/v2/licencias-estudiantiles': { estado: 'parcial', nota: 'licencias sinteticas del oraculo Java (2 filas, filtro persona)', ejecutar: definicionesAlumnosV2.licencias },
   'GET /guarani/rest/v2/comisiones': reusada(listarComisiones),
-  'GET /guarani/rest/v2/comisiones/{id_comision}': reusada(obtenerComision),
-  'GET /guarani/rest/v2/comisiones/{id_comision}/docentes': reusada(docentesDeComision),
+  'GET /guarani/rest/v2/comisiones/{id_comision}': { estado: 'parcial', nota: NOTA_V1, ejecutar: conDetalleJava(desdeV1(obtenerComision), (req) => `La comision ${req.params['id_comision']} no existe.`) },
+  'GET /guarani/rest/v2/comisiones/{id_comision}/docentes': { estado: 'parcial', nota: NOTA_V1, ejecutar: conDetalleJava(desdeV1(docentesDeComision), (req) => `La comision ${req.params['id_comision']} no existe.`) },
   'GET /guarani/rest/v2/convocatorias': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: convocatoriasV2 },
   'GET /guarani/rest/v2/convocatorias/{id_convocatoria}/aspirantes': { estado: 'real', nota: 'aspirantes sinteticos Java v2 (con reaperturas)', ejecutar: aspirantesConvocatoriaV2 },
   'GET /guarani/rest/v2/convocatorias/{id_convocatoria}/definicion': { estado: 'real', nota: 'definicion sintetica Java v2 (21 claves del spec v2)', ejecutar: definicionConvocatoriaV2 },
-  'GET /guarani/rest/v2/cursos': reusada(listarCursos),
-  'GET /guarani/rest/v2/cursos/{id_curso}': reusada(obtenerCurso),
-  'GET /guarani/rest/v2/cursos/{id_curso}/alumnos': reusada(alumnosDeCurso),
-  'GET /guarani/rest/v2/docentes': reusada(listarDocentes),
+  'GET /guarani/rest/v2/cursos': sintetica(NOTA_SEMILLA_G21, async () => cursosSintetico()),
+  'GET /guarani/rest/v2/cursos/{id_curso}': { estado: 'parcial', nota: NOTA_V1, ejecutar: conDetalleJava(desdeV1(obtenerCurso), cursoNoExiste) },
+  'GET /guarani/rest/v2/cursos/{id_curso}/alumnos': { estado: 'parcial', nota: NOTA_V1, ejecutar: conDetalleJava(desdeV1(alumnosDeCurso), cursoNoExiste) },
+  'GET /guarani/rest/v2/docentes': sintetica(NOTA_SEMILLA_G21, async () => docentesSintetico()),
   'GET /guarani/rest/v2/docentes/{id_docente}': reusada(obtenerDocente),
   'GET /guarani/rest/v2/docentes/{id_docente}/comisiones': reusada(comisionesDeDocente),
   'GET /guarani/rest/v2/docentes/{id_docente}/mesas': reusada(mesasDeDocente),
   'GET /guarani/rest/v2/inscripciones': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: inscripcionesV2 },
   'GET /guarani/rest/v2/inscripciones-mesas': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: inscripcionesMesasV2 },
   'GET /guarani/rest/v2/inscripciones/{id_inscripcion}': reusada(h('inscripcionPorId'), NOTA_INSC),
-  'GET /guarani/rest/v2/oferta-cursos': reusada(ofertaCursos),
+  'GET /guarani/rest/v2/oferta-cursos': sintetica(NOTA_SEMILLA_G21, async () => ofertaCursosSintetica()),
   'GET /guarani/rest/v2/personas': reusada(listarPersonas),
-  'GET /guarani/rest/v2/personas/{persona}/agenda': reusada(agendaPersona),
-  'GET /guarani/rest/v2/personas/{persona}/datosanalitico': { estado: 'parcial', nota: `${NOTA_V1}; historial con claves v2 del oraculo (CLAVES_HISTORIA_V2) no portadas`, ejecutar: desdeV1(datosAnalitico) },
-  'GET /guarani/rest/v2/personas/{persona}/datospersonales': { estado: 'parcial', nota: `${NOTA_V1}; historial con claves v2 del oraculo (CLAVES_HISTORIA_V2) no portadas`, ejecutar: desdeV1(datosPersonales) },
-  'GET /guarani/rest/v2/planes-versiones': reusada(listarPlanesVersiones),
-  'GET /guarani/rest/v2/planes-versiones/{id_plan_version}/actividades': reusada(actividadesPlanVersion),
+  'GET /guarani/rest/v2/personas/{persona}/agenda': sintetica(NOTA_SEMILLA_G21, async (ctx, req) => agendaPersonaSintetica(ctx, req)),
+  'GET /guarani/rest/v2/personas/{persona}/datosanalitico': sintetica(NOTA_SEMILLA_G21, async (ctx, req) => datosAnaliticoSintetico(ctx, req)),
+  'GET /guarani/rest/v2/personas/{persona}/datospersonales': sintetica(NOTA_SEMILLA_G21, async (ctx, req) => datosPersonalesSintetico(ctx, req)),
+  'GET /guarani/rest/v2/planes-versiones': sintetica(NOTA_SEMILLA_G21, async () => planesVersionesSintetico()),
+  'GET /guarani/rest/v2/planes-versiones/{id_plan_version}/actividades': sintetica(NOTA_SEMILLA_G21, async (ctx, req) => actividadesPlanVersionSintetica(ctx, req)),
   'GET /guarani/rest/v2/preinscriptos': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: preinscriptosV2 },
   'GET /guarani/rest/v2/preinscriptos/{id_preinscripcion}/agenda': { estado: 'real', nota: 'agenda sintetica de ControladorConvocatoriasGuarani (ids 1 y 2)', ejecutar: agendaPreinscriptoV2 },
   // Escrituras: cursos y comisiones persisten en compat_cursos (mismo store que v1).
-  'POST /guarani/rest/v2/cursos': { estado: 'parcial', nota: `${NOTA_V1}; alta persistida en compat_cursos`, ejecutar: escrituraV1(crearCurso) },
-  'PUT /guarani/rest/v2/cursos/{id_curso}': { estado: 'parcial', nota: `${NOTA_V1}; actualizacion persistida en compat_cursos`, ejecutar: escrituraV1(actualizarCurso) },
-  'DELETE /guarani/rest/v2/cursos/{id_curso}': { estado: 'parcial', nota: `${NOTA_V1}; baja persistida en compat_cursos`, ejecutar: escrituraV1(borrarCurso) },
-  'PUT /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}': { estado: 'parcial', nota: `${NOTA_V1}; asignacion persistida en compat_cursos`, ejecutar: escrituraV1(asignarComision) },
-  'DELETE /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}': { estado: 'parcial', nota: `${NOTA_V1}; quita persistida en compat_cursos`, ejecutar: escrituraV1(quitarComision) },
+  'POST /guarani/rest/v2/cursos': { estado: 'parcial', nota: `${NOTA_V1}; alta persistida en compat_cursos; validacion previa con mensajes Java`, ejecutar: escrituraCursoV2(escrituraV1(crearCurso)) },
+  'PUT /guarani/rest/v2/cursos/{id_curso}': { estado: 'parcial', nota: `${NOTA_V1}; actualizacion persistida en compat_cursos; validacion previa con mensajes Java`, ejecutar: escrituraCursoV2(escrituraV1(actualizarCurso)) },
+  'DELETE /guarani/rest/v2/cursos/{id_curso}': { estado: 'parcial', nota: `${NOTA_V1}; baja persistida en compat_cursos`, ejecutar: conDetalleJava(escrituraV1(borrarCurso), cursoNoExiste) },
+  'PUT /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}': { estado: 'parcial', nota: `${NOTA_V1}; asignacion persistida en compat_cursos; 404 con mensaje Java`, ejecutar: asignacionComisionV2(escrituraV1(asignarComision)) },
+  'DELETE /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}': { estado: 'parcial', nota: `${NOTA_V1}; quita persistida en compat_cursos`, ejecutar: conDetalleJava(escrituraV1(quitarComision), (req) => `La comision ${req.params['id_comision']} no esta vinculada al curso ${req.params['id_curso']}.`) },
   // Escritura en overlay de convocatorias (proceso), igual que el v1 de Node.
   'PUT /guarani/rest/v2/convocatorias/{id_convocatoria}': { estado: 'parcial', nota: 'definicion mutable en almacen de proceso (semilla Java v2)', ejecutar: modificarConvocatoriaV2 },
   'POST /guarani/rest/v2/reaperturas-convocatorias': { estado: 'parcial', nota: 'reapertura en almacen de proceso; 422 si ya existe (semilla Java v2)', ejecutar: reaperturaConvocatoriaV2 },
   // Solo validacion: el v1 no persiste; un exito queda 501 (no 2xx sin efecto).
-  'POST /guarani/rest/v2/notificaciones-pagos': { estado: 'gap', nota: 'validacion de notificaciones; sin persistencia idempotente', ejecutar: validacionV1(notificacionesPagos, 'notificaciones de pago sin persistencia idempotente') },
-  'POST /guarani/rest/v2/morosos': { estado: 'gap', nota: 'validacion de morosos; sin fuente del proceso', ejecutar: validacionV1(morosos, 'morosos sin fuente del proceso') },
+  'POST /guarani/rest/v2/notificaciones-pagos': { estado: 'gap', nota: 'validacion de notificaciones con mensajes Java; sin persistencia idempotente', ejecutar: pagoV2 },
+  'POST /guarani/rest/v2/morosos': { estado: 'gap', nota: 'validacion de morosos con mensajes Java; sin fuente del proceso', ejecutar: moroso },
 };
 
 export function definicionReal(op: OperacionCompat): Definicion | undefined {

@@ -6,7 +6,7 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { withTransaction, type ConnectablePool } from '../../platform/db/pool.js';
 import { consultaDesde } from './repositorio.js';
-import { conflicto, noEncontrado, reglaDeNegocio, solicitudInvalida } from './problema.js';
+import { conflicto, noEncontrado, reglaDeNegocio, solicitudInvalida, validacionBean } from './problema.js';
 import {
   alcanza,
   evaluarCursada,
@@ -51,7 +51,6 @@ import {
   type PlanRow,
 } from './curricula-repositorio.js';
 import type { Consulta } from './repositorio.js';
-import { CatalogoError } from './problema.js';
 
 /** Origen por defecto de carreras cargadas por la API. El seeder usa 'SEED-2027'. */
 export const ORIGEN_MANUAL = 'MANUAL';
@@ -386,7 +385,7 @@ export function registrarRutasCurricula(
 function parseParam(request: FastifyRequest, nombre: string): number {
   const valor = (request.params as Record<string, string>)[nombre] ?? '';
   if (!/^\d{1,15}$/.test(valor)) {
-    throw new CatalogoError(400, 'Solicitud invalida', 'Identificador invalido');
+    throw validacionBean('Identificador invalido');
   }
   return Number(valor);
 }

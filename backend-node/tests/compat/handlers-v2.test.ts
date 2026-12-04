@@ -124,12 +124,12 @@ describe('compat v2: operaciones reales', () => {
     expect(r).toEqual({ status: 200, body: [SEMILLA[0]?.datos] });
   });
 
-  it('propuesta por id devuelve los datos; id inexistente da 404 con COMPAT_RECURSO_NO_ENCONTRADO', async () => {
+  it('propuesta por id devuelve la forma comoV2 del oraculo; id inexistente da 404 con mensaje Java', async () => {
     const h = handler('/guarani/rest/v2/propuestas-formativas/{id_propuesta}', 'GET');
-    const ok = await h.ejecutar(ctx(), sol({ id_propuesta: 'P-001' }));
-    expect(ok).toEqual({ status: 200, body: SEMILLA[0]?.datos });
+    const ok = await h.ejecutar(ctx(), sol({ id_propuesta: '1001' }));
+    expect(ok).toEqual({ status: 200, body: { propuesta: 1001, propuesta_nombre_abreviado: 'TecDatos', plan: 3001, plan_cobrable: 'S', nro_transaccion: 9001 } });
     const no = await h.ejecutar(ctx(), sol({ id_propuesta: 'P-999' }));
     expect(no.status).toBe(404);
-    expect((no as { body?: unknown }).body).toMatchObject({ codigo: 'COMPAT_NO_ENCONTRADO', detail: 'El recurso no existe en la demo sintetica.', status: 404 });
+    expect((no as { body?: unknown }).body).toMatchObject({ codigo: 'COMPAT_RECURSO_NO_EXISTE', detail: 'La propuesta formativa P-999 no existe.', status: 404 });
   });
 });

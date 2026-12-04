@@ -3,7 +3,7 @@
  * Portado de CatalogoDtos.java (validaciones @Valid), Tipos.java y las reglas de CurriculaService.java.
  * Sin I/O: el servicio (curricula.ts) hace las consultas y llama aca.
  */
-import { solicitudInvalida } from './problema.js';
+import { validacionBean } from './problema.js';
 import type { Cuatrimestre } from './dominio.js';
 import { CUATRIMESTRES } from './dominio.js';
 
@@ -119,7 +119,7 @@ export function validarCrearCarrera(body: unknown): CrearCarreraEntrada {
   const titulo = textoNoVacio(b['tituloOtorgado'], 160);
   const duracion = entero(b['duracionAnios'], 1, 10);
   if (codigo === undefined || nombre === undefined || titulo === undefined || duracion === undefined) {
-    throw solicitudInvalida('Datos de carrera invalidos');
+    throw validacionBean('Datos de carrera invalidos');
   }
   return { codigo, nombre, tituloOtorgado: titulo, duracionAnios: duracion };
 }
@@ -133,7 +133,7 @@ export function validarCrearPlan(body: unknown): CrearPlanEntrada {
   const carga = entero(b['cargaHorariaTotal'], 0, Number.MAX_SAFE_INTEGER);
   if (codigo === undefined || descripcion === undefined || vigente === undefined || estado === undefined ||
     carga === undefined) {
-    throw solicitudInvalida('Datos de plan invalidos');
+    throw validacionBean('Datos de plan invalidos');
   }
   return { codigo, descripcion, vigenteDesde: vigente, estado, cargaHorariaTotal: carga };
 }
@@ -148,7 +148,7 @@ export function validarCrearMateria(body: unknown): CrearMateriaEntrada {
   const carga = entero(b['cargaHoraria'], 1, Number.MAX_SAFE_INTEGER);
   if (codigo === undefined || nombre === undefined || anio === undefined || cuatrimestre === undefined ||
     tipo === undefined || carga === undefined) {
-    throw solicitudInvalida('Datos de materia invalidos');
+    throw validacionBean('Datos de materia invalidos');
   }
   return { codigo, nombre, anio, cuatrimestre, tipo, cargaHoraria: carga };
 }
@@ -159,7 +159,7 @@ export function validarAgregarCorrelatividad(body: unknown): AgregarCorrelativid
   const requiere = idPositivo(b['requiereMateriaId']);
   const tipo = enumDe(b['tipo'], TIPOS_CORRELATIVIDAD);
   if (materiaId === undefined || requiere === undefined || tipo === undefined) {
-    throw solicitudInvalida('Datos de correlatividad invalidos');
+    throw validacionBean('Datos de correlatividad invalidos');
   }
   return { materiaId, requiereMateriaId: requiere, tipo };
 }
@@ -168,7 +168,7 @@ export function validarEvaluarCursada(body: unknown): EvaluarCursadaEntrada {
   const b = objeto(body);
   const materiaId = idPositivo(b['materiaId']);
   if (materiaId === undefined) {
-    throw solicitudInvalida('Datos de evaluacion invalidos');
+    throw validacionBean('Datos de evaluacion invalidos');
   }
   return {
     materiaId,
@@ -182,7 +182,7 @@ function listaDeIds(valor: unknown): (number | null)[] {
     return [];
   }
   if (!Array.isArray(valor)) {
-    throw solicitudInvalida('Datos de evaluacion invalidos');
+    throw validacionBean('Datos de evaluacion invalidos');
   }
   return valor.map((v) => {
     if (v === null) {
@@ -190,7 +190,7 @@ function listaDeIds(valor: unknown): (number | null)[] {
     }
     const id = idPositivo(v);
     if (id === undefined) {
-      throw solicitudInvalida('Datos de evaluacion invalidos');
+      throw validacionBean('Datos de evaluacion invalidos');
     }
     return id;
   });

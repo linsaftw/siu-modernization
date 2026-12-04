@@ -20,6 +20,7 @@ import {
   leerNota, uuidDeRuta, validarActa, validarCorreccion, validarEscala, validarMotivo,
 } from './dtos.js';
 import { ServicioNotas } from './servicio.js';
+import { WWW_AUTHENTICATE_ORACULO } from '../../platform/http/cabeceras.js';
 
 export const BASE_NOTAS = '/api/demo/v1/notas';
 
@@ -33,6 +34,10 @@ const notasPlugin: FastifyPluginAsync<NotasOpciones> = async (app: FastifyInstan
   const servicio = new ServicioNotas(opciones.pool);
 
   app.setErrorHandler((error: unknown, request, reply) => {
+    // Sin sesion el oraculo responde 401 sin cuerpo ni Content-Type (filtro de Spring Security).
+    if (error instanceof NotasError && error.estado === 401 && error.codigo === 'NO_AUTENTICADO') {
+      return reply.code(401).header('www-authenticate', WWW_AUTHENTICATE_ORACULO).send();
+    }
     if (error instanceof NotasError) {
       return enviarProblema(reply, problemaDe(error, rutaDe(request)));
     }
@@ -52,8 +57,9 @@ const notasPlugin: FastifyPluginAsync<NotasOpciones> = async (app: FastifyInstan
   }
 
   app.post(`${BASE_NOTAS}/escalas`, async (request, reply) => {
+    const autor = actor(request);
     const solicitud = validarEscala(request.body);
-    const respuesta = await servicio.crearEscala(actor(request), solicitud);
+    const respuesta = await servicio.crearEscala(autor, solicitud);
     return reply.code(201).send(respuesta);
   });
 

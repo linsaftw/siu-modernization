@@ -7,7 +7,8 @@
  */
 import type { FastifyInstance, FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { AppError } from '../../platform/http/errors.js';
-import type { ConnectablePool } from '../../platform/db/pool.js';
+import { withTransaction, type ConnectablePool } from '../../platform/db/pool.js';
+import * as repoAcceso from './repositorio.js';
 import type { ClaveHasher } from './clave-hasher.js';
 import type { LimitadorTasa } from './limitador-tasa.js';
 import type { PrincipalAcceso } from '../../platform/auth/principal.js';
@@ -20,7 +21,7 @@ import {
   type RegistroSesion,
 } from '../../platform/auth/sesion.js';
 import { CABECERA_CSRF, tokenCsrfDe, verificarCsrf } from '../../platform/auth/csrf.js';
-import { requerirAutenticado } from '../../platform/auth/rbac.js';
+import { requerirAutenticado, requerirRol } from '../../platform/auth/rbac.js';
 import { ServicioAcceso, type LimitesLogin } from './servicio.js';
 
 export const BASE_ACCESO = '/api/demo/v1/acceso';
@@ -108,7 +109,45 @@ const accesoPlugin: FastifyPluginAsync<AccesoOpciones> = async (app: FastifyInst
     void reply.header('Set-Cookie', cabeceraSetCookieExpirada(segura));
     return reply.code(204).send();
   });
+
+  // Solo ADMIN, y solo usuarios de su propia institucion (ConfiguracionAcceso: /usuarios/** hasRole ADMIN).
+  app.get(`${BASE_ACCESO}/usuarios`, async (request) => {
+    const principal = requerirRol(request.principal, ['ADMIN']);
+    const filasUsuarios = await withTransaction(opciones.pool, (tx) =>
+      repoAcceso.listarEnInstitucion(tx, principal.institucionId));
+    return filasUsuarios.map(aUsuarioDto);
+  });
+
+  // Recurso ajeno a la institucion responde 404, igual que uno inexistente (T-01).
+  app.get(`${BASE_ACCESO}/usuarios/:id`, async (request) => {
+    const principal = requerirRol(request.principal, ['ADMIN']);
+    const id = Number((request.params as { id: string }).id);
+    const fila = Number.isSafeInteger(id)
+      ? await withTransaction(opciones.pool, (tx) => repoAcceso.buscarEnInstitucion(tx, id, principal.institucionId))
+      : undefined;
+    if (fila === undefined) {
+      throw new AppError(404, 'NO_ENCONTRADO', 'Recurso no encontrado.');
+    }
+    return aUsuarioDto(fila);
+  });
+
+  // ANALISTA o ADMIN: solo conteos agregados de la institucion, sin filas individuales.
+  app.get(`${BASE_ACCESO}/analisis/resumen`, async (request) => {
+    const principal = requerirRol(request.principal, ['ANALISTA', 'ADMIN']);
+    return withTransaction(opciones.pool, (tx) => repoAcceso.contarPorRol(tx, principal.institucionId));
+  });
 };
+
+function aUsuarioDto(f: repoAcceso.FilaResumenUsuario): UsuarioDto {
+  return { id: f.id, usuario: f.usuario, nombreVisible: f.nombreVisible, rol: f.rol };
+}
+
+export interface UsuarioDto {
+  readonly id: number;
+  readonly usuario: string;
+  readonly nombreVisible: string;
+  readonly rol: string;
+}
 
 function esRutaAcceso(url: string): boolean {
   const ruta = url.split('?')[0] ?? '';

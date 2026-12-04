@@ -43,6 +43,11 @@ export function noEncontrado(recurso: string): ErrorCompat {
   return new ErrorCompat(404, 'COMPAT_NO_ENCONTRADO', `${recurso} no encontrado`);
 }
 
+/** 404 de recurso con el mensaje concreto del oraculo Java (COMPAT_RECURSO_NO_EXISTE). */
+export function noExisteRecurso(mensaje: string): ErrorCompat {
+  return new ErrorCompat(404, 'COMPAT_RECURSO_NO_EXISTE', mensaje);
+}
+
 export function solicitudInvalida(detalle: string): ErrorCompat {
   return new ErrorCompat(400, 'COMPAT_SOLICITUD_INVALIDA', detalle);
 }

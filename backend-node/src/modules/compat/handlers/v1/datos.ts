@@ -96,6 +96,27 @@ export const CONVOCATORIAS: readonly Fila[] = [
 ];
 
 export const DEFINICIONES_CONVOCATORIA: Readonly<Record<string, Fila>> = {
+  // Semilla del oraculo Java (DatosSinteticosConvocatorias.DEFINICIONES), respuesta v1 de definicion.
+  '1': {
+    fecha_evaluacion_ha_desde: '2027-04-01', kolla_id_habilitacion: 1001, edad_hasta: 30,
+    titulo: 'Becas de ayuda economica 2027 (sintetica)', trabaja: 'N', activo: 'S',
+    descripcion: 'Relevamiento socioeconomico sintetico', edad_desde: 17, tiene_hijos: 'N',
+    tiene_cobertura_de_salud: 'N', fecha_hasta: '2027-03-31', alquila: 'S', vive_cursa_misma_localidad: 'S',
+    datos_censales: [{ etiqueta: 'Cantidad de hijos' }], modalidades: [{ valor: 1, descripcion: 'Presencial' }],
+    alcance: [{ valor: 1, descripcion: 'Grado', entidades: [] }], fecha_desde: '2027-02-01',
+    kolla_unidad_gestion: 2001, ubicaciones: [{ ubicacion: 1, nombre: 'Sede Centro (sintetica)' }],
+    fecha_evaluacion_ha: '2027-04-01',
+  },
+  '2': {
+    fecha_evaluacion_ha_desde: '2027-04-01', kolla_id_habilitacion: 1001, edad_hasta: 30,
+    titulo: 'Ingreso 2027 (sintetica)', trabaja: 'N', activo: 'S',
+    descripcion: 'Relevamiento de ingreso sintetico', edad_desde: 17, tiene_hijos: 'N',
+    tiene_cobertura_de_salud: 'N', fecha_hasta: '2027-02-28', alquila: 'S', vive_cursa_misma_localidad: 'S',
+    datos_censales: [{ etiqueta: 'Cantidad de hijos' }], modalidades: [{ valor: 1, descripcion: 'Presencial' }],
+    alcance: [{ valor: 1, descripcion: 'Grado', entidades: [] }], fecha_desde: '2027-01-15',
+    kolla_unidad_gestion: 2001, ubicaciones: [{ ubicacion: 1, nombre: 'Sede Centro (sintetica)' }],
+    fecha_evaluacion_ha: '2027-04-01',
+  },
   '4001': {
     titulo: 'Convocatoria sintetica 2027',
     descripcion: 'Definicion sintetica de demo',
@@ -160,8 +181,8 @@ export const MESAS_DOCENTE: Readonly<Record<string, readonly Fila[]>> = {
 };
 
 export const PROPUESTAS: readonly Fila[] = [
-  { propuesta: 1, codigo: 'PROP-DEMO-1', nombre: 'Licenciatura Sintetica en Sistemas', nombre_abreviado: 'LSS', tipo: { tipo: 1, descripcion: 'Grado' }, responsables_academicas: [{ responsable_academica: 1, codigo: 'RA-1', nombre: 'Responsable Demo', institucion: { institucion: 1, codigo: 'INST-DEMO', nombre: 'Instituto Demo', nombre_abreviado: 'IDEMO' } }] },
-  { propuesta: 2, codigo: 'PROP-DEMO-2', nombre: 'Tecnicatura Sintetica en Datos', nombre_abreviado: 'TSD', tipo: { tipo: 2, descripcion: 'Pregrado' }, responsables_academicas: [] },
+  { propuesta: 1001, codigo: 'PF-SIN-01', nombre: 'Tecnicatura sintetica en Datos', nombre_abreviado: 'TecDatos', tipo: { tipo: 1, descripcion: 'Pregrado sintetico' }, responsables_academicas: [{ responsable_academica: 1, codigo: 'RA-SIN-1', nombre: 'Responsable sintetica 1' }] },
+  { propuesta: 1002, codigo: 'PF-SIN-02', nombre: 'Curso sintetico de Redes', nombre_abreviado: 'Redes', tipo: { tipo: 2, descripcion: 'Curso sintetico' }, responsables_academicas: [] },
 ];
 
 export const PLANES_VERSIONES: readonly Fila[] = [

@@ -7,10 +7,15 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ConnectablePool } from '../../platform/db/pool.js';
 import type { Principal } from '../../platform/auth/index.js';
-import { errorToResponse } from '../../platform/http/errors.js';
+import { cuerpoSpringDefault, errorToResponse } from '../../platform/http/errors.js';
 import { exigirDocente, parseId, validarCrearComision, validarCrearPeriodo, listarTurnos } from './dominio.js';
-import { CatalogoError, PROBLEM_CONTENT_TYPE, problemaDe } from './problema.js';
+import { CatalogoError, PROBLEM_CONTENT_TYPE, ValidacionBeanError, problemaDe } from './problema.js';
 import { registrarRutasCurricula } from './curricula.js';
+import {
+  emitirCertificadoSobre,
+  validarEmitirCertificado,
+  verificarCertificadoSobre,
+} from './certificados.js';
 import {
   comisionesDeDocenteSobre,
   crearComisionSobre,
@@ -36,9 +41,15 @@ export default async function catalogoPlugin(app: FastifyInstance, opciones: Cat
   const { pool, principal } = opciones;
   const institucion = opciones.institucion ?? 'DEMO-UNIV';
 
-  app.setErrorHandler((error: unknown, _request, reply: FastifyReply) => {
+  app.setErrorHandler((error: unknown, request: FastifyRequest, reply: FastifyReply) => {
+    const ruta = request.url.split('?')[0] ?? request.url;
     if (error instanceof CatalogoError) {
-      return reply.code(error.statusCode).type(PROBLEM_CONTENT_TYPE).send(problemaDe(error));
+      return reply.code(error.statusCode).type(PROBLEM_CONTENT_TYPE).send(problemaDe(error, ruta));
+    }
+    // Validacion de bean y errores 4xx de Fastify (JSON invalido, parametro): cuerpo Spring por defecto, como Java.
+    const estado = error instanceof ValidacionBeanError ? 400 : (error as { statusCode?: unknown })?.statusCode;
+    if (typeof estado === 'number' && estado >= 400 && estado < 500) {
+      return reply.code(estado).type('application/json; charset=utf-8').send(cuerpoSpringDefault(estado, ruta));
     }
     const respuesta = errorToResponse(error);
     for (const [nombre, valor] of Object.entries(respuesta.headers)) {
@@ -89,6 +100,17 @@ export default async function catalogoPlugin(app: FastifyInstance, opciones: Cat
   app.post(`${CATALOGO_PREFIJO}/comisiones/:id/cupo/liberaciones`, async (request) => {
     const params = request.params as { id: string };
     return liberarCupoSobre(pool, parseId(params.id));
+  });
+
+  app.post(`${CATALOGO_PREFIJO}/certificados`, async (request, reply) => {
+    const entrada = validarEmitirCertificado(request.body);
+    const dto = await emitirCertificadoSobre(pool, institucion, entrada);
+    return reply.code(201).send(dto);
+  });
+
+  app.get(`${CATALOGO_PREFIJO}/certificados/:codigo/verificacion`, async (request) => {
+    const params = request.params as { codigo: string };
+    return verificarCertificadoSobre(pool, params.codigo);
   });
 
   /** Oferta del docente autenticado. El filtro sale de la sesion, no de la URL. */
