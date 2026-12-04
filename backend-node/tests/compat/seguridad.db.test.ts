@@ -50,6 +50,24 @@ describe('compat Guarani: seguridad Basic (PostgreSQL real)', () => {
     expect(r.statusCode).toBe(401);
   });
 
+  it('lecturaSinCredencialesResponde401ConWwwAuthenticate', async () => {
+    const r = await app.inject({ method: 'GET', url: LECTURA });
+    expect(r.statusCode).toBe(401);
+    expect(r.headers['www-authenticate']).toMatch(/^Basic/);
+  });
+
+  it('escrituraSinCredencialesResponde401AntesDeValidarCsrfNiSesion', async () => {
+    const r = await app.inject({ method: 'POST', url: ESCRITURA, payload: {} });
+    expect(r.statusCode).toBe(401);
+    expect(r.headers['www-authenticate']).toMatch(/^Basic/);
+  });
+
+  it('lecturaConCredencialesIncorrectasResponde401', async () => {
+    const r = await app.inject({ method: 'GET', url: LECTURA, headers: AUTORIZACION_INCORRECTA });
+    expect(r.statusCode).toBe(401);
+    expect(r.headers['www-authenticate']).toMatch(/^Basic/);
+  });
+
   it('statusSinCredencialesSigueRespondiendo200', async () => {
     const r = await app.inject({ method: 'GET', url: '/guarani/rest/v1/status' });
     expect(r.statusCode).toBe(200);

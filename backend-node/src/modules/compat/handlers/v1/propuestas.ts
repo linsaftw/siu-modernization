@@ -51,6 +51,12 @@ function aFila(p: PropuestaCompat): Fila {
 
 /** GET /propuestas-formativas: lista desde compat_propuestas. */
 export const listarPropuestas: HandlerCompat = async (ctx) => {
+  for (const [parametro, valor] of Object.entries(ctx.query)) {
+    if (parametro in FILTRO_PROPUESTAS && valor !== undefined && valor.includes(';')) {
+      const filtro = filtroJava(valor);
+      if (!filtro.valida) throw solicitudInvalida(`Condicion de filtro no soportada: ${filtro.condicion}`);
+    }
+  }
   const filas = await ctx.transaccion(async (tx) => {
     await sembrar(tx, ctx.tenantId);
     return propuestas.listar(tx, ctx.tenantId);
