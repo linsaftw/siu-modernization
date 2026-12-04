@@ -1,0 +1,89 @@
+# Configuracion de gitleaks de siu-modernization.
+# Clasificacion y evidencia: docs/SECURITY.md, seccion 5.
+#
+# Regla del archivo: cada allowlist esta ACOTADA por targetRules y por paths
+# y/o regexes concretos. No se agregan entradas globales. Un hallazgo que no
+# aparece aqui sigue alertando (por ejemplo, los hallazgos sin verificar de
+# upstream/ y de los archivos de ejemplo de terceros).
+
+title = "siu-modernization gitleaks"
+
+[extend]
+useDefault = true
+
+# 1) Token de un solo uso invalido: literal sintetico usado como negativo en
+#    AccesoIntegracionTest (asserta 400 TOKEN_INVALIDO). Tambien aparece en la
+#    copia de trabajo de un agente bajo .claude/worktrees/.
+[[allowlists]]
+id = "acceso-token-invalido-sintetico"
+description = "Literal de token invalido de prueba en AccesoIntegracionTest"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)AccesoIntegracionTest\.java$''']
+regexTarget = "line"
+regexes = ['''confirmar\(c, tokenClaro, "[^"]+"\)''']
+
+# 2) Contrasena generada por Spring Security al arrancar la JVM de tests y
+#    gates. Es efimera (una por proceso) y solo esta en logs de ejecucion
+#    ignorados por git.
+[[allowlists]]
+id = "spring-password-generada-en-logs"
+description = "Linea de log 'Using generated security password' de Spring en artefactos de ejecucion"
+targetRules = ["generic-api-key"]
+paths = ['''^\.artifacts/''', '''^backend/target/surefire-reports/''']
+regexTarget = "line"
+regexes = ['''Using generated security password: ''']
+
+# 3) Texto de log de Spring (warning de open-in-view) que el detector toma como
+#    clave por el largo del identificador. Solo en reportes de surefire.
+[[allowlists]]
+id = "surefire-texto-log-spring"
+description = "Falso positivo por identificador largo en XML de surefire"
+targetRules = ["generic-api-key"]
+paths = ['''^backend/target/surefire-reports/''']
+regexTarget = "line"
+regexes = ['''<testcase name=''', '''open-in-view is enabled by default''']
+
+# 4) Datos base64 de imagen (jpgraph) que activan square-access-token. El
+#    patron sq0atp no aparece en el archivo: falso positivo.
+[[allowlists]]
+id = "jpgraph-imagen-base64"
+description = "Datos base64 de imagen en archivo de terceros (falso positivo)"
+targetRules = ["square-access-token"]
+paths = ['''jpgraph/imgdata_balls\.inc\.php$''']
+
+# 5) Claves privadas de prueba del propio jwt-util: generadas con openssl segun
+#    su README y usadas por UtilTest. Son archivos de terceros ignorados.
+[[allowlists]]
+id = "jwt-util-claves-de-test"
+description = "Claves RSA de prueba de jwt-util (generadas con openssl, README del proyecto)"
+targetRules = ["private-key"]
+paths = ['''jwt-util/tests/assets/server2?\.key$''']
+
+# 6) JWT de prueba de jwt-util y de rest (vectores de test, payload name/uid
+#    o usuario de prueba). Solo lineas que contienen un JWT.
+[[allowlists]]
+id = "jwt-vectores-de-test"
+description = "Vectores JWT de prueba de jwt-util y rest"
+targetRules = ["jwt", "generic-api-key"]
+paths = ['''jwt-util/README\.md$''', '''jwt-util/tests/SIU/JWT/UtilTest\.php$''', '''rest/tests/seguridad/jwtTest\.php$''']
+regexTarget = "line"
+regexes = ['''eyJ[A-Za-z0-9_-]+\.''', '''\$token = ''']
+
+# 7) Claves privadas de ejemplo de la demo seguro_codigo (OASIS Interop Test CA).
+#    Los certificados servidor.crt y cliente.crt de la misma carpeta
+#    emparejan con estas claves y el emisor es la CA de prueba de OASIS.
+[[allowlists]]
+id = "seguro-codigo-oasis-interop"
+description = "Par clave/certificado de prueba OASIS Interop en la demo seguro_codigo"
+targetRules = ["private-key"]
+paths = ['''seguro_codigo/(servidor|cliente)\.pkey$''']
+
+# 8) Claves de prueba publicas de reCAPTCHA (prefijo de prueba documentado por
+#    Google) en el componente ef_captcha de terceros.
+[[allowlists]]
+id = "recaptcha-claves-de-prueba"
+description = "Par de claves de prueba publicas de reCAPTCHA en ef_captcha"
+targetRules = ["generic-api-key"]
+paths = ['''ef_captcha/ci_captcha\.php$''']
+regexTarget = "line"
+regexes = ['''\$(sitekey|pkey) = '6LeI[A-Za-z0-9_-]{36}';''']

@@ -5,6 +5,50 @@ Estado a 2026-12-04, HEAD `37f55df` con cambios sin commit de inscripción y `be
 **G03 real (último cupo, 100 VUs, 1 cupo libre de 30): medido, PASS.** Antes de la corrida la oferta tenía `cupo_ocupado=29/30`. Después: exactamente 1 solicitud `CONFIRMADA` nueva, `cupo_ocupado=30/30`, `lista_espera=99`, 0 sobreventa, 0 respuestas fuera de {201, 202, 409}.
 **Lectura 10 / 100 / 500 VUs: medida** en la corrida `20261204T035659Z`, 0 % de fallos HTTP, exit k6 0 en los seis niveles (calentamiento incluido). Nota: el throughput de esta corrida es menor que el de `20261204T032946Z` en las mismas condiciones; no hay repeticiones para dispersión.
 
+## Repeticiones: 3 corridas completas (G03 + lectura 10/100/500), 2026-12-04 06:45-07:02 UTC
+
+Driver: `benchmarks/repeat.sh 3` bajo `flock .artifacts/heavy.lock`. Cada repetición ejecuta `benchmarks/run.sh` entero sobre su propio proyecto compose (`siu-bench-r1`, `-r2`, `-r3`), con volumen propio (BD nueva en cada una), app 18180/18181/18182, web 18188/18189/18190, y baja con `down` sin `-v`. Log del driver: `.artifacts/benchmarks/repeat-20261204T064559Z.log`. Carpetas por repetición: `20261204T064628Z/`, `20261204T065139Z/`, `20261204T065713Z/`.
+
+Máquina: 12 CPU, k6 y el stack corren en el mismo host. Load average de 1 min medido antes de levantar cada stack: 6.78 (rep 1), 52.60 (rep 2), 52.41 (rep 3). Las repeticiones 2 y 3 empezaron justo después de la lectura de 500 VUs de la anterior, así que su carga inicial es casi seguramente la cola de esa corrida, no una carga ajena. No está verificado. Por eso la rep 1 (máquina en frío) no es equivalente a las 2 y 3, y la dispersión que sale de estas tres mezcla condiciones.
+
+### Resultados por repetición
+
+| Repetición | Load 1 min antes | G03 201 / 202 / 409 / inesperado | BD tras G03 | G03 POST p50 / p95 / p99 (ms) | G03 rps (todas las req, incluye setup) |
+|---|---|---|---|---|---|
+| r1 `064628Z` | 6.78 | 1 / 99 / 0 / 0 | CONFIRMADA=1, lista_espera=99, cupo 30/30 | 223.0 / 392.0 / 454.3 | 16.18 |
+| r2 `065139Z` | 52.60 | 1 / 99 / 0 / 0 | CONFIRMADA=1, lista_espera=99, cupo 30/30 | 631.8 / 1230.7 / 1280.9 | 10.08 |
+| r3 `065713Z` | 52.41 | 1 / 99 / 0 / 0 | CONFIRMADA=1, lista_espera=99, cupo 30/30 | 617.6 / 1373.2 / 1509.0 | 10.16 |
+
+Veredicto de BD en las tres: `G03 DB VERDICT: PASS` (1 confirmada nueva, `cupo_ocupado` 29/30 antes y 30/30 después, 0 sobreventa). Sin `replay_mismatch` ni respuestas fuera de {201, 202, 409}. Exit de k6 0 en todas las fases de las tres.
+
+| Repetición | Lectura | rps | p50 (ms) | p95 (ms) | p99 (ms) | fallos HTTP |
+|---|---|---|---|---|---|---|
+| r1 | 10 VUs | 4369.49 | 1.52 | 5.51 | 8.98 | 0 |
+| r2 | 10 VUs | 3359.24 | 1.90 | 7.36 | 11.12 | 0 |
+| r3 | 10 VUs | 3384.38 | 1.94 | 7.15 | 10.82 | 0 |
+| r1 | 100 VUs | 4768.58 | 14.32 | 56.44 | 89.75 | 0 |
+| r2 | 100 VUs | 5093.75 | 13.71 | 52.18 | 82.82 | 0 |
+| r3 | 100 VUs | 5276.84 | 13.19 | 50.35 | 79.96 | 0 |
+| r1 | 500 VUs | 5514.04 | 62.91 | 251.80 | 384.46 | 0 |
+| r2 | 500 VUs | 5638.75 | 61.11 | 243.59 | 376.94 | 0 |
+| r3 | 500 VUs | 6402.71 | 54.65 | 216.99 | 341.90 | 0 |
+
+### Mediana y rango (min-max) de las 3 repeticiones
+
+Con n=3 esto es dispersión, no intervalo de confianza.
+
+- G03 POST inscripción (tag `scenario:g03`): p50 mediana 617.6 ms (rango 223.0-631.8); p95 mediana 1230.7 ms (rango 392.0-1373.2); p99 mediana 1280.9 ms (rango 454.3-1509.0). Los percentiles de G03 incluyen 200 POST por repetición (100 primeros + 100 replay).
+- G03 rps: mediana 10.16 (rango 10.08-16.18). Es el rps de todas las peticiones del escenario, con setup de login/CSRF, así que no es una métrica de inscripción limpia.
+- Lectura 10 VUs: rps mediana 3384.4 (rango 3359.2-4369.5); p50 1.90 ms (1.52-1.94); p95 7.15 ms (5.51-7.36); p99 10.82 ms (8.98-11.12).
+- Lectura 100 VUs: rps mediana 5093.8 (rango 4768.6-5276.8); p50 13.71 ms (13.19-14.32); p95 52.18 ms (50.35-56.44); p99 82.82 ms (79.96-89.75).
+- Lectura 500 VUs: rps mediana 5638.8 (rango 5514.0-6402.7); p50 61.11 ms (54.65-62.91); p95 243.59 ms (216.99-251.80); p99 376.94 ms (341.90-384.46).
+
+Lectura de estos números: la latencia de G03 en r2 y r3 es unas 2.8 veces la de r1, y coincide con la carga inicial alta. Eso no está separado de otras causas. El p50 de G03 de la corrida `035659Z` (149.2 ms) queda fuera del rango medido aquí (223.0-631.8 ms). Los fallos HTTP fueron 0 en todas las lecturas.
+
+No hay baseline equivalente contra el que comparar. Las corridas anteriores (`035659Z`, `032946Z`) no se usan como referencia de mejora ni de regresión: tienen otro estado de máquina, de volumen y de código sin commit, y no fueron repetidas. Estas tres repeticiones solo muestran dispersión dentro de este entorno.
+
+Estado al terminar: los tres stacks `siu-bench-r1..r3` bajados con `down` sin `-v`. Sus volúmenes `siu-bench-r1-db`, `siu-bench-r2-db` y `siu-bench-r3-db` quedan en el host.
+
 ## G03 (último cupo) en la corrida `20261204T035659Z`
 
 - Oferta `bench-g03-20261204t035659z` (tenant `INST-SINT-A`): `cupo_total=30`, antes `cupo_ocupado=29` (`g03-last-seat.sh <id> 1 30`), después `30/30`.
@@ -103,12 +147,15 @@ Los valores de `rps` y los percentiles vienen del `summary.json` de cada nivel. 
 | `20261204T032946Z/` | G03 y lectura 10/100/500 | G03 PASS: 1 confirmada, `cupo_ocupado=1/1`; lectura 0 % fallos | Sí (ambas) |
 | `20261204T035153Z/` | G03 y lectura | G03 FAIL por 422 `clave_con_otro_cuerpo` (claves repetidas entre corridas); lectura medida 0 % fallos | Lectura: sí. G03: no |
 | `20261204T035659Z/` | G03 y lectura 10/100/500 | G03 PASS: 1 confirmada, `cupo_ocupado=30/30` (antes 29/30); lectura 0 % fallos | Sí (ambas) |
+| `20261204T064628Z/` | G03 y lectura 10/100/500 (repetición 1 de 3) | G03 PASS: 1 confirmada, `cupo_ocupado=30/30`; lectura 0 % fallos | Sí (ambas) |
+| `20261204T065139Z/` | G03 y lectura 10/100/500 (repetición 2 de 3) | G03 PASS: 1 confirmada, `cupo_ocupado=30/30`; lectura 0 % fallos. Load inicial 52.6 | Sí (ambas), con carga inicial alta |
+| `20261204T065713Z/` | G03 y lectura 10/100/500 (repetición 3 de 3) | G03 PASS: 1 confirmada, `cupo_ocupado=30/30`; lectura 0 % fallos. Load inicial 52.4 | Sí (ambas), con carga inicial alta |
 
 ## Pendientes
 
-1. G03 con más repeticiones (3 o 5) para dar dispersión; hoy es una sola corrida válida.
+1. G03 y lectura: 3 repeticiones hechas (sección de repeticiones). Faltan 5 o más para una dispersión menos frágil, y repetir con la máquina en reposo antes de cada una.
 2. `scripts/benchmark.sh` (camino `make benchmark`) no usa el lock ni el stack de bench: la deuda de `docs/CONTRACTS.md` sigue abierta. `benchmarks/run.sh` no pasa por `scripts/dev.sh` (no hay gate de bench ahí); se usa `flock .artifacts/heavy.lock` directamente.
 3. Medir sin compartir CPU entre k6 y el backend (host o contenedor de carga separado); hoy la causa de la caída a 500 VUs no está medida.
-4. Dispersión de lectura: 10 VUs 3 724 rps (`035659Z`) vs 2 982 rps (`032946Z`) con mismo código de lectura; hace falta repetir para separar ruido de máquina.
+4. Dispersión de lectura: medida en 3 repeticiones (sección de repeticiones). 10 VUs va de 3359 a 4369 rps; 500 VUs de 5514 a 6403 rps. Falta separar el efecto de la carga inicial, que en este caso confunde la rep 1 con las 2 y 3.
 
 Ningún número de la corrida `20261204T035659Z` sale de otra fuente. Las cifras de `20261204T032946Z` quedan como medición previa; `20261204T025228Z`, `20261204T032438Z` y `20261204T035153Z` quedan solo como historial.

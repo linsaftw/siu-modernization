@@ -119,6 +119,27 @@ Gate de compatibilidad: `make compat` sigue FAIL (exit 1, tests=0) en el checkou
 
 Verificacion GitHub: `gh` logueado como `linsaftw` (cuenta de usuario, `type: User`). `LinsaFTW` no es organizacion (404). No existen repos `siu-*` en la cuenta. Creacion de repos privados PENDIENTE de autorizacion del titular.
 
+### Pasada check6 (SHA 234c312, clon limpio)
+
+Clon: `git clone --local` a `/run/media/linsaftw/SDD/work/siu-clean-check6` (directorio nuevo; sin `.env` versionado, solo `.env.example`). `.env` propio: `COMPOSE_PROJECT_NAME=siu-check6`, `DEMO_WEB_PORT=8691`, `DEMO_APP_PORT=9691`, `DEMO_DB_PORT=56691`, `DEMO_DB_VOLUME=siu-check6-db`. SHA `234c31240566`, `dirty=0` en el clon antes de empezar.
+
+| Paso | Comando | Exit | Resultado real |
+|---|---|---|---|
+| Entorno | `make doctor` | 0 | ok git, jq, flock, rg, docker, node, npm, jdk25, daemon, disco 58G, heavy.lock libre; aviso `frontend/node_modules` hasta bootstrap |
+| Bootstrap | `make bootstrap` | 0 | `npm ci` del frontend ok (`bootstrap frontend exit=0`) |
+| Demo | `make demo` | 0 | proyecto siu-check6; seed `applied=1 already_present=0`; web :8691, api :9691, db 127.0.0.1:56691 no publicado. El echo de puertos ya muestra los valores de `.env` (el defecto anotado arriba no se reprodujo) |
+| Login admin.a | `POST /api/demo/v1/acceso/sesiones` (CSRF previo) | 200 | `ADMIN`, institucionId 1; `GET /acceso/sesion` 200 |
+| Login analista.a | idem | 200 | `ANALISTA`, institucionId 1; `GET /acceso/sesion` 200 |
+| Login alumno.a | idem | 200 | `ALUMNO`, institucionId 1; `GET /acceso/sesion` 200 |
+| Agregados | `GET /api/demo/v1/tablero/agregados?periodo=2027-1` (analista.a) | 200 | 3 grupos, 1 suprimido (k-anonimato). Sin `periodo` responde 400 (obligatorio) |
+| Inscripcion | `POST /api/demo/v1/inscripcion/solicitudes` `{"ofertaId":"OFE-2027-BD1"}` con `Idempotency-Key` (alumno.a) | 201 | `CONFIRMADA`; solicitudId `183ff620-ef13-4ea7-aeeb-67de7a914696` |
+| Replay | mismo cuerpo y misma clave | 201 | misma solicitudId; cabecera `Idempotent-Replayed: true` |
+| Guarani sin cookie | `GET /guarani/rest/v1/status` / `info` / `alumnos` | 200 / 200 / 501 | |
+| Guarani con analista.a | idem | 200 / 200 / 501 | |
+| Demo down | `make demo-down` | 0 | contenedores y red removidos; volumen `siu-check6-db` conservado (sin `-v`) |
+
+Limpieza: se borro el clon `siu-clean-check6` y los jars de cookies temporales. El volumen `siu-check6-db` queda creado en Docker (no se borra con la regla de `make demo-down`). `make verify` NO se corrio en esta pasada (NOT_RUN); los numeros 253/193/147 quedan sin re-medir aqui.
+
 ## 8. Guion de presentacion (5 minutos)
 
 1. Problema: sistema de gestion universitaria de demo, datos sinteticos, marca "Campus Abierto Demo".

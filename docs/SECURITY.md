@@ -69,18 +69,47 @@ Lo que no cubre esta pasada: OWASP dependency-check y una segunda base (OSV-scan
 
 ## 5. Escaneo de secretos (gitleaks)
 
-Árbol de trabajo: 48 hallazgos, distribuidos así:
+Escaneo con gitleaks v8.30.1 (imagen `zricethezav/gitleaks:latest`, bajo `.artifacts/heavy.lock`, `--redact`). Los valores nunca se imprimen: los reportes guardan `Secret` como `REDACTED`.
 
-| Ruta | Regla | Estado | Motivo |
-|---|---|---|---|
-| `backend/src/test/java/ar/linsaftw/demo/acceso/AccesoIntegracionTest.java` (trackeado) | generic-api-key | **Falso positivo** | Línea 204-205: la cadena `"Otra-Clave-Sintetica-2027"` es una clave sintética de prueba para verificar que un token de un solo uso no se reutiliza. No es credencial real. |
-| `upstream/**` (ignorado, framework de terceros) | jwt, private-key, generic-api-key, square-access-token | Fuera de alcance del repo | Material de prueba del framework Toba/SimpleSAML/jpgraph (claves de ejemplo `server.key`, `cliente.pkey`, tokens de tests). Ignorado por `.gitignore`. No se verificó cada hit línea por línea. |
-| `.artifacts/gate*.log` (ignorado, 6 archivos) | generic-api-key | **No verificado** | Logs locales de gates; 14-15 hits por archivo. No se abrieron; deben revisarse antes de compartir el directorio. |
-| `backend/target/surefire-reports/*.xml` (ignorado) | generic-api-key | Artefactos de build | Reportes de test que incluyen las mismas cadenas sintéticas. |
-| `.claude/worktrees/**` (ignorado) | generic-api-key | Copia de trabajo | Misma prueba que el falso positivo de arriba. |
-| `upstream/**/curleame.sh` (ignorado) | curl-auth-user | Ejemplos del framework | Fuera de alcance. |
+Config: `.gitleaks.toml` (nuevo). Allowlist acotada por `targetRules` + `paths` + `regexes` (sin entradas globales).
 
-Historia git: 1 hallazgo (el mismo falso positivo, en `f65e764`). No hay secretos reales en la historia analizada.
+Conteos (antes = sin config, después = con `.gitleaks.toml`):
+
+| Escaneo | Antes | Después |
+|---|---|---|
+| `dir` (árbol de trabajo, incluye ignorados) | 202 | 6 |
+| `git` (historia, todos los refs) | 1 | 0 |
+
+Nota: `docs/sbom/gitleaks-worktree.json` y `gitleaks-history.json` eran de una pasada anterior (48 y 1 hallazgos) y no reflejaban el árbol actual. No se pudieron regenerar: `cp` devolvió permiso denegado sobre esos archivos (propiedad distinta del usuario de la sesión). Los reportes nuevos quedaron en `.artifacts/gitleaks/after-worktree.json` y `after-history.json`. El titular debe copiarlos a `docs/sbom/` o corregir la propiedad.
+
+Clasificación por grupo (evidencia verificada en sesión, sin imprimir valores):
+
+| Ruta | Regla | Hits | Estado | Evidencia |
+|---|---|---|---|---|
+| `backend/.../acceso/AccesoIntegracionTest.java` (trackeado, línea 205) y copia en `.claude/worktrees/` | generic-api-key | 2 | **Sintético (allowlist)** | Literal de 25 caracteres usado como token inválido en un caso negativo (espera 400 `TOKEN_INVALIDO`). Forma `aaaa-aaaaa-aaaaaaaaa-9999`. El mismo literal aparece en `docs/SECURITY.md` como cita. |
+| `.artifacts/**/*.log` (ignorado) | generic-api-key | 154 | **Sintético (allowlist)** | Línea `Using generated security password: …` que imprime Spring Security al arrancar la JVM de cada corrida. Es efímera y no da acceso a nada persistente. |
+| `backend/target/surefire-reports/*.xml` (ignorado) | generic-api-key | 28 | **Sintético (allowlist)** | Mismo texto de Spring Security en los reportes de surefire. |
+| `upstream/rest/tests/seguridad/jwtTest.php` (ignorado) | generic-api-key | 1 | **Sintético (allowlist)** | Vector de token de prueba para `usuario=123456`. |
+| `upstream/jwt-util/README.md` y `tests/SIU/JWT/UtilTest.php` (ignorados) | jwt | 4 | **Sintético (allowlist)** | Tokens de ejemplo con claims solo `name` y `uid`. Firmados con las claves de prueba del propio proyecto. |
+| `upstream/jwt-util/tests/assets/server.key`, `server2.key` (ignorados) | private-key | 2 | **Sintético (allowlist)** | El README del proyecto indica generarlas con `openssl genrsa`. Las usa `UtilTest`. Cabecera PKCS#8 sin proveedor. Tamaños 2048 y 4096 bits. |
+| `upstream/.../seguro_codigo/servidor.pkey`, `cliente.pkey` (ignorados) | private-key | 2 | **Sintético (allowlist)** | Par clave/certificado de prueba. Los `.crt` de la misma carpeta tienen emisor `OASIS Interop Test CA`, y cada clave coincide con el módulo de su certificado. |
+| `upstream/.../ef_captcha/ci_captcha.php` (ignorado) | generic-api-key | 2 | **Sintético (allowlist)** | `sitekey` y `pkey` de 40 caracteres con el prefijo de las claves de prueba públicas de reCAPTCHA. |
+| `upstream/.../jpgraph/imgdata_balls.inc.php` (ignorado) | square-access-token | 1 | **Falso positivo (allowlist)** | Fragmento de datos base64 de imagen. Contiene 33 ocurrencias de `EAAA` y ninguna del patrón `sq0atp`. |
+| `upstream/framework/php/3ros/simplesamlphp/config/config.php` y `translation.php` (ignorados) | generic-api-key | 3 | **No verificado: revisar y rotar si estuvieron en uso** | Valores de 32 y 43 caracteres. No aparecen en ningún archivo trackeado. Es un checkout de terceros sin forma de probar que sea sintético. Titular: mantenedor del checkout `upstream/`. |
+| `upstream/.../ajax/ci_ajax.php` línea 207 (ignorado) | generic-api-key | 1 | **No verificado: revisar y rotar si estuvo en uso** | Par `api_key`/`api_secret` de 32 y 16 caracteres. No aparece en archivos trackeados. Titular: mantenedor de `upstream/`. |
+| `upstream/.../exportaciones/arai_reportes/ejemplo_{xml,json}/curleame.sh` (ignorados) | curl-auth-user | 2 | **No verificado: revisar** | Usuario y clave idénticos, de 11 caracteres, apuntando a `localhost:8180` (JasperServer local). Probablemente un par por defecto del producto, pero no se pudo confirmar. Titular: mantenedor de `upstream/`. |
+
+Lista exacta propuesta para revisión o rotación por el titular (no se borró nada):
+1. `upstream/framework/php/3ros/simplesamlphp/config/config.php` (línea 95).
+2. `upstream/framework/php/3ros/simplesamlphp/config/translation.php` (líneas 13 y 14).
+3. `upstream/framework/proyectos/toba_referencia/php/componentes/ajax/ci_ajax.php` (línea 207).
+4. `upstream/framework/proyectos/toba_referencia/exportaciones/arai_reportes/ejemplo_xml/curleame.sh` y `ejemplo_json/curleame.sh` (línea 4).
+
+Historia git: el único hallazgo es `f65e764d08` (`AccesoIntegracionTest.java:205`), el falso positivo de arriba. Está allowlisted. Con el `.gitleaks.toml` nuevo, la historia da 0.
+
+Verificación de archivos sensibles: `git log --all --name-only` no contiene ninguna ruta `.env`, `pgpass` ni `adminpass` en ningún commit. Lo único que coincide es `.env.example`, que es el archivo sintético permitido. No hace falta reportar ningún SHA. `.env` no está en el índice actual.
+
+Pendiente: la política de la sección 8 (punto 5) se mantiene. Los logs en `.artifacts/` siguen siendo ignorados y no deben compartirse.
 
 ## 6. Hallazgos de contenedores
 
