@@ -2,6 +2,18 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/). El proyecto no tiene versiones ni tags publicados (`git tag` vacío). Las entradas siguen el historial de commits en orden cronológico. Los hashes son de `git log` al 2026-12-03.
 
+## [Sin publicar] - 2026-12-04
+
+### Añadido
+
+- `docs/PROJECT_STATE.md`: estado vivo con SHA `163ce2c`, fases A-D y gates en `NOT_RUN` (no se ejecutaron).
+- `docs/STRIDE.md`: amenazas con control y test asociado. Los tests quedan `NOT_RUN` salvo indicacion.
+- ADR 0018 (migracion, compatibilidad, privacidad, testing) y ADR 0019 (scripts y documentacion viva).
+
+### Pendiente
+
+- Reglas, skills y agentes nuevos para Node y gate batch; `README` en espanol con limites; `docs/EVIDENCE.md` por requisito. No incluidos en esta pasada.
+
 ## [Sin publicar] - 2026-12-03
 
 Todos los commits son del 2026-12-03 (fecha de la primera fase de inventario). Las entradas no implican que la función esté verificada; el estado real está en `docs/COMPATIBILITY.md` y `docs/EVIDENCE.md`.
