@@ -9,7 +9,7 @@ Fuente de verdad de esta pasada: `docs/STATUS.md` (matriz de gates) y los report
 | Medicion | Valor | Fuente / exit |
 |---|---|---|
 | tsc backend-node | 0 errores | `npx tsc --noEmit -p tsconfig.json`, exit 0 |
-| Vitest backend-node | 787/787, 103 archivos, 0 skips | `vitest run --fileParallelism=false`, 2026-12-04 |
+| Vitest backend-node | 793/793, 104 archivos, 0 skips | `vitest run --fileParallelism=false`, 2026-12-04 |
 | Diferencial Node vs oraculo Java | 180 pass / 0 diff / 0 gap con comparacion PROFUNDA de cuerpos (el harness anterior comparaba solo claves de primer nivel: su 180/0 era mas debil; con la comparacion corregida salieron 7 diffs reales, ya arreglados) | `.artifacts/dif-final-20261204/diff/report.json` |
 | Upgrade V601/V602 bajo V1100 | `SIN_PERDIDA`, exit 0, rollback U1501 OK | run `upg601-r20261204164142`; `docs/qa/UPGRADE-V601-2026-12-04.md` |
 | Seguridad npm audit | 0 vulnerabilidades (backend-node prod, frontend) | exit 0; `docs/qa/SEGURIDAD-2026-12-04.md` |

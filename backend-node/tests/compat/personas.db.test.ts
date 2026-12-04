@@ -41,7 +41,6 @@ describe('contrato Guarani: personas, docentes y alumnos sobre PostgreSQL real',
       };
       const problem = async (path: string, status: number) => {
         const r = await get(path);
-        if (r.statusCode !== status) console.log('DBG', path, r.statusCode, r.body.slice(0, 300));
         expect(r.statusCode).toBe(status);
         expect(r.json()).toHaveProperty('codigo');
       };

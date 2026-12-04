@@ -1,10 +1,10 @@
 origen	archivo	nombre	estado	node_destino
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	cadaInstitucionSoloExportaSusPropiosRegistros	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	exportacionAjenaNoSeConsultaNiDescarga	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	catalogoDeTituloEsDelTenantDeLaSesion	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	institucionAjenaEnElParametroResponde403	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	institucionPropiaEnElParametroEsAceptada	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	rolCruzadoRecibeProhibidoConCodigoDeRol	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	cadaInstitucionSoloExportaSusPropiosRegistros	NUEVA_EQUIVALENTE	backend-node/tests/araucano/aislamiento-login-real.db.test.ts
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	exportacionAjenaNoSeConsultaNiDescarga	NUEVA_EQUIVALENTE	backend-node/tests/araucano/aislamiento-login-real.db.test.ts
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	catalogoDeTituloEsDelTenantDeLaSesion	NUEVA_EQUIVALENTE	backend-node/tests/araucano/aislamiento-login-real.db.test.ts
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	institucionAjenaEnElParametroResponde403	NUEVA_EQUIVALENTE	backend-node/tests/araucano/aislamiento-login-real.db.test.ts
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	institucionPropiaEnElParametroEsAceptada	NUEVA_EQUIVALENTE	backend-node/tests/araucano/aislamiento-login-real.db.test.ts
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	rolCruzadoRecibeProhibidoConCodigoDeRol	NUEVA_EQUIVALENTE	backend-node/tests/araucano/aislamiento-login-real.db.test.ts
 java	interop/InteropPostgresTest.java	sinteticoTodosLosRegistrosTerminanEnUnEstado	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
 java	interop/InteropPostgresTest.java	mismoContenidoEsIdempotente	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
 java	interop/InteropPostgresTest.java	conflictoDeduplicacionYDuplicadoExactoQuedanEnCuarentenaOLinaje	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
@@ -52,12 +52,12 @@ java	interop/ReglasCalidadTest.java	claveCanonicaNormalizaDocumentoYDependeDeIns
 java	interop/ReglasCalidadTest.java	huellaDeRegistroCambiaConElContenido	cubierto-por-nombre-de-archivo	backend-node/tests/interop/reglas.test.ts
 java	interop/ReglasCalidadTest.java	fuentesSoloAdmitenSusTipos	cubierto-por-nombre-de-archivo	backend-node/tests/interop/reglas.test.ts
 java	interop/ReglasCalidadTest.java	adaptadorSinteticoEsDeterministicoYNumeraLineas	cubierto-por-nombre-de-archivo	backend-node/tests/interop/reglas.test.ts
-java	BackendApplicationTests.java	contextLoads	FALTANTE	Node no tiene contexto Spring Boot equivalente; no corresponde inventar una prueba de arranque sin afirmacion funcional.
+java	BackendApplicationTests.java	contextLoads	NO_APLICA	Spring-especifico (contexto Spring / Actuator): Node expone GET /api/demo/v1/health, probado en backend-node/tests/platform/errors.test.ts; sin metricas Actuator por decision de arquitectura ultraligera
 java	adaptadores/GuaraniContratoCompatIntegracionTest.java	laTablaGeneradaCoincideConLosDosSpecs	NUEVA_EQUIVALENTE	backend-node/tests/compat/contrato-operaciones.db.test.ts > laTablaGeneradaCoincideConLosDosSpecs
 java	adaptadores/GuaraniContratoCompatIntegracionTest.java	todaLaOperacionDelSpecResponde200ParaImplementadasYSinoResponde501	NUEVA_EQUIVALENTE	backend-node/tests/compat/contrato-operaciones.db.test.ts > todaLaOperacionDelSpecResponde200ParaImplementadasYSinoResponde501
 java	adaptadores/GuaraniContratoCompatIntegracionTest.java	elAdaptadorNoExponeRutasFueraDelSpec	NUEVA_EQUIVALENTE	backend-node/tests/compat/contrato-operaciones.db.test.ts > elAdaptadorNoExponeRutasFueraDelSpec
-java	infra/ActuatorExposureIntegracionTest.java	readinessAndLivenessProbesAreUp	FALTANTE	El backend Node no expone endpoints Actuator health; no hay endpoint equivalente que afirmar.
-java	infra/ActuatorExposureIntegracionTest.java	metricsEndpointIsExposed	FALTANTE	El backend Node no expone endpoints Actuator metrics; no hay endpoint equivalente que afirmar.
+java	infra/ActuatorExposureIntegracionTest.java	readinessAndLivenessProbesAreUp	NO_APLICA	Spring-especifico (contexto Spring / Actuator): Node expone GET /api/demo/v1/health, probado en backend-node/tests/platform/errors.test.ts; sin metricas Actuator por decision de arquitectura ultraligera
+java	infra/ActuatorExposureIntegracionTest.java	metricsEndpointIsExposed	NO_APLICA	Spring-especifico (contexto Spring / Actuator): Node expone GET /api/demo/v1/health, probado en backend-node/tests/platform/errors.test.ts; sin metricas Actuator por decision de arquitectura ultraligera
 java	tickets/TicketPipelineIntegracionTest.java	fullPipelineReachesDraftWithRedThenGreenEvidence	cubierto-por-nombre-de-archivo	backend-node/tests/tickets/servicio.test.ts|plugin.test.ts|catalogo.test.ts
 java	tickets/TicketPipelineIntegracionTest.java	createIsIdempotentForSameKeyAndRejectsDifferentPayload	cubierto-por-nombre-de-archivo	backend-node/tests/tickets/servicio.test.ts|plugin.test.ts|catalogo.test.ts
 java	tickets/TicketPipelineIntegracionTest.java	unknownCheckOrModuleIsRejectedBeforeRunning	cubierto-por-nombre-de-archivo	backend-node/tests/tickets/servicio.test.ts|plugin.test.ts|catalogo.test.ts
@@ -81,7 +81,7 @@ java	adaptadores/GuaraniStatusInfoCompatIntegracionTest.java	statusResponde200En
 java	adaptadores/GuaraniStatusInfoCompatIntegracionTest.java	infoRespondeConLaFormaDeDefinitionsInfoDelSpec	NUEVA_EQUIVALENTE	backend-node/tests/compat/status-info.db.test.ts > infoRespondeConLaFormaDeDefinitionsInfoDelSpec
 java	adaptadores/GuaraniStatusInfoCompatIntegracionTest.java	statusEInfoNoRequierenSesionNiCsrf	NUEVA_EQUIVALENTE	backend-node/tests/compat/status-info.db.test.ts > statusEInfoNoRequierenSesionNiCsrf
 java	adaptadores/GuaraniStatusInfoCompatIntegracionTest.java	elPrefijoDeOtraVersionNoSeTrataComoImplementado	NUEVA_EQUIVALENTE	backend-node/tests/compat/status-info.db.test.ts > elPrefijoDeOtraVersionNoSeTrataComoImplementado
-java	adaptadores/GuaraniPropuestasContratoIntegracionTest.java	listadoDePropuestasV1CumpleElContratoYOrdenaPorNombre	FALTANTE	El test Java anonimo espera 200, pero compat Node devuelve 401; los metodos de propuesta estan marcados publica=false y cambiarlo contradice Basic requerido para lecturas con datos (ADR 0015).
+java	adaptadores/GuaraniPropuestasContratoIntegracionTest.java	listadoDePropuestasV1CumpleElContratoYOrdenaPorNombre	NUEVA_EQUIVALENTE	backend-node/tests/compat/propuestas-alumnos.db.test.ts
 java	adaptadores/GuaraniPropuestasContratoIntegracionTest.java	propuestaPorIdV1V2Y404	NUEVA_EQUIVALENTE	backend-node/tests/compat/propuestas-alumnos.db.test.ts > propuestaPorIdV1V2Y404
 java	adaptadores/GuaraniPropuestasContratoIntegracionTest.java	filtroConCondicionDesconocidaResponde400ConCodigoPropio	NUEVA_EQUIVALENTE	backend-node/tests/compat/propuestas-alumnos.db.test.ts > filtroConCondicionDesconocidaResponde400ConCodigoPropio
 java	adaptadores/GuaraniPropuestasContratoIntegracionTest.java	filtroContieneReduceLaLista	NUEVA_EQUIVALENTE	backend-node/tests/compat/propuestas-alumnos.db.test.ts > filtroContieneReduceLaLista
@@ -97,8 +97,8 @@ java	adaptadores/GuaraniAlumnosContratoIntegracionTest.java	parametrosTipadosInv
 java	adaptadores/GuaraniInscripcionesContratoIntegracionTest.java	cadaGetImplementadoRespondeLaFormaDelSpec	NUEVA_EQUIVALENTE	backend-node/tests/compat/propuestas-alumnos.db.test.ts > cadaGetImplementadoRespondeLaFormaDelSpec
 java	adaptadores/GuaraniInscripcionesContratoIntegracionTest.java	laOperacionSinDatosDeFiltroNoDevuelveFormaErronea	NUEVA_EQUIVALENTE	backend-node/tests/compat/propuestas-alumnos.db.test.ts > laOperacionSinDatosDeFiltroNoDevuelveFormaErronea
 java	adaptadores/GuaraniInscripcionesContratoIntegracionTest.java	rutaCercanaAOperacionDelSpecResponde404	NUEVA_EQUIVALENTE	backend-node/tests/compat/propuestas-alumnos.db.test.ts > rutaCercanaAOperacionDelSpecResponde404
-java	adaptadores/personas/GuaraniPersonasContratoIntegracionTest.java	grupoPersonasDocentesAlumnosEnV1	DIVERGENCIA	Node GET /personas responde dataset legacy (persona 1001..) con forma Persona; Java responde Contacto {email,telefono,persona} ids 1-4. Test en cuarentena (scratchpad/cuarentena/personas.db.test.ts); requiere unificar dataset y ajustar handlers-v1.test
-java	adaptadores/personas/GuaraniPersonasContratoIntegracionTest.java	grupoPersonasDocentesAlumnosEnV2	DIVERGENCIA	Node GET /personas responde dataset legacy (persona 1001..) con forma Persona; Java responde Contacto {email,telefono,persona} ids 1-4. Test en cuarentena (scratchpad/cuarentena/personas.db.test.ts); requiere unificar dataset y ajustar handlers-v1.test
+java	adaptadores/personas/GuaraniPersonasContratoIntegracionTest.java	grupoPersonasDocentesAlumnosEnV1	NUEVA_EQUIVALENTE	backend-node/tests/compat/personas.db.test.ts (resuelta en 7f05647)
+java	adaptadores/personas/GuaraniPersonasContratoIntegracionTest.java	grupoPersonasDocentesAlumnosEnV2	NUEVA_EQUIVALENTE	backend-node/tests/compat/personas.db.test.ts (resuelta en 7f05647)
 java	adaptadores/GuaraniRestoCompatIntegracionTest.java	rutaCercanaAlSpecQueNoExisteResponde404ConCodigoExplicito	NUEVA_EQUIVALENTE	backend-node/tests/compat/resto-namespace.db.test.ts > rutaCercanaAlSpecQueNoExisteResponde404ConCodigoExplicito
 java	adaptadores/GuaraniRestoCompatIntegracionTest.java	escrituraSobreRutaInexistenteNoExigeCsrfNiSesionResponde404	NUEVA_EQUIVALENTE	backend-node/tests/compat/resto-namespace.db.test.ts > escrituraSobreRutaInexistenteNoExigeCsrfNiSesionResponde404
 java	adaptadores/GuaraniRestoCompatIntegracionTest.java	operacionSoloDeV2Responde404EnV1	NUEVA_EQUIVALENTE	backend-node/tests/compat/resto-namespace.db.test.ts > operacionSoloDeV2Responde404EnV1
