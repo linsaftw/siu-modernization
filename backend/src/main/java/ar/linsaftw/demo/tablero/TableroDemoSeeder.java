@@ -19,9 +19,12 @@ import java.util.Random;
 class TableroDemoSeeder {
 
 	static final long SEMILLA = 2027L;
-	static final List<String> INSTITUCIONES = List.of("INST-DEMO-01", "INST-DEMO-02");
+	/** Tenants reales de la demo de acceso (SemillaAccesoDemo): analista.a y admin.a ven INST-SINT-A. */
+	static final List<String> INSTITUCIONES = List.of("INST-SINT-A", "INST-SINT-B");
 	static final List<String> PERIODOS = List.of("2026-1", "2026-2", "2027-1");
 	static final List<String> CARRERAS = List.of("CAR-ADM", "CAR-INF");
+	/** Carrera con poblacion chica a proposito: 3 ingresantes en total, debe aparecer suprimida (k=5). */
+	static final String CARRERA_PEQUENA = "CAR-OPT";
 	private static final List<String> TURNOS = List.of("MANANA", "TARDE", "NOCHE");
 	private static final List<String> DEDICACIONES = List.of("EXCLUSIVA", "SEMIEXCLUSIVA", "SIMPLE");
 	private static final List<Integer> HORAS_POR_CARGO = List.of(40, 20, 10);
@@ -36,15 +39,21 @@ class TableroDemoSeeder {
 
 	@Transactional
 	void sembrar() {
-		Random random = new Random(SEMILLA);
-		sembrarOferta(random);
-		sembrarRetencion(random);
-		sembrarDedicaciones(random);
+		sembrar(INSTITUCIONES);
 	}
 
-	private void sembrarOferta(Random random) {
+	/** Siembra idempotente para las instituciones dadas (los tests usan tenants propios). */
+	@Transactional
+	void sembrar(List<String> instituciones) {
+		Random random = new Random(SEMILLA);
+		sembrarOferta(random, instituciones);
+		sembrarRetencion(random, instituciones);
+		sembrarDedicaciones(random, instituciones);
+	}
+
+	private void sembrarOferta(Random random, List<String> instituciones) {
 		List<Object[]> filas = new ArrayList<>();
-		for (String institucion : INSTITUCIONES) {
+		for (String institucion : instituciones) {
 			for (String periodo : PERIODOS) {
 				for (String carrera : CARRERAS) {
 					for (int m = 1; m <= 6; m++) {
@@ -76,9 +85,9 @@ class TableroDemoSeeder {
 				ON CONFLICT (institucion, periodo, carrera, materia, comision) DO NOTHING""", filas);
 	}
 
-	private void sembrarRetencion(Random random) {
+	private void sembrarRetencion(Random random, List<String> instituciones) {
 		List<Object[]> filas = new ArrayList<>();
-		for (String institucion : INSTITUCIONES) {
+		for (String institucion : instituciones) {
 			for (String carrera : CARRERAS) {
 				for (String cohorte : COHORTES) {
 					int ingresantes = "2025-1".equals(cohorte)
@@ -94,6 +103,8 @@ class TableroDemoSeeder {
 					}
 				}
 			}
+			// Grupo chico (3 ingresantes): el backend lo suprime sin cifras (k=5).
+			filas.add(new Object[] {institucion, CARRERA_PEQUENA, "2026-1", "2027-1", 3, 1});
 		}
 		jdbc.batchUpdate("""
 				INSERT INTO tab_retencion (institucion, carrera, cohorte, periodo, ingresantes, retenidos)
@@ -101,9 +112,9 @@ class TableroDemoSeeder {
 				ON CONFLICT (institucion, carrera, cohorte, periodo) DO NOTHING""", filas);
 	}
 
-	private void sembrarDedicaciones(Random random) {
+	private void sembrarDedicaciones(Random random, List<String> instituciones) {
 		List<Object[]> filas = new ArrayList<>();
-		for (String institucion : INSTITUCIONES) {
+		for (String institucion : instituciones) {
 			for (String periodo : PERIODOS) {
 				for (int i = 0; i < DEDICACIONES.size(); i++) {
 					int cargos = 3 + random.nextInt(70);

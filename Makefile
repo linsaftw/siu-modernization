@@ -58,7 +58,7 @@ compose-config: env
 	@$(COMPOSE) -f docker-compose.yml config -q && echo "compose config: ok"
 
 verify: env compose-config
-	@$(DEV) verify
+	@$(DEV) verify || { echo "make verify: FALLO (ver resumen arriba)"; exit 1; }
 
 verify-backend:
 	@$(DEV) verify-backend

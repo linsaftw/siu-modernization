@@ -3,7 +3,6 @@ import { Button, DataTable, FormField, PageHeader, Panel, Receipt, Status } from
 import { mensajeDe, pedir } from '../docente/api'
 import {
   ARAUCANO_COLUMNAS,
-  claveIdempotencia,
   clavePeriodo,
   contarFilas,
   sha256Hex,
@@ -13,9 +12,9 @@ import {
 } from './araucano'
 
 // Entrada del historial de la sesion: solo lo que el navegador generó, no un registro oficial.
+// La institucion no se elige en pantalla: el backend la toma de la sesion (403 si no coincide).
 type EntradaHistorial = {
   id: string
-  institucion: string
   periodo: string
   validas: number
   rechazadas: number
@@ -25,8 +24,13 @@ type EntradaHistorial = {
 
 // Pantalla por etapas: catalogo, periodo, validacion, generacion, historial y descarga.
 // Datos sinteticos: el formato oficial de Araucano no esta confirmado; las columnas son provisionales.
+// Archivo 1 (oferta) como salida de la pantalla; el backend exige rol administrador para exportar.
+const ARCHIVO_SALIDA = 1
+
+// Forma de la respuesta de POST /araucano/periodos/{anio}/exportaciones (sin contenido).
+type ExportacionApi = { id: number; registros: number; sha256: string }
+
 export default function Araucano() {
-  const [institucion, setInstitucion] = useState('INST-DEMO')
   const [periodo, setPeriodo] = useState('2027-1')
   const [errorPeriodo, setErrorPeriodo] = useState<string | null>(null)
   const [cargando, setCargando] = useState(false)
@@ -57,13 +61,15 @@ export default function Araucano() {
     setHash(null)
     setDescarga(null)
     try {
-      // La misma clave de idempotencia devuelve el mismo archivo si se repite la exportacion.
-      const texto = await pedir<string>('/araucano/salidas', {
+      // Exportar es idempotente en el backend: repetirla devuelve el mismo archivo de la sesion.
+      const anio = Number(periodo.slice(0, 4))
+      const exportaciones = await pedir<ExportacionApi[]>(`/araucano/periodos/${anio}/exportaciones`, {
         metodo: 'POST',
-        cuerpo: { institucion, periodo },
-        idempotencyKey: claveIdempotencia(institucion, periodo),
-        texto: true,
+        cuerpo: { archivos: [ARCHIVO_SALIDA], codificacion: 'UTF-8' },
       })
+      const exportacion = exportaciones[0]
+      if (!exportacion) throw new Error('La exportación no devolvió archivos.')
+      const texto = await pedir<string>(`/araucano/exportaciones/${exportacion.id}/contenido`, { texto: true })
       const v = validarSalida(texto, ARAUCANO_COLUMNAS)
       const c = contarFilas(texto, ARAUCANO_COLUMNAS)
       const h = await sha256Hex(texto)
@@ -74,7 +80,6 @@ export default function Araucano() {
       secuencia.current += 1
       const entrada: EntradaHistorial = {
         id: String(secuencia.current),
-        institucion,
         periodo,
         validas: c.validas,
         rechazadas: c.rechazadas,
@@ -105,17 +110,6 @@ export default function Araucano() {
 
       <Panel titulo="2. Período y generación">
         <form className="ui-stack" onSubmit={generar} aria-label="Parámetros de la salida" noValidate>
-          <FormField etiqueta="Institución">
-            {(control) => (
-              <input
-                {...control}
-                className="ui-field__input"
-                value={institucion}
-                onChange={(e) => setInstitucion(e.target.value)}
-                required
-              />
-            )}
-          </FormField>
           <FormField etiqueta="Período" ayuda="Formato AAAA-1, AAAA-2 o AAAA-V" error={errorPeriodo}>
             {(control) => (
               <input
@@ -171,7 +165,6 @@ export default function Araucano() {
           caption="Generaciones de esta sesión, de la más reciente a la más antigua"
           columnas={[
             { clave: 'periodo', etiqueta: 'Período' },
-            { clave: 'institucion', etiqueta: 'Institución' },
             { clave: 'validas', etiqueta: 'Válidas' },
             { clave: 'rechazadas', etiqueta: 'Rechazadas' },
             {
@@ -198,7 +191,7 @@ export default function Araucano() {
                 { etiqueta: 'Filas rechazadas', valor: String(conteo.rechazadas) },
                 { etiqueta: 'SHA-256', valor: hash ?? 'No disponible en este navegador' },
               ]}
-              codigo={`araucano:${institucion}:${periodo}`}
+              codigo={`araucano:${periodo}`}
             />
             <div className="ui-row">
               <a className="ui-button ui-button--primario" href={descarga} download={`araucano-${periodo}.csv`}>

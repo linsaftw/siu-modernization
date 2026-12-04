@@ -11,7 +11,7 @@ import org.springframework.context.annotation.Configuration;
 class TableroConfig {
 
 	@Bean
-	@ConditionalOnProperty(prefix = "demo.tablero", name = "seed", havingValue = "true")
+	@ConditionalOnProperty(prefix = "demo.tablero", name = "seed", havingValue = "true", matchIfMissing = true)
 	ApplicationRunner tableroSeedRunner(TableroDemoSeeder seeder) {
 		return args -> seeder.sembrar();
 	}

@@ -24,6 +24,11 @@ describe('tablero: supresión de grupos pequeños (W02)', () => {
   it('rechaza agregados inconsistentes', () => {
     expect(() => publicarAgregados([{ grupo: 'X', poblacion: 3, retenidos: 4 }])).toThrow(RangeError)
   })
+
+  it('muestra como suprimido el grupo que el backend envía sin cifras (poblacion y retenidos null)', () => {
+    const [chico] = publicarAgregados([{ grupo: 'CAR-OPT', poblacion: null, retenidos: null, suprimido: true }])
+    expect(chico).toEqual({ grupo: 'CAR-OPT', poblacion: null, retencionPct: null, suprimido: true })
+  })
 })
 
 describe('simulador: horas, cobertura e incertidumbre (W03)', () => {

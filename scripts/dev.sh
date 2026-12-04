@@ -45,9 +45,9 @@ heavy_lock() {  # un solo proceso pesado a la vez, entre agentes y sesiones
   flock -n 9 || { echo "[lock] otro run pesado activo; esperando" >&2; flock 9; }
 }
 
-new_run_id() {
-  local rid="${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
-  rid=$(printf '%s' "$rid" | tr -cd 'A-Za-z0-9_-')
+new_run_id() {  # <gate>: id unico por gate. RUN_BASE (run_all) o RUN_ID del entorno -> <base>-<gate>
+  local base="${RUN_BASE:-${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}}" rid
+  rid=$(printf '%s-%s' "$base" "$1" | tr -cd 'A-Za-z0-9_-')
   [ -n "$rid" ] || die "RUN_ID vacio tras sanitizar"
   printf '%s' "$rid"
 }
@@ -131,7 +131,8 @@ run_gate() {  # run_gate <gate>: deja run-dir, <gate>.json y gates/<gate>.json; 
   local TOBA_DIR="${TOBA:-$ROOT/../siu-toba-modern}"
   case "$gate" in backend|frontend|e2e|compat|toba|benchmark|fake) ;; *) die "gate desconocido: $gate";; esac
   [ "$gate" != fake ] || [ "${DEV_SH_FAKE:-0}" = 1 ] || die "gate fake requiere DEV_SH_FAKE=1"
-  rid=$(new_run_id)
+  rid=$(new_run_id "$gate")
+  LAST_RID="$rid"
   rdir="$ART/runs/$rid"
   mkdir -p "$ART/runs" && mkdir "$rdir" 2>/dev/null || die "run-id $rid ya existe; usa otro RUN_ID"
   export_run_env "$rid"
@@ -188,9 +189,27 @@ run_gate() {  # run_gate <gate>: deja run-dir, <gate>.json y gates/<gate>.json; 
   [ "$VERDICT" = PASS ]
 }
 
-run_all() {  # corre todos los gates aunque uno falle; exit 1 si alguno no pasa
-  local g rc=0
-  for g in backend frontend e2e; do run_gate "$g" || rc=1; done
+run_all() {  # corre todos los gates aunque uno falle; resumen final; exit 1 si alguno no pasa
+  local g rc=0 j v sha0 line
+  local -a rows=()
+  RUN_BASE="${RUN_ID:-$(date -u +%Y%m%dT%H%M%SZ)-$$}"
+  export RUN_BASE
+  for g in $GATES; do
+    run_gate "$g" || rc=1
+    j="$ART/runs/$LAST_RID/$g.json"
+    if [ -f "$j" ] && jq -e 'has("verdict")' "$j" >/dev/null 2>&1; then
+      v=$(jq -r '.verdict' "$j"); sha0=$(jq -r '.sha' "$j")
+      line=$(printf '%-9s %-5s run=%s sha=%s tests=%s fallos=%s' "$g" "$v" "$LAST_RID" "${sha0:0:12}" \
+        "$(jq -r '.tests' "$j")" "$(jq -r '.failures + .errors' "$j")")
+    else
+      line=$(printf '%-9s FAIL  run=%s (sin json: el gate no llego a reportar)' "$g" "$LAST_RID")
+      rc=1
+    fi
+    rows+=("$line")
+  done
+  echo "== resumen verify (base=$RUN_BASE sha=$(git_sha | cut -c1-12) dirty=$(git_dirty)) =="
+  printf '  %s\n' "${rows[@]}"
+  if [ "$rc" -eq 0 ]; then echo "verify: PASS"; else echo "verify: FAIL"; fi
   return $rc
 }
 

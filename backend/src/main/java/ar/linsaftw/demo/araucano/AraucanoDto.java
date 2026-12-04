@@ -24,7 +24,8 @@ public final class AraucanoDto {
 	public record TituloSolicitud(String nombre, Boolean activo) {
 	}
 
-	public record ExportacionSolicitud(List<Integer> archivos, String codificacion) {
+	/** La institucion es opcional: si viene, debe coincidir con la de la sesion (si no, 403). */
+	public record ExportacionSolicitud(List<Integer> archivos, String codificacion, String institucion) {
 	}
 
 	public record Exportacion(long id, int periodoAnio, int archivo, String layoutVersion, String codificacion,

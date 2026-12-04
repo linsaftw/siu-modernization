@@ -1,7 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { aCsv } from '../docente/csv'
-import { mensajeDe, pedir, type FilaAgregadaDto } from '../docente/api'
-import { MINIMO_GRUPO, publicarAgregados } from './tablero'
+import { mensajeDe, pedir } from '../docente/api'
+import { MINIMO_GRUPO, publicarAgregados, type FilaAgregadaRecibida } from './tablero'
 import '../docente/panel.css'
 
 const CAMPOS_EXPORTACION = [
@@ -26,7 +26,7 @@ export default function Tablero() {
     try {
       const params = new URLSearchParams({ periodo })
       if (carrera.trim()) params.set('carrera', carrera.trim())
-      const r = await pedir<{ filas: FilaAgregadaDto[] }>(`/tablero/agregados?${params.toString()}`)
+      const r = await pedir<{ filas: FilaAgregadaRecibida[] }>(`/tablero/agregados?${params.toString()}`)
       setFilas(publicarAgregados(r.filas))
     } catch (e) {
       setFilas(null)

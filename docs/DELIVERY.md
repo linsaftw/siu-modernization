@@ -85,6 +85,38 @@ Licencias (conteo por SBOM):
 - `make demo`: levanta el stack demo (`make demo-down` para bajarlo, sin volumenes).
 - Requisitos: JDK 25, Docker con Compose, Node para frontend, Playwright para E2E, al menos 12 GB libres (`MIN_GB`).
 
+## Reproducibilidad desde checkout limpio
+
+Prueba: `git clone --local` del repo a un directorio nuevo (sin `.env`, sin `.artifacts`, sin `node_modules`), luego `make doctor`, `make bootstrap`, `make verify`, `make demo`, login real y `make demo-down` (sin `-v`). Fecha 2026-12-04, base `e7ec001`.
+
+Clon 1 (HEAD committed, `git status` vacio, `dirty=0`):
+
+| Paso | Comando | Exit | Tiempo | Veredicto real |
+|---|---|---|---|---|
+| Entorno | `make doctor` | 0 | menos de 1 s | ok git, jq, flock, rg, docker, node, npm, jdk25, daemon, disco 61G |
+| Bootstrap | `make bootstrap` | 0 | 4 s | `.env` creado desde `.env.example`; `npm ci` 97 paquetes |
+| Backend | `make verify` (gate backend) | 0 | 214 s | PASS, 216 tests, 0 fallos |
+| Frontend | `make verify-frontend` | 0 | 8 s | PASS, 182 tests |
+| E2E | `make verify-e2e` | 0 | 133 s | PASS, 108 tests |
+| Agregado | `make verify` (corrida completa) | 2 | 214 s + fallo | FAIL: `run-id ... ya existe` al arrancar frontend. Ver defecto abajo |
+| Demo | `make demo` | 0 | 32 s | stack arriba, seed `0001_seed_marker.sql` aplicado |
+| Salud | `GET /actuator/health` (app) | 200 | | UP |
+| Web | `GET /` (web) | 200 | | |
+| Login | `POST /api/demo/v1/acceso/sesiones` (admin.a, CSRF previo) | 200 | | rol ADMIN |
+| Sesion | `GET /api/demo/v1/acceso/sesion` con cookie | 200 | | admin.a |
+| Tablero | `GET /api/demo/v1/tablero/diccionario` | 200 | | k minimo 5 |
+| Demo down | `make demo-down` | 0 | | contenedores 0, volumen conservado |
+
+Clon 2 (mismo HEAD con `scripts/dev.sh` del arbol de trabajo copiado encima, sin commit): `make verify` exit 0 en 189 s. Backend PASS 216, frontend PASS 182, e2e PASS 108.
+
+Defecto hallado: en HEAD `new_run_id` usa `RUN_ID` del entorno para cada gate; `make verify` deja el mismo id a los tres gates y el segundo falla con `run-id ... ya existe`. Corregido en el arbol de trabajo (`RUN_BASE` en `scripts/dev.sh`), todavia sin commit. El clon 1 queda FAIL en el agregado hasta committear ese archivo.
+
+Defecto menor: `make demo` imprime `web http://localhost:8088 | api http://localhost:8080` con los puertos por defecto aunque `.env` cambie `DEMO_*_PORT`, porque el `echo` del Makefile lee el entorno del shell y no `.env`.
+
+Aislamiento: el compose tiene `name: siu-demo` y volumen `siu-demo-db` fijos. Si otro stack demo corre en el mismo host, `make demo` en otro checkout lo reemplaza. Para un clon en paralelo, poner en su `.env` `COMPOSE_PROJECT_NAME`, `DEMO_APP_PORT`, `DEMO_WEB_PORT` y `DEMO_DB_VOLUME` propios.
+
+Pendiente: `GET /api/demo/v1/tablero/agregados` sin parametros responde 400 (esperado por diseno, no se verifico la respuesta con parametros). Un commit local no se hizo: el arbol de trabajo tiene cambios ajenos y la pauta pide commit solo a pedido.
+
 ## 8. Guion de presentacion (5 minutos)
 
 1. Problema: sistema de gestion universitaria de demo, datos sinteticos, marca "Campus Abierto Demo".

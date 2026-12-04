@@ -33,8 +33,8 @@ class AraucanoFuenteSintetica {
 			"DOMICILIO_EXTERIOR", "TITULO_EXTRANJERO"};
 
 	private static final String SQL_INSERT_REGISTRO = """
-			INSERT INTO araucano_fuente_registro (periodo_anio, %s)
-			VALUES (:anio, :archivo, :alumno, :seq, :titulo, :anioIngreso, :fechaEgreso, :forma, :unidad,
+			INSERT INTO araucano_fuente_registro (institucion, periodo_anio, %s)
+			VALUES (:inst, :anio, :archivo, :alumno, :seq, :titulo, :anioIngreso, :fechaEgreso, :forma, :unidad,
 			        :depIngreso, :depEgreso, :tipo, :fecha, :codigoActividad, :anioCursada, :depCursada)
 			ON CONFLICT ON CONSTRAINT araucano_fuente_unica DO NOTHING"""
 			.formatted(FuenteRegistro.COLUMNAS_SQL);
@@ -50,21 +50,22 @@ class AraucanoFuenteSintetica {
 		this.habilitado = habilitado;
 	}
 
-	AraucanoDto.SinteticoResultado sembrar(AraucanoPeriodo periodo) {
+	/** Siembra la fuente del tenant {@code institucion}; otros tenants no se tocan. */
+	AraucanoDto.SinteticoResultado sembrar(String institucion, AraucanoPeriodo periodo) {
 		exigirHabilitado();
 		return tx.execute(estado -> {
 			int catalogo = sembrarCatalogo();
 			List<FuenteRegistro> generados = generar(periodo);
 			int insertados = 0;
 			for (FuenteRegistro r : generados) {
-				insertados += insertar(periodo.anio(), r);
+				insertados += insertar(institucion, periodo.anio(), r);
 			}
 			return new AraucanoDto.SinteticoResultado(periodo.anio(), catalogo, insertados,
-					generados.size() - insertados, conteoPorArchivo(periodo.anio()));
+					generados.size() - insertados, conteoPorArchivo(institucion, periodo.anio()));
 		});
 	}
 
-	AraucanoDto.Borrado borrar(AraucanoPeriodo periodo, String confirmar) {
+	AraucanoDto.Borrado borrar(String institucion, AraucanoPeriodo periodo, String confirmar) {
 		exigirHabilitado();
 		String esperado = "BORRAR-SINTETICO-" + periodo.anio();
 		if (!esperado.equals(confirmar)) {
@@ -73,11 +74,11 @@ class AraucanoFuenteSintetica {
 					"Repetir la llamada con ?confirmar=" + esperado + ". Solo borra filas sintéticas de ese período.");
 		}
 		return tx.execute(estado -> {
-			int exportaciones = jdbc.sql("DELETE FROM araucano_exportacion WHERE periodo_anio = :anio")
-					.param("anio", periodo.anio()).update();
+			int exportaciones = jdbc.sql("DELETE FROM araucano_exportacion WHERE institucion = :inst AND periodo_anio = :anio")
+					.param("inst", institucion).param("anio", periodo.anio()).update();
 			int registros = jdbc.sql(
-							"DELETE FROM araucano_fuente_registro WHERE periodo_anio = :anio AND origen = 'SINTETICO'")
-					.param("anio", periodo.anio()).update();
+							"DELETE FROM araucano_fuente_registro WHERE institucion = :inst AND periodo_anio = :anio AND origen = 'SINTETICO'")
+					.param("inst", institucion).param("anio", periodo.anio()).update();
 			return new AraucanoDto.Borrado(periodo.anio(), registros, exportaciones);
 		});
 	}
@@ -148,8 +149,9 @@ class AraucanoFuenteSintetica {
 		return out;
 	}
 
-	private int insertar(int anio, FuenteRegistro r) {
+	private int insertar(String institucion, int anio, FuenteRegistro r) {
 		return jdbc.sql(SQL_INSERT_REGISTRO)
+				.param("inst", institucion)
 				.param("anio", anio)
 				.param("archivo", r.archivo())
 				.param("alumno", r.alumnoId())
@@ -169,10 +171,11 @@ class AraucanoFuenteSintetica {
 				.update();
 	}
 
-	private Map<Integer, Integer> conteoPorArchivo(int anio) {
+	private Map<Integer, Integer> conteoPorArchivo(String institucion, int anio) {
 		Map<Integer, Integer> out = new LinkedHashMap<>();
-		jdbc.sql("SELECT archivo, count(*) FROM araucano_fuente_registro WHERE periodo_anio = :anio "
+		jdbc.sql("SELECT archivo, count(*) FROM araucano_fuente_registro WHERE institucion = :inst AND periodo_anio = :anio "
 						+ "GROUP BY archivo ORDER BY archivo")
+				.param("inst", institucion)
 				.param("anio", anio)
 				.query((rs, n) -> {
 					out.put(rs.getInt(1), rs.getInt(2));

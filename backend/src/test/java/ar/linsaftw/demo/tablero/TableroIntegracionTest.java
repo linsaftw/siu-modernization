@@ -18,6 +18,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +42,8 @@ class TableroIntegracionTest {
 	static PostgreSQLContainer postgres = new PostgreSQLContainer(DockerImageName.parse("postgres:17"));
 
 	private static final String BASE = "/api/demo/v1/tablero";
+	/** Tenants propios de esta prueba (no los de la demo INST-SINT-A/B): el seed demo no debe interferir. */
+	private static final List<String> INSTITUCIONES_PRUEBA = List.of("INST-DEMO-01", "INST-DEMO-02");
 
 	@Autowired
 	private MockMvc mvc;
@@ -59,13 +62,13 @@ class TableroIntegracionTest {
 		jdbc.update("INSERT INTO acc_institucion (id, codigo, nombre) OVERRIDING SYSTEM VALUE VALUES "
 				+ "(900011, 'INST-DEMO-01', 'Tenant demo 1'), (900012, 'INST-DEMO-02', 'Tenant demo 2') "
 				+ "ON CONFLICT (codigo) DO NOTHING");
-		seeder.sembrar();
+		seeder.sembrar(INSTITUCIONES_PRUEBA);
 	}
 
 	@Test
 	void sembradoEsIdempotente() {
 		long antes = contar("tab_oferta_comision") + contar("tab_retencion") + contar("tab_dedicacion");
-		seeder.sembrar();
+		seeder.sembrar(INSTITUCIONES_PRUEBA);
 		long despues = contar("tab_oferta_comision") + contar("tab_retencion") + contar("tab_dedicacion");
 		assertThat(antes).isPositive();
 		assertThat(despues).isEqualTo(antes);

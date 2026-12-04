@@ -1,8 +1,14 @@
 // Tablero de gestión (W02): publicación de agregados con supresión de grupos pequeños.
 
-import type { FilaAgregadaDto } from '../docente/api'
-
 export const MINIMO_GRUPO = 5
+
+// Forma real que devuelve /tablero/agregados: un grupo suprimido llega con poblacion y retenidos null.
+export type FilaAgregadaRecibida = {
+  grupo: string
+  poblacion: number | null
+  retenidos: number | null
+  suprimido?: boolean
+}
 
 export type FilaPublicada = {
   grupo: string
@@ -19,20 +25,26 @@ export function porcentajeDecimal(parte: number, total: number): string {
 }
 
 export function publicarAgregados(
-  filas: ReadonlyArray<FilaAgregadaDto>,
+  filas: ReadonlyArray<FilaAgregadaRecibida>,
   minimo: number = MINIMO_GRUPO,
 ): FilaPublicada[] {
   return filas.map((f) => {
-    if (!Number.isInteger(f.poblacion) || !Number.isInteger(f.retenidos) || f.retenidos > f.poblacion || f.retenidos < 0) {
+    // El backend ya suprimio el grupo (k-anonimato): no hay cifras que validar ni que mostrar.
+    if (f.suprimido === true) {
+      return { grupo: f.grupo, poblacion: null, retencionPct: null, suprimido: true }
+    }
+    const { poblacion, retenidos } = f
+    if (poblacion === null || retenidos === null || !Number.isInteger(poblacion) || !Number.isInteger(retenidos)
+      || retenidos > poblacion || retenidos < 0) {
       throw new RangeError(`Agregado inconsistente en el grupo ${f.grupo}.`)
     }
-    if (f.poblacion < minimo) {
+    if (poblacion < minimo) {
       return { grupo: f.grupo, poblacion: null, retencionPct: null, suprimido: true }
     }
     return {
       grupo: f.grupo,
-      poblacion: f.poblacion,
-      retencionPct: porcentajeDecimal(f.retenidos, f.poblacion),
+      poblacion,
+      retencionPct: porcentajeDecimal(retenidos, poblacion),
       suprimido: false,
     }
   })

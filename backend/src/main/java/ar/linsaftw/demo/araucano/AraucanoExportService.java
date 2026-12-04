@@ -39,11 +39,11 @@ class AraucanoExportService {
 			"EXTRANJERO", "DOMICILIO_EXTERIOR", "TITULO_EXTRANJERO");
 
 	private static final String SQL_FUENTE = "SELECT " + FuenteRegistro.COLUMNAS_SQL
-			+ " FROM araucano_fuente_registro WHERE periodo_anio = :anio AND archivo = :archivo ORDER BY alumno_id, seq";
+			+ " FROM araucano_fuente_registro WHERE institucion = :inst AND periodo_anio = :anio AND archivo = :archivo ORDER BY alumno_id, seq";
 	/** Archivo 0: solo alumnos con al menos una oferta informada en el archivo 1 del mismo periodo (wiki). */
 	private static final String SQL_FUENTE_ALUMNOS = "SELECT " + FuenteRegistro.COLUMNAS_SQL
-			+ " FROM araucano_fuente_registro f WHERE f.periodo_anio = :anio AND f.archivo = 0"
-			+ " AND EXISTS (SELECT 1 FROM araucano_fuente_registro o WHERE o.periodo_anio = f.periodo_anio"
+			+ " FROM araucano_fuente_registro f WHERE f.institucion = :inst AND f.periodo_anio = :anio AND f.archivo = 0"
+			+ " AND EXISTS (SELECT 1 FROM araucano_fuente_registro o WHERE o.institucion = f.institucion AND o.periodo_anio = f.periodo_anio"
 			+ " AND o.archivo = 1 AND o.alumno_id = f.alumno_id) ORDER BY f.alumno_id, f.seq";
 
 	private final JdbcClient jdbc;
@@ -71,19 +71,20 @@ class AraucanoExportService {
 		}
 	}
 
-	List<AraucanoDto.Exportacion> exportar(int anio, AraucanoDto.ExportacionSolicitud solicitud) {
+	List<AraucanoDto.Exportacion> exportar(String institucion, int anio, AraucanoDto.ExportacionSolicitud solicitud) {
 		AraucanoPeriodo periodo = AraucanoPeriodo.de(anio);
 		exigirLayout(permitirLayoutProvisional);
 		List<ArchivoAraucano> archivos = archivos(solicitud == null ? null : solicitud.archivos());
 		Charset cs = codificacion(solicitud == null ? null : solicitud.codificacion());
-		return tx.execute(estado -> archivos.stream().map(a -> exportarArchivo(periodo, a, cs)).toList());
+		return tx.execute(estado -> archivos.stream().map(a -> exportarArchivo(institucion, periodo, a, cs)).toList());
 	}
 
-	AraucanoDto.Exportacion consultar(long id) {
+	AraucanoDto.Exportacion consultar(String institucion, long id) {
 		return jdbc.sql("""
 						SELECT id, periodo_anio, archivo, layout_version, codificacion, registros, sha256
-						FROM araucano_exportacion WHERE id = :id AND contenido IS NOT NULL""")
+						FROM araucano_exportacion WHERE id = :id AND institucion = :inst AND contenido IS NOT NULL""")
 				.param("id", id)
+				.param("inst", institucion)
 				.query((rs, n) -> new AraucanoDto.Exportacion(rs.getLong("id"), rs.getInt("periodo_anio"),
 						rs.getInt("archivo"), rs.getString("layout_version"), rs.getString("codificacion"),
 						rs.getInt("registros"), rs.getString("sha256")))
@@ -94,11 +95,12 @@ class AraucanoExportService {
 	record Contenido(byte[] bytes, String codificacion, String nombre) {
 	}
 
-	Contenido contenido(long id) {
+	Contenido contenido(String institucion, long id) {
 		return jdbc.sql("""
 						SELECT periodo_anio, archivo, codificacion, contenido
-						FROM araucano_exportacion WHERE id = :id AND contenido IS NOT NULL""")
+						FROM araucano_exportacion WHERE id = :id AND institucion = :inst AND contenido IS NOT NULL""")
 				.param("id", id)
+				.param("inst", institucion)
 				.query((rs, n) -> new Contenido(rs.getBytes("contenido"), rs.getString("codificacion"),
 						"araucano-" + rs.getInt("periodo_anio") + "-archivo" + rs.getInt("archivo") + ".txt"))
 				.optional()
@@ -111,12 +113,14 @@ class AraucanoExportService {
 				"Generarla con POST /api/demo/v1/araucano/periodos/{anio}/exportaciones.", List.of());
 	}
 
-	private AraucanoDto.Exportacion exportarArchivo(AraucanoPeriodo periodo, ArchivoAraucano archivo, Charset cs) {
+	private AraucanoDto.Exportacion exportarArchivo(String institucion, AraucanoPeriodo periodo, ArchivoAraucano archivo,
+			Charset cs) {
 		String cod = cs.name();
 		jdbc.sql("""
-						INSERT INTO araucano_exportacion (periodo_anio, archivo, layout_version, codificacion)
-						VALUES (:anio, :archivo, :layout, :cod)
+						INSERT INTO araucano_exportacion (institucion, periodo_anio, archivo, layout_version, codificacion)
+						VALUES (:inst, :anio, :archivo, :layout, :cod)
 						ON CONFLICT ON CONSTRAINT araucano_export_unica DO NOTHING""")
+				.param("inst", institucion)
 				.param("anio", periodo.anio())
 				.param("archivo", archivo.numero)
 				.param("layout", LAYOUT_VERSION)
@@ -124,9 +128,10 @@ class AraucanoExportService {
 				.update();
 		Fila fila = jdbc.sql("""
 						SELECT id, registros, sha256, contenido FROM araucano_exportacion
-						WHERE periodo_anio = :anio AND archivo = :archivo AND layout_version = :layout
-						  AND codificacion = :cod
+						WHERE institucion = :inst AND periodo_anio = :anio AND archivo = :archivo
+						  AND layout_version = :layout AND codificacion = :cod
 						FOR UPDATE""")
+				.param("inst", institucion)
 				.param("anio", periodo.anio())
 				.param("archivo", archivo.numero)
 				.param("layout", LAYOUT_VERSION)
@@ -139,7 +144,7 @@ class AraucanoExportService {
 					fila.registros(), fila.sha256());
 		}
 
-		List<FuenteRegistro> filas = leerFuente(periodo, archivo);
+		List<FuenteRegistro> filas = leerFuente(institucion, periodo, archivo);
 		List<AraucanoException.Detalle> errores = validar(periodo, archivo, filas,
 				catalogo.codigosInstituciones(), catalogo.codigosTitulos());
 		if (!errores.isEmpty()) {
@@ -163,9 +168,10 @@ class AraucanoExportService {
 				filas.size(), sha);
 	}
 
-	private List<FuenteRegistro> leerFuente(AraucanoPeriodo periodo, ArchivoAraucano archivo) {
+	private List<FuenteRegistro> leerFuente(String institucion, AraucanoPeriodo periodo, ArchivoAraucano archivo) {
 		String sql = archivo == ArchivoAraucano.ALUMNOS ? SQL_FUENTE_ALUMNOS : SQL_FUENTE;
 		return jdbc.sql(sql)
+				.param("inst", institucion)
 				.param("anio", periodo.anio())
 				.param("archivo", archivo.numero)
 				.query((rs, n) -> FuenteRegistro.desde(rs))
