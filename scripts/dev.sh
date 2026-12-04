@@ -7,12 +7,12 @@ cd "$ROOT"
 ART="$ROOT/.artifacts"; mkdir -p "$ART"
 MIN_GB="${MIN_GB:-12}"          # espacio libre minimo en / y en el volumen del repo
 KEEP_LOGS="${KEEP_LOGS:-3}"     # logs de test conservados por tipo
-export JAVA_HOME="${JAVA_HOME:-$HOME/.sdkman/candidates/java/current}"
+export JAVA_HOME="${JAVA25_HOME:-$HOME/.sdkman/candidates/java/25.0.5.1+2-tem}"  # ignora JAVA_HOME ambiente (puede ser 21)
 
 free_gb() { df -Pk "$1" | awk 'NR==2{printf "%d", $4/1024/1024}'; }
 
 clean_light() {  # solo cosas regenerables y propias del proyecto
-  for t in backend frontend toba; do ls -1t "$ART"/"$t"-*.log 2>/dev/null | tail -n +$((KEEP_LOGS+1)) | xargs -r rm -f; done
+  for t in backend frontend toba; do ls -1t "$ART"/"$t"-*.log 2>/dev/null | tail -n +$((KEEP_LOGS+1)) | xargs -r rm -f || true; done
   rm -rf "$ROOT/frontend/dist" "$ROOT"/e2e/test-results "$ART"/screens/tmp 2>/dev/null || true
   docker image prune -f >/dev/null 2>&1 || true                       # solo imagenes colgantes
   docker builder prune -f --filter until=24h >/dev/null 2>&1 || true  # cache de build vieja
