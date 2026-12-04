@@ -3,7 +3,7 @@
 CREATE TABLE pago_cuenta_contable (
     codigo       VARCHAR(20)  PRIMARY KEY,
     nombre       VARCHAR(120) NOT NULL,
-    naturaleza   VARCHAR(8)   NOT NULL CHECK (naturaleza IN ('DEUDORA', 'ACREEDORA'))
+    naturaleza   VARCHAR(10)  NOT NULL CHECK (naturaleza IN ('DEUDORA', 'ACREEDORA'))
 );
 
 INSERT INTO pago_cuenta_contable (codigo, nombre, naturaleza) VALUES
