@@ -231,6 +231,41 @@ class TableroIntegracionTest {
 				.andExpect(status().isForbidden());
 	}
 
+	@Test
+	@WithMockUser(authorities = {"ROLE_ALUMNO", "INSTITUCION_900011"})
+	void rolAlumnoNoLeeIndicadores() throws Exception {
+		mvc.perform(get(BASE + "/oferta")
+						.param("institucion", "INST-DEMO-01")
+						.param("periodo", "2027-1"))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@WithMockUser(authorities = {"ROLE_ALUMNO", "INSTITUCION_900011"})
+	void rolAlumnoNoLeeAgregadosNiExportaCsv() throws Exception {
+		mvc.perform(get(BASE + "/agregados")
+						.param("institucion", "INST-DEMO-01")
+						.param("periodo", "2027-1"))
+				.andExpect(status().isForbidden());
+		mvc.perform(get(BASE + "/oferta/export.csv")
+						.param("institucion", "INST-DEMO-01")
+						.param("periodo", "2027-1"))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@WithMockUser(authorities = {"ROLE_DOCENTE", "INSTITUCION_900011"})
+	void rolDocenteNoLeeAgregadosNiExportaCsv() throws Exception {
+		mvc.perform(get(BASE + "/agregados")
+						.param("institucion", "INST-DEMO-01")
+						.param("periodo", "2027-1"))
+				.andExpect(status().isForbidden());
+		mvc.perform(get(BASE + "/oferta/export.csv")
+						.param("institucion", "INST-DEMO-01")
+						.param("periodo", "2027-1"))
+				.andExpect(status().isForbidden());
+	}
+
 	private long contar(String tabla) {
 		Long total = jdbc.queryForObject("SELECT COUNT(*) FROM " + tabla, Long.class);
 		return total == null ? 0L : total;

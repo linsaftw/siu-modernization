@@ -67,7 +67,7 @@ class InscripcionRepository {
 
 	Optional<Idempotencia> leerIdempotencia(String institucionId, String alumnoId, String clave) {
 		return jdbc.sql("""
-				SELECT hash_cuerpo, http_status, estado_resultado, oferta_id, solicitud_id, espera_id, posicion_espera
+				SELECT hash_cuerpo, http_status, estado_resultado, oferta_id, solicitud_id, espera_id, posicion_espera, numero_recibo
 				FROM inscripcion_idempotencia
 				WHERE institucion_id = :inst AND alumno_id = :alumno AND clave = :clave""")
 			.param("inst", institucionId)
@@ -80,16 +80,16 @@ class InscripcionRepository {
 					rs.getString("oferta_id"),
 					rs.getObject("solicitud_id", UUID.class),
 					rs.getObject("espera_id", Long.class),
-					rs.getObject("posicion_espera", Integer.class)))
+					rs.getObject("posicion_espera", Integer.class), rs.getString("numero_recibo")))
 			.optional();
 	}
 
 	void completarIdempotencia(String institucionId, String alumnoId, String clave, int httpStatus, String estado,
-			String ofertaId, UUID solicitudId, Long esperaId, Integer posicion) {
+			String ofertaId, UUID solicitudId, Long esperaId, Integer posicion, String numeroRecibo) {
 		jdbc.sql("""
 				UPDATE inscripcion_idempotencia
 				SET http_status = :http, estado_resultado = :estado, oferta_id = :oferta,
-				    solicitud_id = :solicitud, espera_id = :espera, posicion_espera = :posicion
+				    solicitud_id = :solicitud, espera_id = :espera, posicion_espera = :posicion, numero_recibo = :numero
 				WHERE institucion_id = :inst AND alumno_id = :alumno AND clave = :clave""")
 			.param("http", httpStatus)
 			.param("estado", estado)
@@ -97,6 +97,7 @@ class InscripcionRepository {
 			.param("solicitud", solicitudId)
 			.param("espera", esperaId)
 			.param("posicion", posicion)
+			.param("numero", numeroRecibo)
 			.param("inst", institucionId)
 			.param("alumno", alumnoId)
 			.param("clave", clave)
@@ -108,7 +109,7 @@ class InscripcionRepository {
 	/** Bloquea la fila de la oferta hasta el fin de la transaccion (cupo y estado). */
 	Optional<Oferta> bloquearOferta(String institucionId, String ofertaId) {
 		return jdbc.sql("""
-				SELECT oferta_id, codigo, nombre, cupo_total, cupo_ocupado, abierta, baja_hasta
+				SELECT oferta_id, codigo, nombre, cupo_total, cupo_ocupado, abierta, baja_hasta, carrera_id
 				FROM inscripcion_oferta
 				WHERE institucion_id = :inst AND oferta_id = :oferta
 				FOR UPDATE""")
@@ -118,18 +119,25 @@ class InscripcionRepository {
 			.optional();
 	}
 
-	List<Oferta> listarOfertas(String institucionId, int limite, int desplazamiento) {
-		return jdbc.sql("""
-				SELECT oferta_id, codigo, nombre, cupo_total, cupo_ocupado, abierta, baja_hasta
+	/** Ofertas de la institucion; carreraId null = todas las carreras. */
+	List<Oferta> listarOfertas(String institucionId, String carreraId, int limite, int desplazamiento) {
+		String sql = """
+				SELECT oferta_id, codigo, nombre, cupo_total, cupo_ocupado, abierta, baja_hasta, carrera_id
 				FROM inscripcion_oferta
-				WHERE institucion_id = :inst
+				WHERE institucion_id = :inst""" + (carreraId == null ? "" : """
+
+				  AND carrera_id = :carrera""") + """
+
 				ORDER BY codigo, oferta_id
-				LIMIT :limite OFFSET :desplazamiento""")
+				LIMIT :limite OFFSET :desplazamiento""";
+		var consulta = jdbc.sql(sql)
 			.param("inst", institucionId)
 			.param("limite", limite)
-			.param("desplazamiento", desplazamiento)
-			.query(InscripcionRepository::mapOferta)
-			.list();
+			.param("desplazamiento", desplazamiento);
+		if (carreraId != null) {
+			consulta = consulta.param("carrera", carreraId);
+		}
+		return consulta.query(InscripcionRepository::mapOferta).list();
 	}
 
 	/** Cambia el cupo ocupado. El CHECK de la tabla impide superar cupo_total. */
@@ -327,13 +335,22 @@ class InscripcionRepository {
 
 	// ---- recibos y auditoria ----
 
-	void insertarRecibo(String institucionId, UUID solicitudId, String alumnoId, String ofertaId, String tipo,
+	/**
+	 * Emite un recibo con numero REC-anio-NNNNNN. La fila de secuencia queda bloqueada hasta el fin de la
+	 * transaccion, asi los numeros son consecutivos en orden de confirmacion y un rollback no deja huecos.
+	 */
+	String insertarRecibo(String institucionId, UUID solicitudId, String alumnoId, String ofertaId, String tipo,
 			Instant eventoAt) {
-		String contenido = ReciboInscripcion.contenido(tipo, institucionId, alumnoId, ofertaId, solicitudId, eventoAt);
+		int anio = eventoAt.atOffset(ZoneOffset.UTC).getYear();
+		long secuencia = siguienteSecuenciaRecibo(institucionId, anio);
+		String numeroRecibo = String.format("REC-%d-%06d", anio, secuencia);
+		String contenido = ReciboInscripcion.contenido(numeroRecibo, tipo, institucionId, alumnoId, ofertaId,
+				solicitudId, eventoAt);
 		jdbc.sql("""
 				INSERT INTO inscripcion_recibo
-				  (institucion_id, solicitud_id, alumno_id, oferta_id, tipo, evento_at, contenido, sha256)
-				VALUES (:inst, :solicitud, :alumno, :oferta, :tipo, :evento, :contenido, :sha)""")
+				  (institucion_id, numero_recibo, solicitud_id, alumno_id, oferta_id, tipo, evento_at, contenido, sha256)
+				VALUES (:inst, :numero, :solicitud, :alumno, :oferta, :tipo, :evento, :contenido, :sha)""")
+			.param("numero", numeroRecibo)
 			.param("inst", institucionId)
 			.param("solicitud", solicitudId)
 			.param("alumno", alumnoId)
@@ -343,11 +360,26 @@ class InscripcionRepository {
 			.param("contenido", contenido)
 			.param("sha", ReciboInscripcion.sha256Hex(contenido))
 			.update();
+		return numeroRecibo;
+	}
+
+	/** Incrementa la secuencia (institucion, anio) con bloqueo de fila hasta el commit. */
+	private long siguienteSecuenciaRecibo(String institucionId, int anio) {
+		return jdbc.sql("""
+				INSERT INTO inscripcion_secuencia_recibo (institucion_id, anio, ultimo)
+				VALUES (:inst, :anio, 1)
+				ON CONFLICT (institucion_id, anio)
+				DO UPDATE SET ultimo = inscripcion_secuencia_recibo.ultimo + 1
+				RETURNING ultimo""")
+			.param("inst", institucionId)
+			.param("anio", anio)
+			.query(Long.class)
+			.single();
 	}
 
 	List<Recibo> recibos(String institucionId, UUID solicitudId) {
 		return jdbc.sql("""
-				SELECT id, solicitud_id, tipo, evento_at, contenido, sha256
+				SELECT id, numero_recibo, solicitud_id, tipo, evento_at, contenido, sha256
 				FROM inscripcion_recibo
 				WHERE institucion_id = :inst AND solicitud_id = :solicitud
 				ORDER BY id""")
@@ -355,6 +387,7 @@ class InscripcionRepository {
 			.param("solicitud", solicitudId)
 			.query((rs, n) -> new Recibo(
 					rs.getLong("id"),
+					rs.getString("numero_recibo"),
 					rs.getObject("solicitud_id", UUID.class),
 					rs.getString("tipo"),
 					rs.getObject("evento_at", OffsetDateTime.class),
@@ -388,7 +421,8 @@ class InscripcionRepository {
 				rs.getInt("cupo_total"),
 				rs.getInt("cupo_ocupado"),
 				rs.getBoolean("abierta"),
-				rs.getObject("baja_hasta", OffsetDateTime.class));
+				rs.getObject("baja_hasta", OffsetDateTime.class),
+				rs.getString("carrera_id"));
 	}
 
 	private static Solicitud mapSolicitud(ResultSet rs, int n) throws SQLException {

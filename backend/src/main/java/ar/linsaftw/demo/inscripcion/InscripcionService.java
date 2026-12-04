@@ -43,7 +43,7 @@ public class InscripcionService {
 
 	/** Resultado de una inscripcion; reproducido=true cuando salio de la tabla de idempotencia. */
 	public record Resultado(int httpStatus, String estado, String ofertaId, UUID solicitudId, Long esperaId,
-			Integer posicionEspera, boolean reproducido) {
+			Integer posicionEspera, boolean reproducido, String numeroRecibo) {
 	}
 
 	/** Entrada de la lista de espera con su posicion actual. */
@@ -51,8 +51,14 @@ public class InscripcionService {
 	}
 
 	public Resultado inscribir(IdentidadAlumno quien, String ofertaId, String clave) {
-		String hashCuerpo = ReciboInscripcion.sha256Hex("ofertaId=" + ofertaId);
-		return reintentandoBloqueos(() -> tx.execute(estado -> inscribirEnTransaccion(quien, ofertaId, clave, hashCuerpo)));
+		return inscribir(quien, ofertaId, null, clave);
+	}
+
+	/** carreraId opcional: si viene, la oferta debe pertenecer a esa carrera (422 si no). */
+	public Resultado inscribir(IdentidadAlumno quien, String ofertaId, String carreraId, String clave) {
+		String hashCuerpo = ReciboInscripcion.sha256Hex("ofertaId=" + ofertaId + "|carreraId=" + (carreraId == null ? "" : carreraId));
+		return reintentandoBloqueos(
+				() -> tx.execute(estado -> inscribirEnTransaccion(quien, ofertaId, carreraId, clave, hashCuerpo)));
 	}
 
 	public Solicitud cancelar(IdentidadAlumno quien, UUID solicitudId) {
@@ -70,8 +76,8 @@ public class InscripcionService {
 		}));
 	}
 
-	public List<Oferta> ofertas(IdentidadAlumno quien, int pagina, int tamano) {
-		return repo.listarOfertas(quien.institucionId(), tamano, pagina * tamano);
+	public List<Oferta> ofertas(IdentidadAlumno quien, String carreraId, int pagina, int tamano) {
+		return repo.listarOfertas(quien.institucionId(), carreraId, tamano, pagina * tamano);
 	}
 
 	public List<Solicitud> historial(IdentidadAlumno quien, int pagina, int tamano) {
@@ -93,7 +99,8 @@ public class InscripcionService {
 
 	// ---- transacciones ----
 
-	private Resultado inscribirEnTransaccion(IdentidadAlumno quien, String ofertaId, String clave, String hashCuerpo) {
+	private Resultado inscribirEnTransaccion(IdentidadAlumno quien, String ofertaId, String carreraId, String clave,
+			String hashCuerpo) {
 		String inst = quien.institucionId();
 		String alumno = quien.alumnoId();
 		repo.fijarTiempos();
@@ -106,6 +113,10 @@ public class InscripcionService {
 		Oferta oferta = repo.bloquearOferta(inst, ofertaId)
 			.orElseThrow(() -> new InscripcionException(HttpStatus.NOT_FOUND, "oferta_no_encontrada",
 					"La oferta no existe en la institucion."));
+		if (carreraId != null && !carreraId.equals(oferta.carreraId())) {
+			throw new InscripcionException(HttpStatus.UNPROCESSABLE_ENTITY, "oferta_de_otra_carrera",
+					"La oferta no pertenece a la carrera indicada.");
+		}
 		if (!oferta.abierta()) {
 			throw new InscripcionException(HttpStatus.UNPROCESSABLE_ENTITY, "oferta_cerrada",
 					"La oferta no admite inscripciones.");
@@ -127,20 +138,20 @@ public class InscripcionService {
 		if (oferta.cupoOcupado() < oferta.cupoTotal()) {
 			repo.ajustarOcupado(inst, ofertaId, 1);
 			UUID solicitud = repo.insertarSolicitud(inst, alumno, ofertaId, "DIRECTA", ahora);
-			repo.insertarRecibo(inst, solicitud, alumno, ofertaId, "INSCRIPCION", ahora);
+			String numero = repo.insertarRecibo(inst, solicitud, alumno, ofertaId, "INSCRIPCION", ahora);
 			repo.auditar(inst, alumno, "INSCRIBIR", solicitud, ofertaId, "cupo confirmado");
 			resultado = new Resultado(HttpStatus.CREATED.value(), "CONFIRMADA", ofertaId, solicitud, null, null,
-					false);
+					false, numero);
 		} else {
 			long espera = repo.encolar(inst, ofertaId, alumno, ahora);
 			int posicion = repo.posicionEspera(inst, ofertaId, espera);
 			repo.auditar(inst, alumno, "EN_ESPERA", null, ofertaId, "sin cupo; lista de espera " + espera);
 			resultado = new Resultado(HttpStatus.ACCEPTED.value(), "EN_ESPERA", ofertaId, null, espera, posicion,
-					false);
+					false, null);
 		}
 
 		repo.completarIdempotencia(inst, alumno, clave, resultado.httpStatus(), resultado.estado(), ofertaId,
-				resultado.solicitudId(), resultado.esperaId(), resultado.posicionEspera());
+				resultado.solicitudId(), resultado.esperaId(), resultado.posicionEspera(), resultado.numeroRecibo());
 		return resultado;
 	}
 
@@ -153,7 +164,7 @@ public class InscripcionService {
 					"La Idempotency-Key ya se uso con un cuerpo distinto.");
 		}
 		return new Resultado(previo.httpStatus(), previo.estado(), previo.ofertaId(), previo.solicitudId(),
-				previo.esperaId(), previo.posicionEspera(), true);
+				previo.esperaId(), previo.posicionEspera(), true, previo.numeroRecibo());
 	}
 
 	private Solicitud cancelarEnTransaccion(IdentidadAlumno quien, UUID solicitudId) {

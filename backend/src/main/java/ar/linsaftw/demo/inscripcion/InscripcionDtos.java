@@ -16,15 +16,16 @@ final class InscripcionDtos {
 	private InscripcionDtos() {
 	}
 
-	record InscripcionRequest(@NotBlank @Size(max = 64) String ofertaId) {
+	/** carreraId es opcional: si viene, la oferta debe pertenecer a esa carrera (422 si no). */
+	record InscripcionRequest(@NotBlank @Size(max = 64) String ofertaId, @Size(max = 32) String carreraId) {
 	}
 
 	record InscripcionRespuesta(String estado, String ofertaId, UUID solicitudId, Long esperaId,
-			Integer posicionEspera, boolean reproducida) {
+			Integer posicionEspera, boolean reproducida, String numeroRecibo) {
 
 		static InscripcionRespuesta de(Resultado r) {
 			return new InscripcionRespuesta(r.estado(), r.ofertaId(), r.solicitudId(), r.esperaId(),
-					r.posicionEspera(), r.reproducido());
+					r.posicionEspera(), r.reproducido(), r.numeroRecibo());
 		}
 
 	}
@@ -38,21 +39,22 @@ final class InscripcionDtos {
 
 	}
 
-	record ReciboDto(long id, UUID solicitudId, String tipo, OffsetDateTime emitidoAt, String contenido,
-			String sha256) {
+	record ReciboDto(long id, String numeroRecibo, UUID solicitudId, String tipo, OffsetDateTime emitidoAt,
+			String contenido, String sha256) {
 
 		static ReciboDto de(Recibo r) {
-			return new ReciboDto(r.id(), r.solicitudId(), r.tipo(), r.eventoAt(), r.contenido(), r.sha256());
+			return new ReciboDto(r.id(), r.numeroRecibo(), r.solicitudId(), r.tipo(), r.eventoAt(), r.contenido(),
+					r.sha256());
 		}
 
 	}
 
-	record OfertaDto(String ofertaId, String codigo, String nombre, int cupoTotal, int lugaresLibres,
-			boolean abierta, OffsetDateTime bajaHasta) {
+	record OfertaDto(String ofertaId, String codigo, String nombre, String carreraId, int cupoTotal,
+			int lugaresLibres, boolean abierta, OffsetDateTime bajaHasta) {
 
 		static OfertaDto de(Oferta o) {
-			return new OfertaDto(o.ofertaId(), o.codigo(), o.nombre(), o.cupoTotal(), o.lugaresLibres(), o.abierta(),
-					o.bajaHasta());
+			return new OfertaDto(o.ofertaId(), o.codigo(), o.nombre(), o.carreraId(), o.cupoTotal(),
+					o.lugaresLibres(), o.abierta(), o.bajaHasta());
 		}
 
 	}

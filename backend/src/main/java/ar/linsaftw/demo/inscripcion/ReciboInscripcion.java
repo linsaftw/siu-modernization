@@ -18,9 +18,10 @@ final class ReciboInscripcion {
 	private ReciboInscripcion() {
 	}
 
-	static String contenido(String tipo, String institucionId, String alumnoId, String ofertaId, UUID solicitudId,
-			Instant eventoAt) {
+	static String contenido(String numeroRecibo, String tipo, String institucionId, String alumnoId, String ofertaId,
+			UUID solicitudId, Instant eventoAt) {
 		return "RECIBO DE INSCRIPCION (DEMO, DATOS SINTETICOS)\n"
+				+ "numero: " + numeroRecibo + "\n"
 				+ "tipo: " + tipo + "\n"
 				+ "institucion: " + institucionId + "\n"
 				+ "alumno: " + alumnoId + "\n"
