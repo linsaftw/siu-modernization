@@ -47,6 +47,13 @@ function puedeAdministrar(p: PrincipalAcceso): boolean {
   return p.rol === ROL_ADMIN || p.rol === ROL_ANALISTA;
 }
 
+/** La autoridad sobre el tenant es obligatoria: sin ella el sandbox responde 403 INSTITUCION_AUSENTE. */
+function exigirInstitucion(p: PrincipalAcceso): void {
+  if (typeof p.institucionId !== 'number' || !Number.isInteger(p.institucionId) || p.institucionId <= 0) {
+    throw pagosError.institucionAusente();
+  }
+}
+
 function puedeVer(p: PrincipalAcceso, pagadorRef: string): boolean {
   return pagadorRef === p.usuario || puedeAdministrar(p);
 }
@@ -244,6 +251,7 @@ const pagosPlugin: FastifyPluginAsync<PagosOpciones> = async (app: FastifyInstan
     const quien = principal(request);
     if (quien === undefined) return reply.code(401).send();
     if (!puedeAdministrar(quien)) return reply.code(403).send();
+    exigirInstitucion(quien);
     const filas = await servicio.operacionesSandbox(quien.institucionId);
     return {
       operaciones: filas.map((o) => ({
@@ -261,6 +269,7 @@ const pagosPlugin: FastifyPluginAsync<PagosOpciones> = async (app: FastifyInstan
     const quien = principal(request);
     if (quien === undefined) return reply.code(401).send();
     if (!puedeAdministrar(quien)) return reply.code(403).send();
+    exigirInstitucion(quien);
     const filas = await servicio.asientosSandbox(quien.institucionId);
     return { asientos: filas.map((a) => ({ referencia: a.referencia, montoCentavos: aCentavos(a.monto) })) };
   });

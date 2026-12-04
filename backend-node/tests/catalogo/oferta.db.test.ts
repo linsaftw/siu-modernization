@@ -1,6 +1,6 @@
 /**
  * Pruebas de integracion del slice oferta contra PostgreSQL 17 real (DATABASE_URL).
- * Sin DATABASE_URL se omiten: no hay helper de Postgres de plataforma todavia y las migraciones
+ * Sin DATABASE_URL la suite falla con error claro: la base es obligatoria. Las migraciones
  * Flyway (V100..V204) deben estar aplicadas en la base apuntada. No se usan mocks para cupos.
  * Mapeo: OfertaIntegrationTest.reservaYLiberaSinSobrepasarCupoNiBajarDeCero y concurrenciaNoSobrevendeCupos.
  */
@@ -18,9 +18,11 @@ import {
 import { CatalogoError } from '../../src/modules/catalogo/problema.js';
 
 const url = process.env['DATABASE_URL'];
-const describeDb = url ? describe : describe.skip;
+if (!url) {
+  throw new Error('Falta DATABASE_URL: oferta contra PostgreSQL real requiere PostgreSQL 17 con migraciones V2xx.');
+}
 
-describeDb('oferta contra PostgreSQL real', () => {
+describe('oferta contra PostgreSQL real', () => {
   let pool: pg.Pool;
 
   beforeAll(() => {

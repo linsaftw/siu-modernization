@@ -13,65 +13,65 @@ AccesoIntegracionTest#autorizacionPorRolYTenancyEnServidor	acceso	backend-node/t
 AccesoIntegracionTest#rutaSinSesionDevuelve401	acceso	backend-node/tests/acceso/login.test.ts > rutas protegidas sin sesion responden 401	MIGRADA
 AccesoIntegracionTest#recuperacionNoEnumeraYTokenEsDeUnSoloUso	acceso	backend-node/tests/acceso/recuperacion.test.ts > token de un solo uso	MIGRADA
 AccesoIntegracionTest#tokenVencidoEsRechazado	acceso	backend-node/tests/acceso/recuperacion.test.ts > token vencido en la BD se rechaza	MIGRADA
-AccesoIntegracionTest#reseteoCierraSesionesPreviasDelUsuario	acceso	(pendiente) backend-node/tests/acceso/reseteo-sesiones.db.test.ts > reseteo cierra sesiones previas	FALTANTE
+AccesoIntegracionTest#reseteoCierraSesionesPreviasDelUsuario	acceso	(pendiente) backend-node/tests/acceso/reseteo-sesiones.db.test.ts > reseteo cierra sesiones previas	FALTANTE; bloqueado: el esquema PostgreSQL Node no tiene tabla acc_sesion ni almacén real conectado para invalidar sesiones
 AccesoIntegracionTest#logoutInvalidaLaSesionEnServidor	acceso	backend-node/tests/acceso/login.test.ts > logout invalida la sesion en servidor	MIGRADA
-AccesoIntegracionTest#auditoriaEsDeSoloInsercion	acceso	(pendiente) backend-node/tests/acceso/auditoria.db.test.ts > auditoria es de solo insercion	FALTANTE
+AccesoIntegracionTest#auditoriaEsDeSoloInsercion	acceso	backend-node/tests/acceso/auditoria.db.test.ts > auditoria es de solo insercion	NUEVA_EQUIVALENTE
 AccesoIntegracionTest#usuarioSinclaveDeDemoNoSePersisteEnClaro	acceso	backend-node/tests/acceso/semilla.test.ts > solo persiste el hash de la clave demo	MIGRADA
 AccesoLimiteTasaTest#limitadorCuentaVentanaFijaYRechazaTrasElMaximo	acceso	backend-node/tests/acceso/limite-tasa.db.test.ts > limitadorCuentaVentanaFijaYRechazaTrasElMaximo	MIGRADA
-AccesoLimiteTasaTest#loginPorUsuarioSeBloqueaConRetryAfterSinRevelarExistencia	acceso	(pendiente) backend-node/tests/acceso/login-tasa-usuario.test.ts	FALTANTE	login.test cubre limite por IP, no por usuario
+AccesoLimiteTasaTest#loginPorUsuarioSeBloqueaConRetryAfterSinRevelarExistencia	acceso	backend-node/tests/acceso/login-tasa-usuario.test.ts > loginPorUsuarioSeBloqueaConRetryAfterSinRevelarExistencia	NUEVA_EQUIVALENTE
 AccesoLimiteTasaTest#recuperacionPorUsuarioSeLimitaDespuesDelMaximo	acceso	backend-node/tests/acceso/recuperacion.test.ts > 429 con Retry-After despues del maximo por usuario	MIGRADA
 CatalogoDocenteComisionesIntegracionTest#docenteVeSoloSusComisionesConCamposDeOferta	catalogo	(pendiente) backend-node/tests/catalogo/docente-comisiones.db.test.ts	FALTANTE	sin ruta docente en tests Node
-CatalogoDocenteComisionesIntegracionTest#docenteSinComisionesRecibeListaVacia	catalogo	(pendiente) backend-node/tests/catalogo/docente-comisiones.db.test.ts	FALTANTE
-CatalogoDocenteComisionesIntegracionTest#rolNoDocenteRecibeProhibido	catalogo	(pendiente) backend-node/tests/catalogo/docente-comisiones.db.test.ts	FALTANTE
-CertificadoIntegrationTest#emiteYVerificaCertificadoConHashIntegro	catalogo	(pendiente) backend-node/tests/catalogo/certificados.db.test.ts	FALTANTE	compat cubre solo regla sintetica par/impar
-CertificadoIntegrationTest#soloAceptaLegajosSinteticos	catalogo	(pendiente) backend-node/tests/catalogo/certificados.db.test.ts	FALTANTE
-CertificadoIntegrationTest#verificacionDeCodigoInexistenteDaNoEncontrado	catalogo	(pendiente) backend-node/tests/catalogo/certificados.db.test.ts	FALTANTE
-CurriculaIntegrationTest#creaCarreraPlanMateriasYListaSinDuplicar	catalogo	(pendiente) backend-node/tests/catalogo/curricula.db.test.ts	FALTANTE	existe src/modules/catalogo/curricula.ts sin test
-CurriculaIntegrationTest#rechazaCicloDeCorrelatividades	catalogo	(pendiente) backend-node/tests/catalogo/curricula.db.test.ts	FALTANTE
-CurriculaIntegrationTest#rechazaCorrelativaEntrePlanesYAutorreferencia	catalogo	(pendiente) backend-node/tests/catalogo/curricula.db.test.ts	FALTANTE
-CurriculaIntegrationTest#evaluaCorrelatividadesRegularYAprobada	catalogo	(pendiente) backend-node/tests/catalogo/curricula.db.test.ts	FALTANTE
-CurriculaIntegrationTest#validaEntradasDeCarrera	catalogo	(pendiente) backend-node/tests/catalogo/curricula-dominio.test.ts	FALTANTE
+CatalogoDocenteComisionesIntegracionTest#docenteSinComisionesRecibeListaVacia	catalogo	(pendiente) backend-node/tests/catalogo/docente-comisiones.db.test.ts	FALTANTE	sin ruta docente en tests Node
+CatalogoDocenteComisionesIntegracionTest#rolNoDocenteRecibeProhibido	catalogo	(pendiente) backend-node/tests/catalogo/docente-comisiones.db.test.ts	FALTANTE	sin ruta docente en tests Node
+CertificadoIntegrationTest#emiteYVerificaCertificadoConHashIntegro	catalogo	backend-node/tests/catalogo/certificados.db.test.ts > emite y verifica hash integro, detectando alteracion	NUEVA_EQUIVALENTE
+CertificadoIntegrationTest#soloAceptaLegajosSinteticos	catalogo	backend-node/tests/catalogo/certificados.db.test.ts > solo acepta legajos sinteticos	NUEVA_EQUIVALENTE
+CertificadoIntegrationTest#verificacionDeCodigoInexistenteDaNoEncontrado	catalogo	backend-node/tests/catalogo/certificados.db.test.ts > codigo de verificacion inexistente da no encontrado	NUEVA_EQUIVALENTE
+CurriculaIntegrationTest#creaCarreraPlanMateriasYListaSinDuplicar	catalogo	backend-node/tests/catalogo/curricula.db.test.ts > crea carrera, plan, materias; conflicto de codigo y listado sin duplicados	NUEVA_EQUIVALENTE
+CurriculaIntegrationTest#rechazaCicloDeCorrelatividades	catalogo	backend-node/tests/catalogo/curricula.db.test.ts > rechaza ciclo de correlatividades	NUEVA_EQUIVALENTE
+CurriculaIntegrationTest#rechazaCorrelativaEntrePlanesYAutorreferencia	catalogo	backend-node/tests/catalogo/curricula.db.test.ts > rechaza autorreferencia y correlativa de otro plan	NUEVA_EQUIVALENTE
+CurriculaIntegrationTest#evaluaCorrelatividadesRegularYAprobada	catalogo	backend-node/tests/catalogo/curricula.db.test.ts > evaluaCorrelatividadesRegularYAprobada	NUEVA_EQUIVALENTE
+CurriculaIntegrationTest#validaEntradasDeCarrera	catalogo	backend-node/tests/catalogo/curricula-dominio.test.ts > validaEntradasDeCarrera	NUEVA_EQUIVALENTE
 OfertaIntegrationTest#rechazaPeriodoConFechasInvertidas	catalogo	backend-node/tests/catalogo/dominio.test.ts > finInscripcion anterior a inicioInscripcion responde 400	MIGRADA
 OfertaIntegrationTest#validaComisionContraCuatrimestreHorasYDias	catalogo	backend-node/tests/catalogo/dominio.test.ts > comision: cuatrimestre, horas y dias	MIGRADA
 OfertaIntegrationTest#reservaYLiberaSinSobrepasarCupoNiBajarDeCero	catalogo	backend-node/tests/catalogo/oferta.db.test.ts > reserva y libera	MIGRADA	pasa
 OfertaIntegrationTest#concurrenciaNoSobrevendeCupos	catalogo	backend-node/tests/catalogo/oferta.db.test.ts > 60 peticiones concurrentes	MIGRADA	FALLA: too many clients en baseline
-SeedDemoIntegrationTest#cargaRecuentosEsperadosEIdempotente	catalogo	(pendiente) backend-node/tests/catalogo/semilla.db.test.ts	FALTANTE	semilla.test de acceso no cubre catalogo
-SeedDemoIntegrationTest#correlativasDelFixtureSeEvaluanComoEnLaRegla	catalogo	(pendiente) backend-node/tests/catalogo/semilla.db.test.ts	FALTANTE
-InscripcionApiTest#inscribirDevuelve201YLaRepeticionConLaMismaClaveSeMarcaComoReproducida	inscripcion	(pendiente) backend-node/tests/inscripcion/api.db.test.ts	FALTANTE
+SeedDemoIntegrationTest#cargaRecuentosEsperadosEIdempotente	catalogo	backend-node/tests/catalogo/semilla.db.test.ts > cargaRecuentosEsperadosEIdempotente	NUEVA_EQUIVALENTE
+SeedDemoIntegrationTest#correlativasDelFixtureSeEvaluanComoEnLaRegla	catalogo	backend-node/tests/catalogo/semilla.db.test.ts > correlativasDelFixtureSeEvaluanComoEnLaRegla	NUEVA_EQUIVALENTE
+InscripcionApiTest#inscribirDevuelve201YLaRepeticionConLaMismaClaveSeMarcaComoReproducida	inscripcion	backend-node/tests/inscripcion/api-servicio.db.test.ts > inscribirDevuelve201YLaRepeticionConLaMismaClaveSeMarcaComoReproducida	MIGRADA
 InscripcionApiTest#sinIdempotencyKeyRespondeBadRequest	inscripcion	backend-node/tests/inscripcion/reglas.test.ts > POST sin Idempotency-Key responde 400	MIGRADA
-InscripcionApiTest#campoDeNegocioDelClienteSeIgnora	inscripcion	(pendiente) backend-node/tests/inscripcion/api.db.test.ts	FALTANTE
-InscripcionApiTest#sinCupoRespondeAceptadoConPosicionEnEspera	inscripcion	(pendiente) backend-node/tests/inscripcion/api.db.test.ts	FALTANTE
+InscripcionApiTest#campoDeNegocioDelClienteSeIgnora	inscripcion	backend-node/tests/inscripcion/api-servicio.db.test.ts > campoDeNegocioDelClienteSeIgnora	MIGRADA
+InscripcionApiTest#sinCupoRespondeAceptadoConPosicionEnEspera	inscripcion	backend-node/tests/inscripcion/api-servicio.db.test.ts > sinCupoRespondeAceptadoConPosicionEnEspera	MIGRADA
 InscripcionApiTest#mismaClaveConOtroCuerpoRespondeUnprocessableEntity	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts > mismaClaveConOtroCuerpoRespondeCon422SinEscribir	MIGRADA
 InscripcionApiTest#paginaSinTopeSeRechazaConBadRequest	inscripcion	backend-node/tests/inscripcion/reglas.test.ts > page fuera de rango responde 400	MIGRADA
-InscripcionApiTest#listaDeEsperaSeConsultaYSeDaDeBajaPorHttp	inscripcion	(pendiente) backend-node/tests/inscripcion/api.db.test.ts	FALTANTE
-InscripcionLoginRealIntegracionTest#alumnoAListaOfertasConLoginReal	inscripcion	(pendiente) backend-node/tests/inscripcion/login-real.db.test.ts	FALTANTE
-InscripcionLoginRealIntegracionTest#alumnoAInscribeConComprobanteYRepetirLaClaveNoDuplica	inscripcion	(pendiente) backend-node/tests/inscripcion/login-real.db.test.ts	FALTANTE
-InscripcionLoginRealIntegracionTest#alumnoBNoVeNiModificaDatosDeA	inscripcion	(pendiente) backend-node/tests/inscripcion/login-real.db.test.ts	FALTANTE
-InscripcionLoginRealIntegracionTest#rolNoAlumnoRecibe403AlLeerYAlInscribirse	inscripcion	(pendiente) backend-node/tests/inscripcion/login-real.db.test.ts	FALTANTE
+InscripcionApiTest#listaDeEsperaSeConsultaYSeDaDeBajaPorHttp	inscripcion	backend-node/tests/inscripcion/api-servicio.db.test.ts > listaDeEsperaSeConsultaYSeDaDeBajaPorHttp	MIGRADA
+InscripcionLoginRealIntegracionTest#alumnoAListaOfertasConLoginReal	inscripcion	backend-node/tests/inscripcion/login-real.db.test.ts > alumnoAListaOfertasConLoginReal	NUEVA_EQUIVALENTE
+InscripcionLoginRealIntegracionTest#alumnoAInscribeConComprobanteYRepetirLaClaveNoDuplica	inscripcion	backend-node/tests/inscripcion/login-real.db.test.ts > alumnoAInscribeConComprobanteYRepetirLaClaveNoDuplica	NUEVA_EQUIVALENTE
+InscripcionLoginRealIntegracionTest#alumnoBNoVeNiModificaDatosDeA	inscripcion	backend-node/tests/inscripcion/login-real.db.test.ts > alumnoBNoVeNiModificaDatosDeA	MIGRADA
+InscripcionLoginRealIntegracionTest#rolNoAlumnoRecibe403AlLeerYAlInscribirse	inscripcion	(pendiente) rol no alumno no representable; resolver de inscripcion acepta solo IdentidadAlumno	FALTANTE
 InscripcionLoginRealIntegracionTest#sinSesionRecibe401	inscripcion	backend-node/tests/inscripcion/reglas.test.ts > sin identidad de alumno responde 401	NUEVA_EQUIVALENTE	no con login real
 InscripcionConcurrenciaTest#cienPeticionesSobreUltimoCupoNuncaSobrevenden	inscripcion	backend-node/tests/inscripcion/concurrencia.db.test.ts > cienPeticionesSobreUltimoCupoNuncaSobrevenden	MIGRADA	FALLA: too many clients en baseline
 InscripcionConcurrenciaTest#cienHilosConLaMismaClaveDevuelvenUnaSolaSolicitud	inscripcion	backend-node/tests/inscripcion/concurrencia.db.test.ts > cienHilosConLaMismaClaveDevuelvenUnaSolaSolicitud	MIGRADA	FALLA: too many clients en baseline
 InscripcionConcurrenciaTest#liberarCupoPromueveAlPrimeroDeLaListaSinTocarElContador	inscripcion	backend-node/tests/inscripcion/concurrencia.db.test.ts > liberarCupoPromueveAlPrimeroDeLaListaSinTocarElContador	MIGRADA	FALLA: assertion 31 vs 55 en baseline
-InscripcionContratoTest#contratoDeclaraCaminosYCamposDeInscripcion	inscripcion	(pendiente) backend-node/tests/inscripcion/contrato.db.test.ts	FALTANTE
-InscripcionContratoTest#inscripcionConfirmadaRespondeLoQueDeclaraElContrato	inscripcion	(pendiente) backend-node/tests/inscripcion/contrato.db.test.ts	FALTANTE
-InscripcionContratoTest#sinCupoRespondeLoQueDeclaraElContrato202	inscripcion	(pendiente) backend-node/tests/inscripcion/contrato.db.test.ts	FALTANTE
-InscripcionContratoTest#ofertasYRecibosRespondenLoQueDeclaraElContrato	inscripcion	(pendiente) backend-node/tests/inscripcion/contrato.db.test.ts	FALTANTE
-InscripcionContratoTest#ofertaDeOtraCarreraRespondeProblemaDocumentado422	inscripcion	(pendiente) backend-node/tests/inscripcion/contrato.db.test.ts	FALTANTE
-InscripcionNumeroReciboTest#recibosConcurrentesTienenNumerosUnicosSinHuecos	inscripcion	(pendiente) backend-node/tests/inscripcion/recibo-numero.db.test.ts	FALTANTE	g03 cubre cupo, no numeracion
+InscripcionContratoTest#contratoDeclaraCaminosYCamposDeInscripcion	inscripcion	backend-node/tests/inscripcion/contrato.db.test.ts > contratoDeclaraCaminosYCamposDeInscripcion	MIGRADA
+InscripcionContratoTest#inscripcionConfirmadaRespondeLoQueDeclaraElContrato	inscripcion	backend-node/tests/inscripcion/contrato.db.test.ts > inscripcionConfirmadaRespondeLoQueDeclaraElContrato	MIGRADA
+InscripcionContratoTest#sinCupoRespondeLoQueDeclaraElContrato202	inscripcion	backend-node/tests/inscripcion/contrato.db.test.ts > sinCupoRespondeLoQueDeclaraElContrato202	MIGRADA
+InscripcionContratoTest#ofertasYRecibosRespondenLoQueDeclaraElContrato	inscripcion	backend-node/tests/inscripcion/contrato.db.test.ts > ofertasYRecibosRespondenLoQueDeclaraElContrato	MIGRADA
+InscripcionContratoTest#ofertaDeOtraCarreraRespondeProblemaDocumentado422	inscripcion	backend-node/tests/inscripcion/contrato.db.test.ts > ofertaDeOtraCarreraRespondeProblemaDocumentado422	NUEVA_EQUIVALENTE
+InscripcionNumeroReciboTest#recibosConcurrentesTienenNumerosUnicosSinHuecos	inscripcion	backend-node/tests/inscripcion/recibo-numero.db.test.ts > recibosConcurrentesTienenNumerosUnicosSinHuecos	NUEVA_EQUIVALENTE
 InscripcionNumeroReciboTest#replayDevuelveElMismoNumeroDeRecibo	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts > mismaClaveYMismoCuerpoDevuelveElMismoResultadoSinDuplicar	NUEVA_EQUIVALENTE	no verifica numero de recibo
-InscripcionNumeroReciboTest#listaDeEsperaNoEmiteNumeroDeRecibo	inscripcion	(pendiente) backend-node/tests/inscripcion/recibo-numero.db.test.ts	FALTANTE
-InscripcionNumeroReciboTest#ofertaSeListaYSeInscribePorCarrera	inscripcion	(pendiente) backend-node/tests/inscripcion/recibo-numero.db.test.ts	FALTANTE
-InscripcionAuditoriaTest#auditoriaNoAdmiteUpdateDeleteNiTruncate	inscripcion	(pendiente) backend-node/tests/inscripcion/auditoria.db.test.ts	FALTANTE
-InscripcionAuditoriaTest#cupoOcupadoNoPuedeSuperarElTotalAunqueSeEscribaSQLDirecto	inscripcion	(pendiente) backend-node/tests/inscripcion/auditoria.db.test.ts	FALTANTE
-InscripcionCancelacionTest#cancelarLibraElCupoYPromueveAlPrimeroDeLaEspera	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
-InscripcionCancelacionTest#recibosDeInscripcionYAnulacionSonVerificables	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
-InscripcionCancelacionTest#cancelarYReactivarVuelveAOcuparElCupoSiHayLugar	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
-InscripcionCancelacionTest#reactivarSinCupoRespondeCupoAgotadoYNoCambiaNada	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
+InscripcionNumeroReciboTest#listaDeEsperaNoEmiteNumeroDeRecibo	inscripcion	backend-node/tests/inscripcion/recibo-numero.db.test.ts > listaDeEsperaNoEmiteNumeroDeRecibo	NUEVA_EQUIVALENTE
+InscripcionNumeroReciboTest#ofertaSeListaYSeInscribePorCarrera	inscripcion	backend-node/tests/inscripcion/recibo-numero.db.test.ts > ofertaSeListaYSeInscribePorCarrera	NUEVA_EQUIVALENTE
+InscripcionAuditoriaTest#auditoriaNoAdmiteUpdateDeleteNiTruncate	inscripcion	backend-node/tests/inscripcion/auditoria.db.test.ts > auditoriaNoAdmiteUpdateDeleteNiTruncate	NUEVA_EQUIVALENTE
+InscripcionAuditoriaTest#cupoOcupadoNoPuedeSuperarElTotalAunqueSeEscribaSQLDirecto	inscripcion	backend-node/tests/inscripcion/auditoria.db.test.ts > cupoOcupadoNoPuedeSuperarElTotalAunqueSeEscribaSQLDirecto	NUEVA_EQUIVALENTE
+InscripcionCancelacionTest#cancelarLibraElCupoYPromueveAlPrimeroDeLaEspera	inscripcion	backend-node/tests/inscripcion/cancelacion.db.test.ts > cancelarLibraElCupoYPromueveAlPrimeroDeLaEspera	MIGRADA
+InscripcionCancelacionTest#recibosDeInscripcionYAnulacionSonVerificables	inscripcion	backend-node/tests/inscripcion/cancelacion.db.test.ts > recibosDeInscripcionYAnulacionSonVerificables	MIGRADA
+InscripcionCancelacionTest#cancelarYReactivarVuelveAOcuparElCupoSiHayLugar	inscripcion	backend-node/tests/inscripcion/cancelacion.db.test.ts > cancelarYReactivarVuelveAOcuparElCupoSiHayLugar	MIGRADA
+InscripcionCancelacionTest#reactivarSinCupoRespondeCupoAgotadoYNoCambiaNada	inscripcion	backend-node/tests/inscripcion/cancelacion.db.test.ts > reactivarSinCupoRespondeCupoAgotadoYNoCambiaNada	MIGRADA
 InscripcionCancelacionTest#bajaFueraDePlazoSeRechazaSinCambios	inscripcion	backend-node/tests/inscripcion/reglas.test.ts > despues de bajaHasta responde fuera_de_plazo_baja (422)	NUEVA_EQUIVALENTE	solo funcion verificarPlazo
-InscripcionCancelacionTest#noSePuedeCancelarLaSolicitudDeOtroAlumno	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
-InscripcionCancelacionTest#bajaDeListaDeEsperaLiberaElTurno	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
-InscripcionCancelacionTest#requisitoNoCumplidoRechazaSinEscribirNada	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
-InscripcionCancelacionTest#requisitoCumplidoPermiteInscribir	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
+InscripcionCancelacionTest#noSePuedeCancelarLaSolicitudDeOtroAlumno	inscripcion	backend-node/tests/inscripcion/cancelacion.db.test.ts > noSePuedeCancelarLaSolicitudDeOtroAlumno	MIGRADA
+InscripcionCancelacionTest#bajaDeListaDeEsperaLiberaElTurno	inscripcion	backend-node/tests/inscripcion/cancelacion.db.test.ts > bajaDeListaDeEsperaLiberaElTurno	MIGRADA
+InscripcionCancelacionTest#requisitoNoCumplidoRechazaSinEscribirNada	inscripcion	backend-node/tests/inscripcion/cancelacion.db.test.ts > requisitoNoCumplidoRechazaSinEscribirNada	NUEVA_EQUIVALENTE
+InscripcionCancelacionTest#requisitoCumplidoPermiteInscribir	inscripcion	backend-node/tests/inscripcion/cancelacion.db.test.ts > requisitoCumplidoPermiteInscribir	NUEVA_EQUIVALENTE
 InscripcionIdempotenciaTest#mismaClaveYMismoCuerpoDevuelveElMismoResultadoSinDuplicar	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts	MIGRADA
 InscripcionIdempotenciaTest#mismaClaveConOtroCuerpoRespondeCon422SinEscribir	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts	MIGRADA
 InscripcionIdempotenciaTest#laMismaClaveEnOtroAlumnoEsUnaPeticionIndependiente	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts	MIGRADA

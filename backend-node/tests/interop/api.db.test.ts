@@ -2,26 +2,25 @@
  * Interop API contra PostgreSQL real (base aislada del run). Cubre los tests Java pendientes:
  * InteropApiTest (fuentes, lote sintetico + agregado, grupo pequeno suprimido, carga manual, 404)
  * e InteropPostgresTest (todos los registros terminan en un estado, idempotencia, reproceso de cuarentena).
- * Sin base admin (SIU_TEST_DB_ADMIN_URL) la suite se omite con motivo explicito; no se simula la base.
+ * Requiere SIU_TEST_DB_ADMIN_URL: sin base admin la suite falla con error claro; no se simula la base.
  */
 import Fastify, { type FastifyInstance } from 'fastify';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import interopPlugin from '../../src/modules/interop/index.js';
 import type { Principal } from '../../src/platform/auth/index.js';
-import { hayDbAdmin, prepararDbAislada, type DbAislada } from '../soporte/dbAislada.js';
+import { prepararDbAislada, type DbAislada } from '../soporte/dbAislada.js';
 
 const PRINCIPAL: Principal = { subject: 'interop-test', tenantId: '90000001', roles: ['ADMIN'] };
 const BASE = '/api/demo/v1/interop';
 
-describe.skipIf(!hayDbAdmin())('interop API y PostgreSQL real', () => {
+describe('interop API y PostgreSQL real', () => {
   let base: DbAislada | undefined;
   let pool: pg.Pool;
   let app: FastifyInstance;
 
   beforeAll(async () => {
     base = await prepararDbAislada();
-    if (base === undefined) throw new Error('sin base admin para interop');
     pool = new pg.Pool({ connectionString: base.url, max: 4 });
     app = Fastify();
     await app.register(interopPlugin, {

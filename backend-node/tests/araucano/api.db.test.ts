@@ -1,7 +1,7 @@
 /**
  * Flujo araucano contra PostgreSQL real. Requiere DATABASE_URL con las migraciones Flyway V600-V602 aplicadas
  * (backend/src/main/resources/db/migration) y al menos una fila en acc_institucion (el tenant de la sesion).
- * Sin DATABASE_URL o sin tenant las pruebas se omiten; no se simula la base.
+ * Sin DATABASE_URL o sin tenant las pruebas fallan con error claro; no se simula la base.
  * Usa el tenant existente: el aislamiento entre dos tenants queda sin verificar (ver test-map).
  */
 import { createHash } from 'node:crypto';
@@ -11,11 +11,13 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import araucanoPlugin from '../../src/modules/araucano/index.js';
 import type { SesionAraucano } from '../../src/modules/araucano/sesion.js';
 
-const HAY_DB = Boolean(process.env['DATABASE_URL']);
+if (!process.env['DATABASE_URL']) {
+  throw new Error('Falta DATABASE_URL: las pruebas de araucano requieren PostgreSQL 17 con migraciones V6xx.');
+}
 const BASE = '/api/demo/v1/araucano';
 const ANIO = 2027;
 
-describe.skipIf(!HAY_DB)('araucano flujo (PostgreSQL real)', () => {
+describe('araucano flujo (PostgreSQL real)', () => {
   let pool: pg.Pool;
   let app: FastifyInstance;
   let admin: SesionAraucano;

@@ -12,19 +12,43 @@ SHA: 5a7de3341656e310873f8f5e2d8078d4adef1e08 (árbol con cambios sin commit aje
 | `flock heavy.lock npx vitest run tests/seguridad/amenazas-stride.test.ts` (primera pasada) | 2 | 18 pasan, 1 falla (gap TAB/CR en tablero, ver hallazgo H-1) |
 | Segunda pasada con `it.fails` para H-1 | NO VERIFICADO | El proceso quedo esperando `heavy.lock` (lo sostiene otra ola); se sembro en background y no termino en la sesion |
 
-Herramientas: `gitleaks`, `trufflehog`, `osv-scanner` y `cyclonedx` no estan instaladas. No se instalaron en `work/tools/` en esta pasada: NO VERIFICADO. El escaneo de secretos usa `rg` del script (patrones propios). Las vulnerabilidades salen de `npm audit`, no de OSV.
+Herramientas (pasada 2026-12-04, binarios oficiales de GitHub Releases en `/run/media/linsaftw/SDD/work/tools/seguridad-bin/`, fuera del repo):
+
+| Herramienta | Version | Comando | Exit | Resultado |
+|---|---|---|---|---|
+| gitleaks | 8.30.1 | `gitleaks detect --no-git --source . --exit-code 0` | 0 | 14 hallazgos, todos `generic-api-key`/`curl-auth-user` en codigo y `upstream/` (ver seccion 4; sin valores) |
+| osv-scanner | 2.7.1 | `osv-scanner scan source -L backend-node/package-lock.json` | 1 (vulns) | 3 paquetes, 4 IDs (ver seccion 2) |
+| osv-scanner | 2.7.1 | `osv-scanner scan source -L frontend/package-lock.json` | 0 | 0 vulnerabilidades |
+| syft | 1.57.2 | `syft scan dir:backend-node -o cyclonedx-json=docs/sbom/backend-node.syft.cdx.json` | 0 | SBOM CycloneDX 1.x generado, 245 componentes |
+| syft | 1.57.2 | `syft scan dir:frontend -o cyclonedx-json=docs/sbom/frontend.syft.cdx.json` | 0 | SBOM CycloneDX generado |
+
+Las herramientas `trufflehog` y `cyclonedx` siguen sin instalar (NO VERIFICADO). El escaneo de secretos de `scripts/security/scan.sh` usa `rg` con patrones propios; gitleaks es la segunda fuente.
+
+## 1b. Pasada 2026-12-04 (STRIDE H-2, H-4, licencias)
+
+- gitleaks escaneo el arbol con `--no-git` excluyendo `.artifacts` y `node_modules` (el filtro de dist-* no se aplico a `dist-h2v2/`, que aparece con `generic-api-key` en un test compilado). Ningun hallazgo nuevo fuera de los ya clasificados en la seccion 4.
+- Ver seccion 2 para OSV y seccion 3 para licencias UNKNOWN resueltas.
 
 ## 2. Vulnerabilidades
 
 - Backend-node (prod): 0 critical, 0 high, 0 moderate, 0 low.
 - Frontend (incluye dev): 0 en todas las severidades.
 - Limite: `npm audit` depende del registro; no se cruzo con OSV ni con Maven (backend Java: NO VERIFICADO, sin `mvn` en esta pasada).
+- OSV sobre `backend-node/package-lock.json` (exit 1 = hay vulnerabilidades, no error de ejecucion). Solo dev-deps de Vitest, no runtime de produccion:
+  - `vitest@3.2.7`: GHSA-82fw-gwwq-j7x9
+  - `@vitest/mocker@3.2.7`: GHSA-82fw-gwwq-j7x9, GHSA-qxg6-89mg-rqv8
+  - `tinypool@1.1.1`: GHSA-5gmw-xhrv-c9v3, GHSA-85c8-ppgw-ccpr
+  - Accion: subir vitest a la version parcheada. Dependencia en `package.json`: lo edita solo el coordinador (`docs/swarm/deps-requests.md`). NO VERIFICADO que `npm audit` lo reporte (la pasada previa dio 0): discrepancia entre `npm audit` y OSV a revisar.
+- OSV sobre `frontend/package-lock.json`: 0.
 
 ## 3. Licencias
 
 - `docs/LICENSES.md` regenerado. Sin GPL/AGPL/SSPL en backend-node.
 - Frontend: MPL-2.0 (axe-core, lightningcss) solo en dependencias de build o prueba; el script lo marca como copyleft debil. No es incompatible con un producto cerrado si no se modifica el archivo MPL.
-- Componentes con licencia `UNKNOWN`: el script los marca REVISAR; no se revisaron uno a uno (NO VERIFICADO).
+- Componentes con licencia `UNKNOWN`: `docs/LICENSES.md` no contiene ninguna fila UNKNOWN (tabla vacia) y los SBOM CycloneDX existentes (`backend-node.cdx.json`, `frontend.cdx.json`, `*-bom.cdx.json`) tampoco. Revision directa de `node_modules/*/package.json` (profundidad 3):
+  - Sin licencia declarada, resueltos leyendo su paquete raiz: `secure-json-parse@4.1.1` BSD-3-Clause (LICENSE), `safe-stable-stringify@2.5.0` MIT, `bcryptjs@3.0.3` BSD-3-Clause, `vite@7.3.8` MIT (LICENSE.md), `nanoid@3.3.20` MIT.
+  - Los demas `package.json` sin licencia son marcadores de tipo anidados (`esm/`, `umd/`, `types/`, `async/`, `url-alphabet/`, `non-secure/`) dentro de paquetes ya listados; no son paquetes distintos.
+  - Resultado: 0 licencias UNKNOWN reales. Ninguna incompatible con el producto cerrado.
 
 ## 4. Secretos (conteos, sin valores)
 
@@ -54,9 +78,9 @@ Resultado primera pasada: 18 de 19 pasan. El caso fallido era el de TAB/CR en ta
 ## 6. Hallazgos
 
 - H-1 (media, T/E CSV): `backend-node/src/modules/tablero/csv.ts` `celdaTexto` solo neutraliza `= + - @`. No neutraliza TAB ni CR al inicio, que OWASP incluye. Modulo tablero: ownership ajeno, no corregido aqui. Accion: añadir `\t` y `\r` a `PELIGROSOS` y quitar el `it.fails`.
-- H-2 (STRIDE S-03, PARCIAL): `compat/index.ts` no tiene limitador de intentos para Basic. Pendiente.
+- H-2 (STRIDE S-03, MITIGADO EN CODIGO): `compat/index.ts` cuenta fallos Basic por IP con `LimitadorTasa` (acceso, persistido en PostgreSQL). Al exceder `COMPAT_BASIC_MAX_FALLOS` (default 10) en `COMPAT_BASIC_VENTANA_S` (default 900 s) responde 429 `COMPAT_DEMASIADOS_INTENTOS` con `Retry-After`. Codigo: `backend-node/src/modules/compat/auth/limite-basic.ts`. Pruebas: `backend-node/tests/seguridad/h2-h4-limite-ssrf.test.ts` (4 casos de limite, sin base de datos). NO VERIFICADO: la respuesta 429 end-to-end contra PostgreSQL (requiere corrida de `compat` con Testcontainers/base compartida). Nota: credenciales validas no se cuentan ni se bloquean; `request.ip` depende de la configuracion de proxy de Fastify.
 - H-3 (STRIDE T-04, PARCIAL): mitigacion de prompt injection solo por instruccion; sin prueba.
-- H-4 (STRIDE S-05, PARCIAL): `validarUrlSaliente` sin llamadores en el camino de ejecucion y sin chequeo de IP resuelta (DNS rebinding).
+- H-4 (STRIDE S-05, PARCIAL): `validarUrlSaliente` sin llamadores en el camino de ejecucion y sin chequeo de IP resuelta (DNS rebinding). Avance: `verificarDestinoResuelto` en `backend-node/src/modules/knowledge/ingesta/ssrf.ts` resuelve el host y rechaza si cualquier IP es privada, loopback, link-local, CGNAT o reservada (IPv6 y mapeadas a IPv4 incluidas; fail closed). Probado con resolver inyectado en `tests/seguridad/h2-h4-limite-ssrf.test.ts`. PENDIENTE: llamarla desde el camino de salida de ARK (`backend-node/src/platform/ai/arkProvider.ts`, `endpointChatArk` / fetch). Ese archivo esta fuera de los paths asignados a esta pasada (platform/ai), y ARK tiene su propia validacion de endpoint (permite http solo en loopback), por lo que no se cableo aqui. Accion: cablear en platform/ai con el dueno de ese modulo; NO VERIFICADO en ruta real.
 - H-5 (STRIDE I-04, PARCIAL): dos detectores de PII distintos; `pii.ts` sin validacion de digito verificador.
 - H-6 (STRIDE I-05, R-02): sin regla k en knowledge y sin auditoria de llamadas a ARK. Sin control.
 - H-7: `docs/STRIDE.md` marca E-02 como PASS de pasada previa; no se re-ejecuto.

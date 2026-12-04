@@ -10,7 +10,11 @@ import { LimitadorTasa } from '../../src/modules/acceso/limitador-tasa.js';
 
 const URL_BD = process.env['DATABASE_URL'];
 
-describe.skipIf(URL_BD === undefined || URL_BD === '')('AccesoLimiteTasaTest (limitador, PostgreSQL real)', () => {
+if (URL_BD === undefined || URL_BD === '') {
+  throw new Error('Falta DATABASE_URL: AccesoLimiteTasaTest requiere PostgreSQL 17 real.');
+}
+
+describe('AccesoLimiteTasaTest (limitador, PostgreSQL real)', () => {
   let pool: pg.Pool;
   let limitador: LimitadorTasa;
 

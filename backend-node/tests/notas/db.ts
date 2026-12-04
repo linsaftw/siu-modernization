@@ -2,7 +2,7 @@
  * Helper de PostgreSQL real para las pruebas de notas (port de NotasIntegracionBase.java).
  * Requiere DATABASE_URL apuntando a PostgreSQL 17 con las migraciones Flyway V500 aplicadas
  * (backend/src/main/resources/db/migration). El esquema NO se duplica aqui.
- * Sin DATABASE_URL las pruebas con DB se omiten (no se simula la base).
+ * Sin DATABASE_URL la prueba falla con error claro (la base es obligatoria; no se simula).
  *
  * La sesion de prueba viaja en la cabecera x-sesion-test (JSON de SesionNotas). Es solo para
  * estas pruebas: la plataforma real la resuelve desde acceso.
@@ -12,16 +12,22 @@ import pg from 'pg';
 import notasPlugin from '../../src/modules/notas/index.js';
 import type { SesionNotas } from '../../src/modules/notas/actor.js';
 
-export const HAY_DB = Boolean(process.env['DATABASE_URL']);
-
 export interface EntornoNotas {
   readonly pool: pg.Pool;
   readonly app: FastifyInstance;
   cerrar(): Promise<void>;
 }
 
+function requerirDatabaseUrl(): string {
+  const url = process.env['DATABASE_URL'];
+  if (url === undefined || url === '') {
+    throw new Error('Falta DATABASE_URL: las pruebas de notas requieren PostgreSQL 17 con migraciones V5xx.');
+  }
+  return url;
+}
+
 export function abrirEntornoNotas(): EntornoNotas {
-  const pool = new pg.Pool({ connectionString: process.env['DATABASE_URL'], max: 10 });
+  const pool = new pg.Pool({ connectionString: requerirDatabaseUrl(), max: 10 });
   const app = Fastify();
   void app.register(notasPlugin, {
     pool,

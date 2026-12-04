@@ -31,7 +31,11 @@ const cfg = testConfig();
 const pool = createPool({ ...cfg.database, url: url ?? cfg.database.url, poolMax: 4 });
 const tenantId = String(TENANT);
 
-describe.skipIf(url === undefined)('planning con DB real (B04/B05)', () => {
+if (url === undefined || url === '') {
+  throw new Error('Falta DATABASE_URL: planning con DB real (B04/B05) requiere PostgreSQL 17.');
+}
+
+describe('planning con DB real (B04/B05)', () => {
   let sourceId = '';
   let definicionId = '';
 

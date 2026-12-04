@@ -2,10 +2,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { InscripcionError } from '../../src/modules/inscripcion/errores.js';
 import {
-  HAY_DB, abrirEntorno, alumno, contar, crearOferta, cupoOcupado, nuevaInstitucion, type Entorno,
+  abrirEntorno, alumno, contar, crearOferta, cupoOcupado, nuevaInstitucion, type Entorno,
 } from './db.js';
 
-describe.skipIf(!HAY_DB)('inscripcion idempotencia (PostgreSQL real)', () => {
+describe('inscripcion idempotencia (PostgreSQL real)', () => {
   let env: Entorno;
 
   beforeAll(() => {

@@ -27,6 +27,8 @@ export const pagosError = {
     'El webhook del sandbox no tiene secreto configurado'),
   firmaInvalida: (): PagosError => new PagosError(401, 'FIRMA_INVALIDA',
     'Firma o marca de tiempo del webhook invalida'),
+  institucionAusente: (): PagosError => new PagosError(403, 'INSTITUCION_AUSENTE',
+    'La sesion no tiene institucion asignada'),
   payloadInvalido: (detalle: string): PagosError => new PagosError(400, 'PAYLOAD_INVALIDO', detalle),
   cabeceraRequerida: (nombre: string): PagosError => new PagosError(400, 'CABECERA_REQUERIDA',
     `Falta la cabecera ${nombre}`),

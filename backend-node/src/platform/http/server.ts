@@ -11,7 +11,7 @@ import { AppError, cuerpoSpringDefault, errorToResponse } from './errors.js';
 import { registrarCabecerasOraculo } from './cabeceras.js';
 import { accesoPlugin, BASE_ACCESO } from '../../modules/acceso/index.js';
 import { limitesLoginDesdeEntorno } from '../../modules/acceso/servicio.js';
-import { recuperacionPlugin } from '../../modules/acceso/recuperacion.js';
+import { OPCIONES_RECUPERACION_POR_DEFECTO, recuperacionPlugin } from '../../modules/acceso/recuperacion.js';
 
 import { ClaveHasher } from '../../modules/acceso/clave-hasher.js';
 import { LimitadorTasa } from '../../modules/acceso/limitador-tasa.js';
@@ -181,7 +181,21 @@ function registrarModulos(
     limitesLogin: limitesLoginDesdeEntorno(),
     almacen,
   });
-  app.register(recuperacionPlugin, { pool, hasher: new ClaveHasher(), cerrarSesiones: async () => {} });
+  // Limites de recuperacion por entorno (demo/e2e). Default = AccesoProperties.java (20 por IP, 3 por usuario por hora).
+  const enteroEnv = (valor: string | undefined, defecto: number): number => {
+    const n = Number(valor);
+    return valor !== undefined && valor.trim() !== '' && Number.isInteger(n) && n > 0 ? n : defecto;
+  };
+  app.register(recuperacionPlugin, {
+    pool,
+    hasher: new ClaveHasher(),
+    cerrarSesiones: async () => {},
+    opciones: {
+      ...OPCIONES_RECUPERACION_POR_DEFECTO,
+      recuperacionPorIp: enteroEnv(process.env['RECUPERACION_MAX_IP'], OPCIONES_RECUPERACION_POR_DEFECTO.recuperacionPorIp),
+      recuperacionPorUsuario: enteroEnv(process.env['RECUPERACION_MAX_USUARIO'], OPCIONES_RECUPERACION_POR_DEFECTO.recuperacionPorUsuario),
+    },
+  });
   app.register(catalogoPlugin, { pool, principal });
   app.register(inscripcionPlugin, { pool, resolveIdentidad: (request) => identidadAlumnoDesde(principalAcceso(request)) });
   app.register(notasPlugin, {
@@ -232,6 +246,10 @@ function registrarModulos(
   app.register(ticketsPlugin, { pool: poolTickets, resolveSesion: principalOpcional });
   app.register(araucanoPlugin, {
     pool,
+    // Mismas banderas que el oraculo Java (araucano.sintetico.habilitado y
+    // araucano.export.permitir-layout-provisional). Apagadas por defecto; solo demo local.
+    sinteticoHabilitado: process.env['ARAUCANO_SINTETICO_HABILITADO'] === 'true',
+    layoutProvisionalPermitido: process.env['ARAUCANO_EXPORT_PERMITIR_LAYOUT_PROVISIONAL'] === 'true',
     resolveSesion: (request) => {
       const p = principalAcceso(request);
       if (p === undefined) return undefined;

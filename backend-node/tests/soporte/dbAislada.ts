@@ -5,7 +5,8 @@
  * Se crea, se aplican en orden las migraciones (backend/src/main/resources/db/migration V*.sql y
  * backend-node/db/migrations V*.sql) y se borra al cerrar. Sin Docker por test.
  *
- * Admin: SIU_TEST_DB_ADMIN_URL (o DATABASE_URL como respaldo). Sin admin, las pruebas DB se omiten.
+ * Admin: SIU_TEST_DB_ADMIN_URL (o DATABASE_URL como respaldo). Sin admin la prueba FALLA con error claro:
+ * la base de test es obligatoria, nunca se omite.
  * La URL de la base no se imprime en logs.
  */
 import { randomBytes } from 'node:crypto';
@@ -29,14 +30,16 @@ export interface DbAislada {
   cerrar(): Promise<void>;
 }
 
-function urlAdmin(): string | undefined {
+/** URL del PostgreSQL de administracion. Lanza si falta: la base de test es obligatoria. */
+export function urlAdmin(): string {
   const admin = process.env['SIU_TEST_DB_ADMIN_URL'] ?? process.env['DATABASE_URL'];
-  return admin === undefined || admin === '' ? undefined : admin;
-}
-
-/** true si hay PostgreSQL de administracion configurado. Usable al importar (sin efectos). */
-export function hayDbAdmin(): boolean {
-  return urlAdmin() !== undefined;
+  if (admin === undefined || admin === '') {
+    throw new Error(
+      'Falta la base de test: define SIU_TEST_DB_ADMIN_URL (o DATABASE_URL). Ej.: ' +
+        'postgres://siu_test:siu_test_local@127.0.0.1:55432/postgres',
+    );
+  }
+  return admin;
 }
 
 function nombreBase(): string {
@@ -77,11 +80,10 @@ async function leerMigraciones(): Promise<Migracion[]> {
 
 /**
  * Crea la base del run, aplica migraciones y fija DATABASE_URL a la base aislada.
- * Devuelve undefined si no hay admin configurado (la prueba debe omitirse con motivo explicito).
+ * Lanza si no hay admin configurado (la prueba falla con error claro).
  */
-export async function prepararDbAislada(): Promise<DbAislada | undefined> {
+export async function prepararDbAislada(): Promise<DbAislada> {
   const admin = urlAdmin();
-  if (admin === undefined) return undefined;
 
   const nombre = nombreBase();
   const adminCli = new pg.Client({ connectionString: admin });

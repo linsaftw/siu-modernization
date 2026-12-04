@@ -111,6 +111,51 @@ describe('calcular', () => {
       comision(2, 'M1', 'A', 5, 1, '1.00', '1.00', null)] });
     expect(() => calcular(dup)).toThrow('comision duplicada: M1/A');
   });
+
+  it('usa la cota superior de alumnos para medir el sobre-cupo con incertidumbre', () => {
+    const e = entradaBase({
+      nombre: 'Escenario sobre cupo',
+      docentes: [docente(1, 'DOC-01', '40.00', null)],
+      comisiones: [comision(11, 'MAT-X', 'C1', 30, 28, '4.00', '2.00', 'DOC-01')],
+    });
+    const r = calcular(e);
+    // 28 * 1.10 = 30.8 -> ceil = 31 -> 1 alumno fuera del cupo solo en el rango alto.
+    expect(r.sinCupoBase).toBe(0);
+    expect(r.sinCupoAlto).toBe(1);
+    expect(r.violaciones).toEqual([]);
+  });
+
+  it('marca asignado supera contratado con brecha negativa y sin recomendacion', () => {
+    const e = entradaBase({
+      nombre: 'Escenario asignado superior',
+      docentes: [docente(1, 'DOC-01', '5.00', '5.00')],
+      comisiones: [comision(11, 'MAT-A', 'C1', 30, 20, '4.00', '2.00', 'DOC-01')],
+    });
+    const r = calcular(e);
+    expect(r.violaciones.map((v) => v.codigo)).toEqual(['ASIGNADO_SUPERA_CONTRATADO']);
+    expect(r.docentes[0]?.brechaReportadaVsAsignada?.toPlainString()).toBe('-1.00');
+  });
+
+  it('sobreCupoAltoUsaCotaSuperiorDeAlumnos', () => {
+    const e = entradaBase({
+      docentes: [docente(1, 'DOC-01', '40.00', null)],
+      comisiones: [comision(11, 'MAT-X', 'C1', 30, 28, '4.00', '2.00', 'DOC-01')],
+    });
+    const r = calcular(e);
+    expect(r.sinCupoBase).toBe(0);
+    expect(r.sinCupoAlto).toBe(1);
+    expect(r.violaciones).toEqual([]);
+  });
+
+  it('asignadoSuperaContratadoGeneraBanderaSinRecomendacion', () => {
+    const e = entradaBase({
+      docentes: [docente(1, 'DOC-01', '5.00', '5.00')],
+      comisiones: [comision(11, 'MAT-A', 'C1', 30, 20, '4.00', '2.00', 'DOC-01')],
+    });
+    const r = calcular(e);
+    expect(r.violaciones.map((v) => v.codigo)).toEqual(['ASIGNADO_SUPERA_CONTRATADO']);
+    expect(r.docentes[0]?.brechaReportadaVsAsignada?.toPlainString()).toBe('-1.00');
+  });
 });
 
 describe('hashEntradas', () => {

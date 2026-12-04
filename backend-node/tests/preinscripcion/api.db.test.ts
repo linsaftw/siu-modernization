@@ -1,7 +1,7 @@
 /**
  * Port de backend/src/test/java/ar/linsaftw/demo/preinscripcion/PreinscripcionApiIntegracionTest.java
  * (9 metodos) sobre PostgreSQL real. Requiere DATABASE_URL con las migraciones Flyway del backend Java
- * aplicadas (V300 en adelante). Sin DATABASE_URL se omite con motivo explicito; no se simula la DB.
+ * aplicadas (V300 en adelante). Sin DATABASE_URL la suite falla con error claro; no se simula la DB.
  *
  * Diferencia de harness: la identidad llega por cabecera x-titular (el plugin recibe resolveTitular).
  * El CSRF y la cookie de sesion pertenecen a acceso/plataforma y no se prueban aca.
@@ -14,7 +14,9 @@ import type { AppConfig } from '../../src/platform/config/index.js';
 import preinscripcionPlugin, { BASE_PREINSCRIPCION } from '../../src/modules/preinscripcion/index.js';
 
 const DATABASE_URL = process.env['DATABASE_URL'];
-const HAY_DB = DATABASE_URL !== undefined && DATABASE_URL !== '';
+if (DATABASE_URL === undefined || DATABASE_URL === '') {
+  throw new Error('Falta DATABASE_URL: las pruebas de preinscripcion requieren PostgreSQL 17 con migraciones V3xx.');
+}
 const BASE = BASE_PREINSCRIPCION;
 const PERIODO = '2027-1';
 const PROGRAMA = 'PROG-SINT-01';
@@ -25,7 +27,7 @@ interface Respuesta {
   json: any;
 }
 
-describe.skipIf(!HAY_DB)('PreinscripcionApiIntegracionTest (PostgreSQL real)', () => {
+describe('PreinscripcionApiIntegracionTest (PostgreSQL real)', () => {
   let app: FastifyInstance;
   let pool: pg.Pool;
 

@@ -162,7 +162,9 @@ export async function agregadosRetencion(
 ): Promise<FilaAgregadaJson[]> {
   const k = validarK(params.k);
   const universo = await filasRetencion(params.db, institucion, periodo);
-  const ocultos = gruposOcultos(universo, ESPEC_AGREGADOS, k);
+  // TableroService.agregados() (oraculo Java) suprime solo el grupo con poblacion < k:
+  // no hereda de subgrupos ni agrega supresion complementaria. construirVista ya lo aplica.
+  const ocultos = new Set<string>();
   const filtros: Filtros = { institucion, periodo, carrera, turno: null, cohorte: null };
   return construirVista(universo, ESPEC_AGREGADOS, filtros, ocultos, k).map((fila) => ({
     grupo: fila.dimensiones['carrera'] ?? null,

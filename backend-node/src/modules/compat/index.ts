@@ -16,6 +16,11 @@
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply } from 'fastify';
 import { type ConnectablePool, type TxClient, withTransaction } from '../../platform/db/pool.js';
 import { CABECERA_WWW_AUTHENTICATE, type CredencialesBasic, verificarBasic } from './auth/basic.js';
+import {
+  configLimiteBasicDesdeEntorno,
+  permitirIntentoDesde,
+  registrarFalloBasic,
+} from './auth/limite-basic.js';
 import { crearHandlersV1 } from './handlers/v1/index.js';
 import { type ContextoCompat, ErrorCompat, type HandlerCompat } from './handlers/v1/tipos.js';
 import { HANDLERS_V2, type ContextoV2 } from './handlers/v2/index.js';
@@ -38,6 +43,7 @@ const TITULOS: Readonly<Record<number, string>> = {
   400: 'Solicitud invalida',
   401: 'No autenticado',
   404: 'Ruta no existe',
+  429: 'Demasiadas solicitudes',
   405: 'Metodo no permitido',
   409: 'Conflicto',
   412: 'Precondicion fallida',
@@ -115,6 +121,8 @@ const compatPlugin: FastifyPluginAsync<CompatOpciones> = async (app: FastifyInst
   const handlers: Readonly<Record<number, HandlerCompat>> = crearHandlersV1();
   const handlersV2 = new Map(HANDLERS_V2.map((h) => [h.op.id, h] as const));
   const propuestas = crearPropuestasStore();
+  const cfgLimiteBasic = configLimiteBasicDesdeEntorno(process.env);
+  const permitirBasic = permitirIntentoDesde(opciones.pool);
 
   app.all(`${PREFIJO_COMPAT}/*`, async (request, reply) => {
     const ruta = rutaDe(request.url);
@@ -135,6 +143,11 @@ const compatPlugin: FastifyPluginAsync<CompatOpciones> = async (app: FastifyInst
         opciones.credenciales,
       );
       if (!auth.ok) {
+        const dentroDeLimite = await registrarFalloBasic(permitirBasic, request.ip, cfgLimiteBasic).catch(() => true);
+        if (!dentroDeLimite) {
+          reply.header('retry-after', String(Math.ceil(cfgLimiteBasic.ventanaMs / 1000)));
+          return problema(reply, 429, 'COMPAT_DEMASIADOS_INTENTOS', 'Demasiados intentos Basic fallidos; reintente mas tarde');
+        }
         reply.header('www-authenticate', CABECERA_WWW_AUTHENTICATE);
         return problema(reply, 401, 'COMPAT_NO_AUTENTICADO', 'Se requiere autenticacion Basic');
       }

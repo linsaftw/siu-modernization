@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Resultado } from '../../src/modules/inscripcion/servicio.js';
 import {
-  HAY_DB, abrirEntorno, alumno, contar, crearOferta, cupoOcupado, nuevaInstitucion, type Entorno,
+  abrirEntorno, alumno, contar, crearOferta, cupoOcupado, nuevaInstitucion, type Entorno,
 } from './db.js';
 
 const PETICIONES = 100;
@@ -23,7 +23,7 @@ async function concurrente<T>(n: number, tarea: (indice: number) => Promise<T>):
   return Promise.all(tareas);
 }
 
-describe.skipIf(!HAY_DB)('G03 reservas concurrentes sobre cupo N<100 (PostgreSQL real)', () => {
+describe('G03 reservas concurrentes sobre cupo N<100 (PostgreSQL real)', () => {
   let env: Entorno;
 
   beforeAll(() => {

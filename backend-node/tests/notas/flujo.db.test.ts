@@ -1,12 +1,12 @@
 /** Port de NotasFlujoIntegracionTest.java (9 metodos) contra PostgreSQL real. Requiere DATABASE_URL. */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  HAY_DB, abrirEntornoNotas, crearActa, crearEscala, nuevaInstitucion, peticion, sesion, type EntornoNotas,
+  abrirEntornoNotas, crearActa, crearEscala, nuevaInstitucion, peticion, sesion, type EntornoNotas,
 } from './db.js';
 
 const BASE = '/api/demo/v1/notas';
 
-describe.skipIf(!HAY_DB)('notas flujos (PostgreSQL real)', () => {
+describe('notas flujos (PostgreSQL real)', () => {
   let env: EntornoNotas;
 
   beforeAll(() => {
