@@ -61,8 +61,20 @@ export const listarPropuestas: HandlerCompat = async (ctx) => {
     await sembrar(tx, ctx.tenantId);
     return propuestas.listar(tx, ctx.tenantId);
   });
-  return OK(paginar(filtrar(filas.map(aFila), ctx.query, FILTRO_PROPUESTAS), ctx.query));
+  return OK(paginar(ordenarPropuestas(filtrar(filas.map(aFila), ctx.query, FILTRO_PROPUESTAS), ctx.query['order']), ctx.query));
 };
+
+/** Orden `+/-campo` de ControladorPropuestasGuarani.orden (defecto +propuesta_nombre); el "+" de un query string llega como espacio. */
+function ordenarPropuestas(filas: readonly Fila[], order: string | undefined): Fila[] {
+  const o = (order ?? '+propuesta_nombre').trim();
+  const descendente = o.startsWith('-');
+  const campo = o.startsWith('-') || o.startsWith('+') ? o.slice(1) : o;
+  const clave = campo === 'propuesta_codigo' ? 'codigo' : campo === 'propuesta_nombre' ? 'nombre' : null;
+  if (clave === null) throw solicitudInvalida(`Orden no soportado: ${order ?? ''}`);
+  const valor = (f: Fila): string => (typeof f[clave] === 'string' ? f[clave] : '');
+  const salida = [...filas].sort((a, b) => (valor(a) < valor(b) ? -1 : valor(a) > valor(b) ? 1 : 0));
+  return descendente ? salida.reverse() : salida;
+}
 
 /** GET /propuestas-formativas/{id_propuesta}. */
 export const obtenerPropuesta: HandlerCompat = async (ctx) => {

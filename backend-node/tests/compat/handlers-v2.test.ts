@@ -119,9 +119,15 @@ describe('compat v2: operaciones reales', () => {
     }
   });
 
-  it('propuestas-formativas lista los datos sembrados del tenant', async () => {
+  it('propuestas-formativas v2 lista la forma PropuestaV2 del oraculo ordenada por nombre', async () => {
     const r = await handler('/guarani/rest/v2/propuestas-formativas', 'GET').ejecutar(ctx(), sol());
-    expect(r).toEqual({ status: 200, body: [SEMILLA[0]?.datos] });
+    expect(r).toEqual({
+      status: 200,
+      body: [
+        { propuesta: 1002, propuesta_nombre_abreviado: 'Redes', plan: 3002, plan_cobrable: 'N', nro_transaccion: 9002 },
+        { propuesta: 1001, propuesta_nombre_abreviado: 'TecDatos', plan: 3001, plan_cobrable: 'S', nro_transaccion: 9001 },
+      ],
+    });
   });
 
   it('propuesta por id devuelve la forma comoV2 del oraculo; id inexistente da 404 con mensaje Java', async () => {

@@ -140,9 +140,9 @@ describe('compat Guarani v1: contrato de operaciones de lectura (datos sintetico
   const casos: ReadonlyArray<{ url: string; estado: number; longitud?: number }> = [
     { url: '/guarani/rest/v1/alumnos', estado: 400 },
     { url: '/guarani/rest/v1/alumnos?numero_documento=30000002', estado: 400 },
-    { url: '/guarani/rest/v1/alumnos?tipo_documento=1&numero_documento=30000002', estado: 200 },
+    { url: '/guarani/rest/v1/alumnos?tipo_documento=1&numero_documento=30111222', estado: 200 },
     { url: '/guarani/rest/v1/alumnos?tipo_documento=1&numero_documento=99999999', estado: 404 },
-    { url: '/guarani/rest/v1/personas?usuario=demo.bruno', estado: 200, longitud: 1 },
+    { url: '/guarani/rest/v1/personas?usuario=mrios', estado: 200, longitud: 1 },
     { url: '/guarani/rest/v1/personas/1/agenda', estado: 200, longitud: 2 },
     { url: '/guarani/rest/v1/personas/1001/agenda', estado: 404 },
     { url: '/guarani/rest/v1/personas/9999/agenda', estado: 404 },

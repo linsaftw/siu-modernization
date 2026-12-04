@@ -34,7 +34,7 @@ describe('contrato Guarani: propuestas y alumnos en PostgreSQL real', () => {
     expect(r.statusCode).toBe(200);
     expect(r.json().length).toBeGreaterThanOrEqual(2);
     expect(r.json()[0]).toHaveProperty('propuesta');
-    expect(r.json()[0].nombre).toBe('Tecnicatura sintetica en Datos');
+    expect(r.json()[0].nombre).toBe('Curso sintetico de Redes'); // Java ordena por +propuesta_nombre
   });
 
   it('propuestaPorIdV1V2Y404', async () => {

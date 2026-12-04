@@ -44,7 +44,7 @@ export interface TurnoDto {
 export function listarTurnos(): readonly TurnoDto[] {
   return TURNOS.map((t) => {
     const [inicio, fin] = FRANJAS[t];
-    return { codigo: t, etiqueta: ETIQUETAS[t], horaInicio: horaJson(inicio), horaFin: horaJson(fin) };
+    return { codigo: t, etiqueta: ETIQUETAS[t], horaInicio: inicio, horaFin: fin };
   });
 }
 

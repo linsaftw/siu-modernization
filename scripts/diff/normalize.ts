@@ -9,6 +9,8 @@
 export const CAMPOS_NO_DETERMINISTAS: ReadonlyMap<string, string> = new Map([
   ['id', 'id generado por secuencia o UUID en el servidor'],
   ['creadoEn', 'instante de creacion del servidor'],
+  ['creadaAt', 'instante de creacion de la solicitud'],
+  ['solicitudId', 'UUID de solicitud generado por el servidor'],
   ['actualizadoEn', 'instante de ultima modificacion'],
   ['emitidoEn', 'instante de emision de recibo o comprobante'],
   ['timestamp', 'instante del evento de auditoria'],
@@ -29,6 +31,8 @@ export const MARCADOR_TOKEN = '<TOKEN>';
 export const MARCADOR_NUMERO_RECIBO = '<RECIBO>';
 
 const RE_ISO_UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/;
+const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const RE_UUID_EN_TEXTO = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const RE_TOKEN_CSRF = /^[A-Za-z0-9_\-+/=]{16,}$/;
 const RE_RECIBO = /^[A-Z0-9][A-Z0-9\-\/]{2,}$/;
 
@@ -57,8 +61,8 @@ function normalizarCampo(clave: string, v: unknown, camino: readonly string[]): 
       if (clave === 'numeroRecibo') {
         return RE_RECIBO.test(v) ? MARCADOR_NUMERO_RECIBO : v;
       }
-      if (clave === 'id') {
-        return MARCADOR_ID;
+      if (clave === 'id' || clave === 'solicitudId') {
+        return RE_UUID.test(v) || clave === 'id' ? MARCADOR_ID : v;
       }
       // Solo se reemplaza si el valor tiene forma de instante ISO: un texto cualquiera
       // en un campo llamado 'timestamp' sigue siendo diferencia.
@@ -81,6 +85,7 @@ export function normalizarCabecera(nombre: string, valor: string | null): string
     // Se conserva el nombre de la cookie y sus atributos; el valor se reemplaza.
     return valor.replace(/=[^;]*/, `=${MARCADOR_TOKEN}`);
   }
+  if (clave === 'location') return valor.replace(RE_UUID_EN_TEXTO, MARCADOR_ID);
   if (CABECERAS_NO_DETERMINISTAS.has(clave)) {
     return `<${clave}>`;
   }
@@ -123,14 +128,20 @@ export function compararRespuestas(
     const b = node.cabeceras[n] ?? null;
     if (a !== b) dif.push({ campo: `header:${n}`, oraculo: a, node: b });
   }
-  const jsonA = JSON.stringify(oraculo.cuerpo, Object.keys(asObj(oraculo.cuerpo)).sort());
-  const jsonB = JSON.stringify(node.cuerpo, Object.keys(asObj(node.cuerpo)).sort());
+  const jsonA = canonico(oraculo.cuerpo);
+  const jsonB = canonico(node.cuerpo);
   if (jsonA !== jsonB) {
     dif.push({ campo: 'cuerpo', oraculo: oraculo.cuerpo, node: node.cuerpo });
   }
   return dif;
 }
 
-function asObj(v: unknown): Record<string, unknown> {
-  return v !== null && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
+/** Serializacion canonica profunda: claves ordenadas en todos los niveles (antes solo se filtraban las del nivel superior y las listas quedaban vacias). */
+export function canonico(v: unknown): string {
+  if (Array.isArray(v)) return '[' + v.map(canonico).join(',') + ']';
+  if (v !== null && typeof v === 'object') {
+    const o = v as Record<string, unknown>;
+    return '{' + Object.keys(o).sort().map((k) => JSON.stringify(k) + ':' + canonico(o[k])).join(',') + '}';
+  }
+  return JSON.stringify(v) ?? 'null';
 }

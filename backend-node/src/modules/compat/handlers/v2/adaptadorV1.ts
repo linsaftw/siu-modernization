@@ -49,6 +49,12 @@ export function desdeV1(h: HandlerCompat): Adaptado {
       const r = await ejecutarV1(h, ctx, req);
       // Los handlers v1 devuelven el 404 como respuesta (no lanzan): se traduce igual que un ErrorCompat.
       if (r.status === 404) return errorDesdeV1(new ErrorCompat(404, 'COMPAT_NO_ENCONTRADO', ''), req);
+      if (r.status === 400) {
+        const cuerpo = r.cuerpo as { detail?: unknown; codigo?: unknown } | undefined;
+        const detalle = typeof cuerpo?.detail === 'string' ? cuerpo.detail : '';
+        const codigo = typeof cuerpo?.codigo === 'string' ? cuerpo.codigo : 'COMPAT_PARAMETROS_INVALIDOS';
+        return errorDesdeV1(new ErrorCompat(400, codigo, detalle), req);
+      }
       if (r.status !== 200) {
         return { status: 500, body: problemaV2(500, 'ERROR_INTERNO', `${op.metodo} ${op.ruta}: estado v1 no previsto`, req) };
       }

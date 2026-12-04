@@ -3,9 +3,6 @@
  * ControladorGuaraniAlumnos). Lectura sobre datos sinteticos deterministicos.
  */
 import {
-  ALUMNOS,
-  MESAS_DOCENTE,
-  PERSONAS,
   type Fila,
 } from './datos.js';
 import {
@@ -28,13 +25,6 @@ import {
 } from './datosOraculoG12.js';
 import { type HandlerCompat, type RespuestaCompat, filtrar, OK, paginar } from './tipos.js';
 
-const FILTRO_PERSONAS = {
-  usuario: 'usuario',
-  pais: 'pais_documento',
-  tipo_documento: 'tipo_documento',
-  numero_documento: 'numero_documento',
-} as const;
-
 const FILTRO_DOCENTES = {
   apellido: 'apellido',
   nombres: 'nombres',
@@ -49,8 +39,26 @@ function docente(id: string): Fila | undefined {
 }
 
 /** GET /personas: con filtros usuario, pais, tipo_documento, numero_documento. */
-export const listarPersonas: HandlerCompat = async (ctx) =>
-  OK(paginar(filtrar(PERSONAS, ctx.query, FILTRO_PERSONAS), ctx.query));
+export const listarPersonas: HandlerCompat = async (ctx) => {
+  // Port de ControladorGuaraniPersonas.personas: forma Contacto {email, telefono, persona} sobre las personas del oraculo.
+  const instancia = '/guarani/rest/v1/personas';
+  const q = ctx.query;
+  let tipo: number | null = null;
+  if (q['tipo_documento'] !== undefined) {
+    tipo = enteroJava(q['tipo_documento']);
+    if (tipo === null) return problemaJava(400, 'COMPAT_PARAMETROS_INVALIDOS', 'tipo_documento debe ser entero', instancia);
+  }
+  const tipoDe = (p: PersonaJava): number => (/^\d+$/.test(p.numeroDocumento) ? 1 : 2);
+  const usuarioDe = (p: PersonaJava): string => p.email.split('@')[0] ?? '';
+  const igual = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+  return OK(
+    PERSONAS_JAVA.filter((p) => q['usuario'] === undefined || igual(usuarioDe(p), q['usuario']))
+      .filter((p) => q['pais'] === undefined || igual(p.pais, q['pais']))
+      .filter((p) => tipo === null || tipoDe(p) === tipo)
+      .filter((p) => q['numero_documento'] === undefined || p.numeroDocumento === q['numero_documento'])
+      .map((p) => ({ email: p.email, telefono: p.telefono, persona: p.id })),
+  );
+};
 
 const FECHA_JAVA = /^\d{4}-\d{2}-\d{2}$/;
 const CODIGO_PARAMETROS_JAVA = 'COMPAT_PARAMETROS_INVALIDOS';
@@ -119,14 +127,29 @@ export const listarAlumnos: HandlerCompat = async (ctx) => {
   }
   const tipoEntero = enteroJava(tipo);
   if (tipoEntero === null) return problemaJava(400, CODIGO_PARAMETROS_JAVA, 'tipo_documento debe ser entero', instancia);
-  const alumno = ALUMNOS.find((a) => a['tipo_documento'] === tipoEntero && String(a['numero_documento']) === numero);
+  const alumno = PERSONAS_JAVA.find((p) => p.alumno && (/^\d+$/.test(p.numeroDocumento) ? 1 : 2) === tipoEntero && p.numeroDocumento === numero);
   if (alumno === undefined) return problemaJava(404, CODIGO_NO_ENCONTRADO_JAVA, DETALLE_NO_EXISTE_JAVA, instancia);
-  return OK({ email: alumno['email'], telefono: alumno['telefono'] });
+  return OK({ email: alumno.email, telefono: alumno.telefono });
 };
 
 /** GET /docentes: filtros apellido, nombres, tipo_documento, nro_documento (DatosSinteticosPersonas.docentes). */
-export const listarDocentes: HandlerCompat = async (ctx) =>
-  OK(paginar(filtrar(DOCENTES_JAVA, ctx.query, FILTRO_DOCENTES), ctx.query));
+export const listarDocentes: HandlerCompat = async (ctx) => {
+  const filas = filtrar(DOCENTES_JAVA, ctx.query, FILTRO_DOCENTES);
+  const order = ctx.query['order'];
+  if (order === undefined) return OK(paginar(filas, ctx.query));
+  // ControladorGuaraniPersonas.docentes: order admite apellido, nombres, legajo, docente o nro_documento (prefijo - = descendente).
+  const desc = order.startsWith('-');
+  const campo = desc ? order.slice(1) : order;
+  if (!['apellido', 'nombres', 'legajo', 'docente', 'nro_documento'].includes(campo)) {
+    return problemaJava(400, CODIGO_PARAMETROS_JAVA, 'order admite apellido, nombres, legajo, docente o nro_documento', '/guarani/rest/v1/docentes');
+  }
+  const k = (fila: Fila): string | number => {
+    const v = fila[campo];
+    return typeof v === 'number' || typeof v === 'string' ? v : '';
+  };
+  const orden = [...filas].sort((a, b) => (k(a) < k(b) ? -1 : k(a) > k(b) ? 1 : 0));
+  return OK(paginar(desc ? orden.reverse() : orden, ctx.query));
+};
 
 /** 404 ProblemDetail del oraculo Java (ControladorGuaraniPersonas.noExiste) para un docente inexistente. */
 function docenteNoExiste(instancia: string): RespuestaCompat {
@@ -154,5 +177,17 @@ export const comisionesDeDocente: HandlerCompat = async (ctx) => {
 export const mesasDeDocente: HandlerCompat = async (ctx) => {
   const id = ctx.params['id_docente'] ?? '';
   if (docente(id) === undefined) return docenteNoExiste(`/guarani/rest/v1/docentes/${id}/mesas`);
-  return OK(MESAS_DOCENTE[id] ?? []);
+  // Port de DatosSinteticosPersonas.MESAS + ControladorGuaraniPersonas.rolDe (antes se leia un mapa legacy de ids 2001).
+  const llamados = LLAMADOS_DOCENTE_JAVA[enteroJava(id) ?? -1] ?? [];
+  return OK(
+    llamados.map((l) => ({
+      rol: l.rol,
+      llamado_mesa: { llamado_mesa: l.llamado, fecha: l.fecha, hora_inicio: l.inicio, hora_finalizacion: l.fin, cupo: l.cupo, mesa_examen: null },
+    })),
+  );
+};
+
+const LLAMADOS_DOCENTE_JAVA: Readonly<Record<number, readonly { llamado: number; fecha: string; inicio: string; fin: string; cupo: number; rol: string }[]>> = {
+  101: [{ llamado: 5001, fecha: '2027-03-15', inicio: '09:00', fin: '11:00', cupo: 30, rol: 'PRESIDENTE' }],
+  103: [{ llamado: 5002, fecha: '2027-03-18', inicio: '14:00', fin: '16:00', cupo: 25, rol: 'VOCAL' }],
 };

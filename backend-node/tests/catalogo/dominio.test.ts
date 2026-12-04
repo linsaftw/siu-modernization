@@ -87,9 +87,9 @@ describe('comision: cuatrimestre, horas y dias (OfertaIntegrationTest.validaComi
 describe('turnos y franjas (OfertaService.listarTurnos)', () => {
   it('lista MANANA, TARDE, NOCHE con franjas fijas y etiquetas', () => {
     expect(listarTurnos()).toEqual([
-      { codigo: 'MANANA', etiqueta: 'Manana', horaInicio: '08:00', horaFin: '10:30' },
-      { codigo: 'TARDE', etiqueta: 'Tarde', horaInicio: '14:00', horaFin: '16:30' },
-      { codigo: 'NOCHE', etiqueta: 'Noche', horaInicio: '18:30', horaFin: '21:00' },
+      { codigo: 'MANANA', etiqueta: 'Manana', horaInicio: '08:00:00', horaFin: '10:30:00' },
+      { codigo: 'TARDE', etiqueta: 'Tarde', horaInicio: '14:00:00', horaFin: '16:30:00' },
+      { codigo: 'NOCHE', etiqueta: 'Noche', horaInicio: '18:30:00', horaFin: '21:00:00' },
     ]);
   });
 

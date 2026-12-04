@@ -14,7 +14,9 @@ import {
   quitarComision,
 } from '../v1/cursos.js';
 import {
+  agendaPersona,
   comisionesDeDocente,
+  listarDocentes,
   listarPersonas,
   mesasDeDocente,
   obtenerDocente,
@@ -38,11 +40,9 @@ import {
 } from './inscripcionesV2.js';
 import {
   actividadesPlanVersionSintetica,
-  agendaPersonaSintetica,
   cursosSintetico,
   datosAnaliticoSintetico,
   datosPersonalesSintetico,
-  docentesSintetico,
   ofertaCursosSintetica,
   planesVersionesSintetico,
 } from './sinteticoV2G21Handlers.js';
@@ -83,19 +83,26 @@ const info: Definicion = {
   }),
 };
 
-const propuestasListar: Definicion = {
-  estado: 'parcial',
-  nota: 'lista datos sembrados del tenant; forma Propuesta del spec no validada campo a campo',
-  ejecutar: async (ctx) => {
-    const filas = await ctx.propuestas.listar(ctx.tx, ctx.tenantId);
-    return { status: 200, body: filas.map((f) => f.datos) };
-  },
-};
-
 /** Propuestas del seed Java AlmacenPropuestasGuarani (solo 1001 y 1002), forma comoV2. */
 const PROPUESTAS_JAVA_V2: Readonly<Record<string, Readonly<Record<string, string | number>>>> = {
   '1001': { propuesta: 1001, propuesta_nombre_abreviado: 'TecDatos', plan: 3001, plan_cobrable: 'S', nro_transaccion: 9001 },
   '1002': { propuesta: 1002, propuesta_nombre_abreviado: 'Redes', plan: 3002, plan_cobrable: 'N', nro_transaccion: 9002 },
+};
+
+/** Listado v2: forma PropuestaV2 del oraculo Java, ordenado por +propuesta_nombre (ControladorPropuestasGuarani.listarPropuestas). */
+const NOMBRE_PROPUESTA_V2: Readonly<Record<string, string>> = {
+  '1001': 'Tecnicatura sintetica en Datos',
+  '1002': 'Curso sintetico de Redes',
+};
+const propuestasListar: Definicion = {
+  estado: 'parcial',
+  nota: 'forma PropuestaV2 del seed Java (1001 y 1002) ordenada por nombre; sin filtros del spec',
+  ejecutar: async () => ({
+    status: 200,
+    body: Object.keys(PROPUESTAS_JAVA_V2)
+      .sort((a, b) => ((NOMBRE_PROPUESTA_V2[a] ?? '') < (NOMBRE_PROPUESTA_V2[b] ?? '') ? -1 : 1))
+      .map((k) => PROPUESTAS_JAVA_V2[k]),
+  }),
 };
 
 const CODIGO_NO_EXISTE = 'COMPAT_RECURSO_NO_EXISTE';
@@ -350,7 +357,7 @@ const DEFINICIONES: Readonly<Record<string, Definicion>> = {
   'GET /guarani/rest/v2/cursos': sintetica(NOTA_SEMILLA_G21, async () => cursosSintetico()),
   'GET /guarani/rest/v2/cursos/{id_curso}': { estado: 'parcial', nota: NOTA_V1, ejecutar: conDetalleJava(desdeV1(obtenerCurso), cursoNoExiste) },
   'GET /guarani/rest/v2/cursos/{id_curso}/alumnos': { estado: 'parcial', nota: NOTA_V1, ejecutar: conDetalleJava(desdeV1(alumnosDeCurso), cursoNoExiste) },
-  'GET /guarani/rest/v2/docentes': sintetica(NOTA_SEMILLA_G21, async () => docentesSintetico()),
+  'GET /guarani/rest/v2/docentes': reusada(listarDocentes),
   'GET /guarani/rest/v2/docentes/{id_docente}': reusada(obtenerDocente),
   'GET /guarani/rest/v2/docentes/{id_docente}/comisiones': reusada(comisionesDeDocente),
   'GET /guarani/rest/v2/docentes/{id_docente}/mesas': reusada(mesasDeDocente),
@@ -359,7 +366,7 @@ const DEFINICIONES: Readonly<Record<string, Definicion>> = {
   'GET /guarani/rest/v2/inscripciones/{id_inscripcion}': reusada(h('inscripcionPorId'), NOTA_INSC),
   'GET /guarani/rest/v2/oferta-cursos': sintetica(NOTA_SEMILLA_G21, async () => ofertaCursosSintetica()),
   'GET /guarani/rest/v2/personas': reusada(listarPersonas),
-  'GET /guarani/rest/v2/personas/{persona}/agenda': sintetica(NOTA_SEMILLA_G21, async (ctx, req) => agendaPersonaSintetica(ctx, req)),
+  'GET /guarani/rest/v2/personas/{persona}/agenda': reusada(agendaPersona),
   'GET /guarani/rest/v2/personas/{persona}/datosanalitico': sintetica(NOTA_SEMILLA_G21, async (ctx, req) => datosAnaliticoSintetico(ctx, req)),
   'GET /guarani/rest/v2/personas/{persona}/datospersonales': sintetica(NOTA_SEMILLA_G21, async (ctx, req) => datosPersonalesSintetico(ctx, req)),
   'GET /guarani/rest/v2/planes-versiones': sintetica(NOTA_SEMILLA_G21, async () => planesVersionesSintetico()),
