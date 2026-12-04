@@ -1,0 +1,9 @@
+{
+  "POST /api/demo/v1/inscripcion/solicitudes": {
+    "ofertaId": "OF-QA-DIFF-1"
+  },
+  "POST /api/demo/v1/acceso/sesiones": {
+    "usuario": "SYN-QA-ALUMNO-1",
+    "clave": "SYN-QA-CLAVE-NO-REAL"
+  }
+}
