@@ -45,9 +45,11 @@ public class InscripcionController {
 
 	@GetMapping("/ofertas")
 	public List<OfertaDto> ofertas(Authentication auth, @RequestParam(defaultValue = "0") int page,
-			@RequestParam(defaultValue = "20") int size) {
+			@RequestParam(defaultValue = "20") int size,
+			@RequestParam(name = "carreraId", required = false) String carreraId) {
 		IdentidadAlumno quien = identidad(auth);
-		return servicio.ofertas(quien, pagina(page), tamano(size)).stream().map(OfertaDto::de).toList();
+		String carrera = carreraId == null || carreraId.isBlank() ? null : carreraId.trim();
+		return servicio.ofertas(quien, carrera, pagina(page), tamano(size)).stream().map(OfertaDto::de).toList();
 	}
 
 	/**
@@ -64,7 +66,8 @@ public class InscripcionController {
 			throw new InscripcionException(HttpStatus.BAD_REQUEST, "idempotency_key_invalida",
 					"Idempotency-Key es obligatorio: 1 a 128 caracteres A-Z, a-z, 0-9, '.', '_', ':', '-'.");
 		}
-		Resultado resultado = servicio.inscribir(quien, cuerpo.ofertaId().trim(), clave);
+		String carrera = cuerpo.carreraId() == null || cuerpo.carreraId().isBlank() ? null : cuerpo.carreraId().trim();
+		Resultado resultado = servicio.inscribir(quien, cuerpo.ofertaId().trim(), carrera, clave);
 		ResponseEntity.BodyBuilder respuesta = ResponseEntity.status(resultado.httpStatus());
 		if (resultado.reproducido()) {
 			respuesta.header("Idempotent-Replayed", "true");

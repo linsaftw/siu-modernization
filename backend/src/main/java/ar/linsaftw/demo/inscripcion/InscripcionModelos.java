@@ -10,7 +10,7 @@ final class InscripcionModelos {
 	}
 
 	record Oferta(String ofertaId, String codigo, String nombre, int cupoTotal, int cupoOcupado, boolean abierta,
-			OffsetDateTime bajaHasta) {
+			OffsetDateTime bajaHasta, String carreraId) {
 
 		int lugaresLibres() {
 			return cupoTotal - cupoOcupado;
@@ -22,14 +22,15 @@ final class InscripcionModelos {
 			OffsetDateTime creadaAt, OffsetDateTime canceladaAt) {
 	}
 
-	record Recibo(long id, UUID solicitudId, String tipo, OffsetDateTime eventoAt, String contenido, String sha256) {
+	record Recibo(long id, String numeroRecibo, UUID solicitudId, String tipo, OffsetDateTime eventoAt, String contenido,
+			String sha256) {
 	}
 
 	record Espera(long id, String institucionId, String ofertaId, String alumnoId, String estado) {
 	}
 
 	record Idempotencia(String hashCuerpo, Integer httpStatus, String estado, String ofertaId, UUID solicitudId,
-			Long esperaId, Integer posicionEspera) {
+			Long esperaId, Integer posicionEspera, String numeroRecibo) {
 	}
 
 }
