@@ -6,8 +6,8 @@
  */
 import { AppError } from '../../platform/http/errors.js';
 import { withTransaction, type ConnectablePool } from '../../platform/db/pool.js';
-import type { ClaveHasher } from '../../platform/auth/clave.js';
-import type { LimitadorTasa } from '../../platform/auth/limitador.js';
+import type { ClaveHasher } from './clave-hasher.js';
+import type { LimitadorTasa } from './limitador-tasa.js';
 import type { PrincipalAcceso } from '../../platform/auth/principal.js';
 import * as repo from './repositorio.js';
 
@@ -73,7 +73,7 @@ export class ServicioAcceso {
   }
 
   private async limitar(accion: string, valor: string, maximo: number): Promise<void> {
-    const permitido = await this.limitador.permitir(accion, valor, maximo, this.limites.ventanaLoginSegundos);
+    const permitido = await this.limitador.permitir(accion, valor, maximo, this.limites.ventanaLoginSegundos * 1000);
     if (!permitido) {
       throw new AppError(429, 'DEMASIADOS_INTENTOS',
         'Demasiados intentos. Espere antes de volver a intentar.',

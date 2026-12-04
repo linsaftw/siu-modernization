@@ -171,7 +171,7 @@ export class ServicioPreinscripcion {
     });
   }
 
-  confirmacion(titular: string, id: string): Promise<ConfirmacionVista> {
+  obtenerConfirmacion(titular: string, id: string): Promise<ConfirmacionVista> {
     return withTransaction(this.pool, async (tx) => {
       const borrador = await this.cargar(tx, titular, id, false);
       if (borrador.estado !== ESTADO_ENVIADA) {

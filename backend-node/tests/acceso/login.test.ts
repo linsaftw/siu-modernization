@@ -6,8 +6,8 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { describe, expect, it, beforeEach } from 'vitest';
 import type { ConnectablePool, ReleasableClient } from '../../src/platform/db/pool.js';
-import type { ClaveHasher } from '../../src/platform/auth/clave.js';
-import type { LimitadorTasa } from '../../src/platform/auth/limitador.js';
+import type { ClaveHasher } from '../../src/modules/acceso/clave-hasher.js';
+import type { LimitadorTasa } from '../../src/modules/acceso/limitador-tasa.js';
 import { errorToResponse } from '../../src/platform/http/errors.js';
 import { AlmacenSesiones, NOMBRE_COOKIE_SESION } from '../../src/platform/auth/sesion.js';
 import { accesoPlugin, BASE_ACCESO } from '../../src/modules/acceso/index.js';

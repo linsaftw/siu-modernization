@@ -19,14 +19,14 @@ const admin: PrincipalAcceso = { id: 2n, institucionId: 7n, usuario: 'admin.a', 
 
 describe('ReglasAccesoTest (port)', () => {
   it('politicaRechazaClavesCortasComunesYConNombreDeUsuario', () => {
-    expect(() => validarClave('alumno.a', 'corta')).toThrow(AccesoError);
-    expect(() => validarClave('alumno.a', 'password1234')).toThrow(AccesoError);
-    expect(() => validarClave('alumno.a', 'xx-alumno.a-2027')).toThrow(AccesoError);
+    expect(() => validarClave('alumno.a', 'corta')).toThrow(AccesoError as never);
+    expect(() => validarClave('alumno.a', 'password1234')).toThrow(AccesoError as never);
+    expect(() => validarClave('alumno.a', 'xx-alumno.a-2027')).toThrow(AccesoError as never);
   });
 
   it('politicaRechazaMasDe72BytesUtf8', () => {
     const ene = 'ñ'.repeat(37);
-    expect(() => validarClave('docente.a', ene)).toThrow(AccesoError);
+    expect(() => validarClave('docente.a', ene)).toThrow(AccesoError as never);
   });
 
   it('politicaAceptaClaveDeDemo', () => {
@@ -57,11 +57,11 @@ describe('ReglasAccesoTest (port)', () => {
 describe('politica de clave: limites de caracteres y bytes (nuevo)', () => {
   it('cuenta puntos de codigo, no unidades UTF-16 (12 caracteres exactos pasan)', () => {
     expect(() => validarClave('alumno.a', 'ñññññññññññññ')).not.toThrow();
-    expect(() => validarClave('alumno.a', 'ñ'.repeat(11))).toThrow(AccesoError);
+    expect(() => validarClave('alumno.a', 'ñ'.repeat(11))).toThrow(AccesoError as never);
   });
 
   it('una clave vacia o nula se rechaza con CLAVE_NO_VALIDA', () => {
-    expect(() => validarClave('alumno.a', null)).toThrow(AccesoError);
+    expect(() => validarClave('alumno.a', null)).toThrow(AccesoError as never);
     try {
       validarClave('alumno.a', '');
     } catch (e) {

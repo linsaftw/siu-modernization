@@ -5,7 +5,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
-  HAY_DB, abrirEntornoNotas, crearActa, crearEscala, nuevaInstitucion, peticion, sesion, type EntornoNotas,
+  HAY_DB, abrirEntornoNotas, crearActa, crearEscala, peticion, sesion, type EntornoNotas,
 } from './db.js';
 
 const BASE = '/api/demo/v1/notas';

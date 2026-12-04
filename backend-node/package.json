@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "ajv": "^8",
+    "bcryptjs": "^3.0.3",
     "fastify": "^5",
     "pg": "^8",
     "pino": "^9"

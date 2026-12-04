@@ -69,7 +69,7 @@ export async function peticion(
   if (cuerpo !== undefined) {
     headers['content-type'] = 'application/json';
   }
-  const r = await entorno.app.inject({ method: metodo, url, headers, payload: cuerpo });
+  const r = await entorno.app.inject({ method: metodo, url, headers, ...(cuerpo !== undefined ? { payload: cuerpo } : {}) });
   let json: unknown = undefined;
   try {
     json = JSON.parse(r.body) as unknown;

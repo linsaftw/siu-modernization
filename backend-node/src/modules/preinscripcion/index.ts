@@ -106,7 +106,7 @@ const preinscripcionPlugin: FastifyPluginAsync<PreinscripcionOpciones> = async (
   app.get(`${BASE_PREINSCRIPCION}/:id/confirmacion`, async (request) => {
     const quien = titular(request);
     const id = parametroUuid(request);
-    return servicio.confirmacion(quien, id);
+    return servicio.obtenerConfirmacion(quien, id);
   });
 };
 

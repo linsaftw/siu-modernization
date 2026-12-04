@@ -8,8 +8,8 @@
 import type { FastifyInstance, FastifyPluginAsync, FastifyRequest } from 'fastify';
 import { AppError } from '../../platform/http/errors.js';
 import type { ConnectablePool } from '../../platform/db/pool.js';
-import type { ClaveHasher } from '../../platform/auth/clave.js';
-import type { LimitadorTasa } from '../../platform/auth/limitador.js';
+import type { ClaveHasher } from './clave-hasher.js';
+import type { LimitadorTasa } from './limitador-tasa.js';
 import type { PrincipalAcceso } from '../../platform/auth/principal.js';
 import {
   AlmacenSesiones,
