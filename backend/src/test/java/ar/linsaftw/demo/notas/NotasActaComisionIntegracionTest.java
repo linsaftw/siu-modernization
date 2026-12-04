@@ -20,6 +20,8 @@ class NotasActaComisionIntegracionTest extends NotasIntegracionBase {
 
 	private static final String BASE = "/api/demo/v1/notas";
 	private static final String DOCENTE_TITULAR = "docente.a";
+	/** Tenant real del docente en acc_usuario (el id lo asigna la identidad, no es fijo). */
+	private long inst;
 
 	@Test
 	void actaPorComisionRespetaRolYAsignacionYExponeSeudonimos() throws Exception {
@@ -27,14 +29,15 @@ class NotasActaComisionIntegracionTest extends NotasIntegracionBase {
 				SELECT id::text FROM catalogo_comision WHERE docente_usuario = ? ORDER BY id LIMIT 1
 				""", String.class, DOCENTE_TITULAR);
 		assertNotNull(comision, "El seed demo debe asignar comisiones a docente.a");
+		inst = jdbc.queryForObject("SELECT institucion_id FROM acc_usuario WHERE usuario = ?", Long.class, DOCENTE_TITULAR);
 		String otraComision = jdbc.queryForObject("""
 				SELECT id::text FROM catalogo_comision WHERE docente_usuario IS DISTINCT FROM ? ORDER BY id LIMIT 1
 				""", String.class, DOCENTE_TITULAR);
 
-		Authentication admin = sesion("admin-a", INSTITUCION_A, "ADMIN");
-		Authentication docente = sesion(DOCENTE_TITULAR, INSTITUCION_A, "DOCENTE");
-		Authentication docenteAjeno = sesion("docente-b", INSTITUCION_A, "DOCENTE");
-		Authentication alumno = sesion("alumno.a", INSTITUCION_A, "ALUMNO");
+		Authentication admin = sesion("admin-a", inst, "ADMIN");
+		Authentication docente = sesion(DOCENTE_TITULAR, inst, "DOCENTE");
+		Authentication docenteAjeno = sesion("docente-b", inst, "DOCENTE");
+		Authentication alumno = sesion("alumno.a", inst, "ALUMNO");
 
 		String inscripcion = UUID.randomUUID().toString();
 		registrarInscripcion(inscripcion, "alumno.a", comision);
@@ -89,10 +92,10 @@ class NotasActaComisionIntegracionTest extends NotasIntegracionBase {
 		jdbc.update("""
 				INSERT INTO inscripcion_oferta (institucion_id, oferta_id, codigo, nombre, cupo_total, cupo_ocupado, abierta)
 				VALUES (?, ?, ?, ?, 40, 1, true)
-				""", INSTITUCION_A.toString(), comision, "COM-" + comision, "Oferta sintetica de prueba");
+				""", String.valueOf(inst), comision, "COM-" + comision, "Oferta sintetica de prueba");
 		jdbc.update("""
 				INSERT INTO inscripcion_solicitud (id, institucion_id, alumno_id, oferta_id, estado, origen, creada_at)
 				VALUES (CAST(? AS uuid), ?, ?, ?, 'CONFIRMADA', 'DIRECTA', now())
-				""", inscripcionId, INSTITUCION_A.toString(), alumno, comision);
+				""", inscripcionId, String.valueOf(inst), alumno, comision);
 	}
 }

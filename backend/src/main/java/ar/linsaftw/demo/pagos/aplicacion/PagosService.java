@@ -180,16 +180,23 @@ public class PagosService {
 		repo.insertarDocumento(orden.id(), doc.numero(), doc.sha256(), ahora);
 	}
 
-	/** Operaciones fixture del sandbox (lectura para administracion y analisis). */
+	/**
+	 * Operaciones fixture del sandbox de la institucion de la sesion (lectura para administracion y analisis).
+	 * El tenant sale de la sesion (acc_institucion.id), nunca del request. Sin codigo asociado: lista vacia.
+	 */
 	@Transactional(readOnly = true)
-	public List<PagosRepositorio.OperacionSandbox> operacionesSandbox() {
-		return repo.listarOperaciones();
+	public List<PagosRepositorio.OperacionSandbox> operacionesSandbox(long institucionSesion) {
+		return repo.codigoInstitucion(institucionSesion)
+				.map(repo::listarOperaciones)
+				.orElse(List.of());
 	}
 
-	/** Asientos contables del sandbox (lectura para administracion y analisis). */
+	/** Asientos contables del sandbox de la institucion de la sesion (lectura para administracion y analisis). */
 	@Transactional(readOnly = true)
-	public List<PagosRepositorio.AsientoSandbox> asientosSandbox() {
-		return repo.listarAsientos();
+	public List<PagosRepositorio.AsientoSandbox> asientosSandbox(long institucionSesion) {
+		return repo.codigoInstitucion(institucionSesion)
+				.map(repo::listarAsientos)
+				.orElse(List.of());
 	}
 
 	@Transactional(readOnly = true)

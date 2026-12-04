@@ -247,23 +247,34 @@ public class PagosRepositorio {
 	}
 
 	/** Lectura de operaciones fixture (sandbox) para la conciliacion de administracion. */
-	public List<OperacionSandbox> listarOperaciones() {
+	public Optional<String> codigoInstitucion(long institucionId) {
+		return jdbc.sql("SELECT codigo FROM acc_institucion WHERE id = :id")
+				.param("id", institucionId)
+				.query((rs, n) -> rs.getString("codigo"))
+				.optional();
+	}
+
+	public List<OperacionSandbox> listarOperaciones(String institucionCodigo) {
 		return jdbc.sql("""
 				SELECT id, referencia, monto, moneda, estado FROM pago_orden
+				WHERE institucion_codigo = :codigo
 				ORDER BY creado_en, referencia
 				""")
+				.param("codigo", institucionCodigo)
 				.query((rs, n) -> new OperacionSandbox(rs.getObject("id", UUID.class), rs.getString("referencia"),
 						rs.getBigDecimal("monto"), rs.getString("moneda").trim(), rs.getString("estado")))
 				.list();
 	}
 
 	/** Lectura de asientos contables del sandbox, con la referencia de la orden acreditada. */
-	public List<AsientoSandbox> listarAsientos() {
+	public List<AsientoSandbox> listarAsientos(String institucionCodigo) {
 		return jdbc.sql("""
 				SELECT o.referencia, a.monto FROM pago_asiento a
 				JOIN pago_orden o ON o.id = a.orden_id
+				WHERE o.institucion_codigo = :codigo
 				ORDER BY a.fecha, o.referencia
 				""")
+				.param("codigo", institucionCodigo)
 				.query((rs, n) -> new AsientoSandbox(rs.getString("referencia"), rs.getBigDecimal("monto")))
 				.list();
 	}

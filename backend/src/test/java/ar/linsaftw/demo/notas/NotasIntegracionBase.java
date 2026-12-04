@@ -37,8 +37,8 @@ import org.testcontainers.utility.DockerImageName;
 @Testcontainers
 abstract class NotasIntegracionBase {
 
-	static final UUID INSTITUCION_A = UUID.fromString("0a000000-0000-4000-8000-00000000000a");
-	static final UUID INSTITUCION_B = UUID.fromString("0b000000-0000-4000-8000-00000000000b");
+	static final long INSTITUCION_A = 10L;
+	static final long INSTITUCION_B = 11L;
 
 	@Container
 	static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer(DockerImageName.parse("postgres:17"));
@@ -58,7 +58,7 @@ abstract class NotasIntegracionBase {
 
 	private static final Pattern ID = Pattern.compile("\"id\":\"([0-9a-f-]{36})\"");
 
-	protected static Authentication sesion(String usuario, UUID institucion, String... roles) {
+	protected static Authentication sesion(String usuario, long institucion, String... roles) {
 		List<GrantedAuthority> autoridades = new ArrayList<>();
 		for (String rol : roles) {
 			autoridades.add(new SimpleGrantedAuthority("ROLE_" + rol));

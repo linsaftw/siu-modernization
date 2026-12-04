@@ -134,7 +134,7 @@ public class NotasService {
 	@Transactional(readOnly = true)
 	public ActaComisionRespuesta actaDeComision(NotasActor actor, String comisionId, String periodo) {
 		actor.exigir(ROL_DOCENTE, ROL_ADMIN);
-		if (!actor.tiene(ROL_ADMIN) && !docenteDeComision(actor.id(), comisionId)) {
+		if (!actor.tiene(ROL_ADMIN) && !docenteDeComision(actor, comisionId)) {
 			throw NotasException.de(HttpStatus.FORBIDDEN, "COMISION_NO_ASIGNADA",
 					"La comision no esta asignada al docente de la sesion.");
 		}
@@ -150,7 +150,7 @@ public class NotasService {
 		int decimales = escala.getDecimales();
 		List<Calificacion> filas = calificaciones.findByActaIdAndInstitucionIdOrderByInscripcionIdAsc(acta.getId(),
 				actor.institucionId());
-		Map<String, String> alumnos = alumnosDeInscripciones(actor.institucionId(),
+		Map<String, String> alumnos = alumnosDeInscripciones(actor.institucionCodigo(),
 				filas.stream().map(Calificacion::getInscripcionId).toList());
 		List<AlumnoActaRespuesta> vista = filas.stream().map(c -> {
 			String legajo = alumnos.getOrDefault(c.getInscripcionId(), c.getInscripcionId());
@@ -165,19 +165,25 @@ public class NotasService {
 				vista);
 	}
 
-	private boolean docenteDeComision(String usuario, String comisionId) {
+	/**
+	 * La comision es del docente solo si su docente_usuario es el usuario de la sesion y ese usuario
+	 * pertenece a la institucion de la sesion (catalogo_comision no tiene tenant propio).
+	 */
+	private boolean docenteDeComision(NotasActor actor, String comisionId) {
 		return jdbc.sql("""
-				SELECT COUNT(*) FROM catalogo_comision
-				WHERE id::text = :comision AND docente_usuario = :usuario
+				SELECT COUNT(*) FROM catalogo_comision c
+				JOIN acc_usuario u ON u.usuario = c.docente_usuario
+				WHERE c.id::text = :comision AND c.docente_usuario = :usuario AND u.institucion_id = :institucion
 				""")
 				.param("comision", comisionId)
-				.param("usuario", usuario)
+				.param("usuario", actor.id())
+				.param("institucion", actor.institucion())
 				.query(Long.class)
 				.single() > 0;
 	}
 
 	/** Mapa inscripcionId -> alumno_id (seudonimo) de la solicitud de inscripcion, filtrado por tenant. */
-	private Map<String, String> alumnosDeInscripciones(UUID institucion, List<String> inscripciones) {
+	private Map<String, String> alumnosDeInscripciones(String institucion, List<String> inscripciones) {
 		Map<String, String> mapa = new HashMap<>();
 		if (inscripciones.isEmpty()) {
 			return mapa;
@@ -187,7 +193,7 @@ public class NotasService {
 				FROM inscripcion_solicitud
 				WHERE institucion_id = :institucion AND id::text IN (:ids)
 				""")
-				.param("institucion", institucion.toString())
+				.param("institucion", institucion)
 				.param("ids", inscripciones)
 				.query((rs, n) -> Map.entry(rs.getString("inscripcion"), rs.getString("alumno_id")))
 				.list()

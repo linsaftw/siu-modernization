@@ -1,8 +1,10 @@
 import path from 'node:path'
-import { expect, type Page, type TestInfo } from '@playwright/test'
+import { expect, request as apiRequest, type APIRequestContext, type Page, type TestInfo } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 // Utilidades compartidas por las suites e2e. Datos 100% sintéticos del demo.
+
+const API = '/api/demo/v1'
 
 export const CLAVE_DEMO = process.env.E2E_CLAVE ?? 'Clave-Sintetica-2027!'
 export const CUENTA = {
@@ -34,6 +36,52 @@ export async function sinDesbordeHorizontal(page: Page): Promise<void> {
   const anchoDocumento = await page.evaluate(() => document.documentElement.scrollWidth)
   const anchoVentana = page.viewportSize()?.width ?? 0
   expect(anchoDocumento, 'desborde horizontal').toBeLessThanOrEqual(anchoVentana)
+}
+
+async function postConCsrf(ctx: APIRequestContext, ruta: string, data: unknown) {
+  const csrf = await ctx.get(`${API}/acceso/csrf`)
+  if (!csrf.ok()) throw new Error(`csrf HTTP ${csrf.status()}`)
+  const token = (await csrf.json()) as { nombreCabecera: string; token: string }
+  return ctx.post(`${API}${ruta}`, { headers: { [token.nombreCabecera]: token.token }, data })
+}
+
+// Las comisiones tienen id numérico (catalogo_comision.id): "c1" no existe. Devuelve una comisión real
+// del docente sintético y crea escala y acta por API si todavía no hay acta (seed 2027 no las carga).
+export async function prepararActaDemo(baseURL: string | undefined): Promise<string> {
+  const docente = await apiRequest.newContext({ baseURL, storageState: archivoSesion('docente') })
+  const admin = await apiRequest.newContext({ baseURL, storageState: archivoSesion('admin') })
+  try {
+    const oferta = await docente.get(`${API}/catalogo/docentes/me/comisiones`)
+    if (!oferta.ok()) throw new Error(`oferta docente HTTP ${oferta.status()}`)
+    const { comisiones } = (await oferta.json()) as { comisiones: { id: string }[] }
+    const comisionId = comisiones[0]?.id
+    if (!comisionId) throw new Error(`${CUENTA.docente} no tiene comisiones (seed 2027)`)
+
+    const existente = await docente.get(`${API}/notas/comisiones/${encodeURIComponent(comisionId)}/acta`)
+    if (existente.ok()) return comisionId
+
+    const escala = await postConCsrf(admin, '/notas/escalas', {
+      nombre: 'Escala e2e sintetica',
+      minimo: 0,
+      maximo: 10,
+      decimales: 2,
+      notaAprobacion: 6,
+    })
+    if (!escala.ok()) throw new Error(`crear escala HTTP ${escala.status()}`)
+    const { id: escalaId } = (await escala.json()) as { id: string }
+
+    const acta = await postConCsrf(docente, '/notas/actas', {
+      comisionId,
+      periodo: 'E2E-2027',
+      escalaId,
+      inscripcionIds: ['e2e-insc-001', 'e2e-insc-002', 'e2e-insc-003'],
+    })
+    if (!acta.ok()) throw new Error(`crear acta HTTP ${acta.status()}`)
+    return comisionId
+  } finally {
+    await docente.dispose()
+    await admin.dispose()
+  }
 }
 
 // Registra errores de página no capturados y de consola (salvo los HTTP esperados de la API).

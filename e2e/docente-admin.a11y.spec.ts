@@ -1,18 +1,36 @@
 import { expect, test } from '@playwright/test'
-import { archivoSesion, axeWcag22Aa, capturar, sinDesbordeHorizontal, vigilarErrores } from './support'
+import {
+  archivoSesion,
+  axeWcag22Aa,
+  capturar,
+  prepararActaDemo,
+  sinDesbordeHorizontal,
+  vigilarErrores,
+} from './support'
 
 // Pantallas docente/admin detrás de sesión (estado guardado por global-setup). Axe WCAG 2.2 AA, sin desborde, capturas.
 
 test.describe('docente', () => {
   test.use({ storageState: archivoSesion('docente') })
 
-  for (const { ruta, titulo, slug } of [
-    { ruta: '/docente/oferta', titulo: 'Mi oferta docente', slug: 'docente-oferta' },
-    { ruta: '/docente/comisiones/c1/acta', titulo: 'Acta de calificaciones', slug: 'docente-acta' },
+  // Id real de una comisión del docente sintético (catalogo_comision.id es numérico): se resuelve antes de los tests.
+  let comisionId = ''
+  test.beforeAll(async () => {
+    comisionId = await prepararActaDemo(test.info().project.use.baseURL)
+  })
+
+  for (const { etiqueta, ruta, titulo, slug } of [
+    { etiqueta: '/docente/oferta', ruta: () => '/docente/oferta', titulo: 'Mi oferta docente', slug: 'docente-oferta' },
+    {
+      etiqueta: '/docente/comisiones/:id/acta',
+      ruta: () => `/docente/comisiones/${comisionId}/acta`,
+      titulo: 'Acta de calificaciones',
+      slug: 'docente-acta',
+    },
   ]) {
-    test(`axe WCAG 2.2 AA sin violaciones: ${ruta}`, async ({ page }, testInfo) => {
+    test(`axe WCAG 2.2 AA sin violaciones: ${etiqueta}`, async ({ page }, testInfo) => {
       const errores = vigilarErrores(page)
-      await page.goto(ruta)
+      await page.goto(ruta())
       await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
       await capturar(page, testInfo, slug)
       const resultado = await axeWcag22Aa(page)
@@ -20,8 +38,8 @@ test.describe('docente', () => {
       expect(errores).toEqual([])
     })
 
-    test(`sin desborde horizontal en ${ruta}`, async ({ page }) => {
-      await page.goto(ruta)
+    test(`sin desborde horizontal en ${etiqueta}`, async ({ page }) => {
+      await page.goto(ruta())
       await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
       await sinDesbordeHorizontal(page)
     })

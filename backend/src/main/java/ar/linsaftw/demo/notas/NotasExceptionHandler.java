@@ -6,8 +6,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -22,6 +24,15 @@ public class NotasExceptionHandler {
 		detalle.setTitle(error.getStatus().getReasonPhrase());
 		detalle.setProperty("codigo", error.getCodigo());
 		return ResponseEntity.status(error.getStatus()).contentType(MediaType.APPLICATION_PROBLEM_JSON).body(detalle);
+	}
+
+	@ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+	public ResponseEntity<ProblemDetail> manejarSolicitudMalformada(Exception error) {
+		ProblemDetail detalle = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+				"La solicitud no se pudo leer o contiene un parametro invalido.");
+		detalle.setTitle(HttpStatus.BAD_REQUEST.getReasonPhrase());
+		detalle.setProperty("codigo", "SOLICITUD_INVALIDA");
+		return ResponseEntity.badRequest().contentType(MediaType.APPLICATION_PROBLEM_JSON).body(detalle);
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)

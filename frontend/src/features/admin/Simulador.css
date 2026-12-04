@@ -1,0 +1,33 @@
+/* Simulador: el fieldset no debe crecer al ancho minimo de la tabla (min-width:auto). */
+.simulador-fieldset {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding-inline: 0;
+}
+
+/* La tabla se desplaza dentro de su contenedor a 360 px y 768 px; no ensancha la pagina. */
+.simulador-scroll {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.simulador-scroll:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.simulador-scroll .panel-tabla th,
+.simulador-scroll .panel-tabla td {
+  min-width: 12ch;
+}
+
+.simulador-scroll .panel-input {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.panel-filtros > label {
+  min-width: 0;
+  max-width: 100%;
+}

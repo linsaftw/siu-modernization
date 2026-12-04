@@ -158,7 +158,7 @@ class PagosController {
 		if (!puedeAdministrar(auth)) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 		}
-		List<OperacionSandboxDto> operaciones = servicio.operacionesSandbox().stream()
+		List<OperacionSandboxDto> operaciones = servicio.operacionesSandbox(institucionDeSesion(auth)).stream()
 				.map(o -> new OperacionSandboxDto(o.id(), o.referencia(), aCentavos(o.monto()), o.moneda(),
 						estadoUi(o.estado())))
 				.toList();
@@ -171,7 +171,7 @@ class PagosController {
 		if (!puedeAdministrar(auth)) {
 			return ResponseEntity.status(HttpStatus.FORBIDDEN).build();
 		}
-		List<AsientoSandboxDto> asientos = servicio.asientosSandbox().stream()
+		List<AsientoSandboxDto> asientos = servicio.asientosSandbox(institucionDeSesion(auth)).stream()
 				.map(a -> new AsientoSandboxDto(a.referencia(), aCentavos(a.monto())))
 				.toList();
 		return ResponseEntity.ok(new AsientosSandboxRespuesta(asientos));
@@ -195,6 +195,16 @@ class PagosController {
 
 	private static boolean puedeVer(Authentication auth, OrdenPago orden) {
 		return orden.pagadorRef().equals(auth.getName()) || tieneRol(auth, ROL_ADMIN) || tieneRol(auth, ROL_ANALISTA);
+	}
+
+	/** Tenant de la sesion: autoridad INSTITUCION_&lt;id&gt; (acc_institucion.id). Sin ella no hay datos. */
+	private static long institucionDeSesion(Authentication auth) {
+		return auth.getAuthorities().stream()
+				.map(a -> a.getAuthority())
+				.filter(v -> v.startsWith("INSTITUCION_"))
+				.findFirst()
+				.map(v -> Long.parseLong(v.substring("INSTITUCION_".length())))
+				.orElseThrow(() -> PagosException.payloadInvalido("La sesion no tiene institucion asociada."));
 	}
 
 	private static boolean tieneRol(Authentication auth, String rol) {

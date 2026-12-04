@@ -258,6 +258,7 @@ export default function PreinscripcionPage() {
       {pasoRestaurado ? <AvisoEstado tipo="info">{pasoRestaurado}</AvisoEstado> : null}
       <ResumenErrores resumen={resumen} />
       {avisoError ? <AvisoEstado tipo="alerta">{avisoError}</AvisoEstado> : null}
+      {estadoCarreras ? <AvisoEstado tipo="alerta">{estadoCarreras}</AvisoEstado> : null}
 
       <form className="tarjeta formulario" onSubmit={siguiente} noValidate aria-labelledby="titulo-paso">
         <h2 id="titulo-paso" className="formulario__titulo">
@@ -348,7 +349,6 @@ export default function PreinscripcionPage() {
 
         {pasoActual.id === 'carrera' ? (
           <>
-            {estadoCarreras ? <AvisoEstado tipo="alerta">{estadoCarreras}</AvisoEstado> : null}
             {carreras === null && !estadoCarreras ? <p role="status">Cargando carreras…</p> : null}
             {carreras ? (
               <CampoSelect

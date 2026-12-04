@@ -1,6 +1,7 @@
 import { useId, useMemo, useState } from 'react'
 import { simular, type ComisionSimulada, type Escenario } from './simulador'
 import '../docente/panel.css'
+import './Simulador.css'
 
 type ComisionEditable = Record<keyof Omit<ComisionSimulada, 'id'>, string> & { id: string }
 
@@ -60,11 +61,18 @@ export default function Simulador() {
         Escenario ficticio. El resultado muestra brechas e incertidumbre; no define contrataciones ni decisiones laborales.
       </p>
 
-      <fieldset>
+      <fieldset className="simulador-fieldset">
         <legend>Comisiones del escenario</legend>
-        <div className="panel-tabla-wrap">
+        <div
+          className="panel-tabla-wrap simulador-scroll"
+          role="region"
+          aria-labelledby={`${id}-tabla`}
+          tabIndex={0}
+        >
           <table className="panel-tabla">
-            <caption className="sr-only">Comisiones editables del escenario</caption>
+            <caption className="sr-only" id={`${id}-tabla`}>
+              Comisiones editables del escenario
+            </caption>
             <thead>
               <tr>
                 {campos.map((c) => (

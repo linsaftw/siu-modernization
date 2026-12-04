@@ -17,10 +17,10 @@ filas:
     consumidor: "harness modern/diff (CLI 33, HTTP 155, DB 8, unit 12 artefactos)"
     auth: "NOT_RUN"
     personalizacion: "NOT_RUN"
-    status: FAIL
-    evidencia: "modern/diff/out/20261203T221453 (repo siu-toba-modern); report.json comparaciones[1]: 208 artefactos, 199 iguales, 9 distintos, 0 solo-lado"
-    detalle: "CLI 'todas': base exit 255 (Fatal: toba_clase_php::set_meta_clase() undefined en test_reflexion.php:82) vs candidato exit 1; resto de distintos en report.md"
-    siguiente: "reproducir los 9 distintos y clasificar: bug de shim, bug de producto o deriva aceptada (registrar en VERIFY-REAL-REGRESSIONS.md)"
+    status: PARTIAL
+    evidencia: "modern/diff/out/20261203T230002 (repo siu-toba-modern, base 6219e6127 = acb20a865+compat, integ 191fb6547, corrida 2026-12-03): 208 artefactos, 208 iguales, 0 distintos. Suite: modern/.artifacts/candidate/SUMMARY.txt y 3.4.3 (todas: 22 casos, 97 pasados, 4 fallados, excepciones 218 en v3.4.3 vs 123 en candidato)"
+    detalle: "Diferencial 208/208 iguales. Suite sin empeorar: pasados y fallados iguales; excepciones 123 (candidato) vs 218 (v3.4.3). Fallos preexistentes (tests obsoletos, ver modern/VERIFY-REAL-REGRESSIONS.md). Esquema, auth y personalizacion siguen NOT_RUN: por eso PARTIAL."
+    siguiente: "correr esquema/auth/personalizacion contra candidato; resolver mocks obsoletos (hilo, ef_*, set_meta_clase) en la unidad de tests; decidir guard de set_nivel() sobre false"
 
   - id: toba-3.5.2-determinismo-baseline
     producto: "SIU-Toba framework"
@@ -44,8 +44,8 @@ filas:
     consumidor: "harness modern/diff: no hay corrida en modern/diff/out para 3.4.3"
     auth: "NOT_RUN"
     personalizacion: "NOT_RUN"
-    status: NOT_RUN
-    evidencia: "sin evidencia de corrida; solo formula de ids verificada en fuente (modern/compat/ef-ids, 16 checks, exit 0)"
+    status: PARTIAL
+    evidencia: "modern/.artifacts/3.4.3/SUMMARY.txt (corrida 2026-12-03, baseline.sh 3.4.3, instalar rc=0, todas: 22/97/4/218). Formula de ids: modern/compat/ef-ids"
     siguiente: "correr modern/scripts/baseline.sh 3.4.3 via scripts/dev.sh toba V=3.4.3 y luego diff contra candidato"
 
   - id: ids-html-efs-formula
