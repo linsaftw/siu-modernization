@@ -1,25 +1,21 @@
 import { expect, test, type Page } from '@playwright/test'
-import { CLAVE_DEMO, CUENTA, axeWcag22Aa, capturar, sinDesbordeHorizontal, vigilarErrores } from './support'
+import { CLAVE_DEMO, axeWcag22Aa, capturar, cuentaAlumnoPara, sinDesbordeHorizontal, vigilarErrores } from './support'
 
 // G01 preinscripcion: wizard de 5 pasos contra el backend real (PreinscripcionControlador).
 // Datos 100% sinteticos. Requiere la cuenta alumno.a del seed 2027 y una carrera activa en el catalogo.
 
 const API = '/api/demo/v1'
 
-// El borrador y el envio son por usuario (alumno.a) y unicos por periodo: el flujo corre una sola vez por BD,
-// en serie y en un viewport. Los otros viewports se cubren en alumno.journeys (axe + sin desborde).
+// El borrador y el envio son por usuario: cada viewport usa su cuenta (cuentaAlumnoPara) y corre en serie.
 test.describe.configure({ mode: 'serial' })
-test.beforeEach(({}, info) => {
-  test.skip(info.project.name !== 'escritorio-1440', 'G01 wizard: una sola ejecucion por BD (escritorio-1440)')
-})
 
-async function iniciarSesionAlumno(page: Page): Promise<void> {
+async function iniciarSesionAlumno(page: Page, usuario: string): Promise<void> {
   const csrf = await page.request.get(`${API}/acceso/csrf`)
   expect(csrf.ok(), `csrf HTTP ${csrf.status()}`).toBeTruthy()
   const token = (await csrf.json()) as { nombreCabecera: string; token: string }
   const login = await page.request.post(`${API}/acceso/sesiones`, {
     headers: { 'Content-Type': 'application/json', [token.nombreCabecera]: token.token },
-    data: { usuario: CUENTA.alumno, clave: CLAVE_DEMO },
+    data: { usuario, clave: CLAVE_DEMO },
   })
   expect(login.ok(), `login alumno HTTP ${login.status()}`).toBeTruthy()
 }
@@ -29,9 +25,9 @@ async function avanzar(page: Page, titulo: string) {
   await expect(page.getByText(titulo, { exact: false })).toBeVisible()
 }
 
-test('G01 wizard: sin datos no avanza y explica por que', async ({ page }) => {
+test('G01 wizard: sin datos no avanza y explica por que', async ({ page }, testInfo) => {
   const errores = vigilarErrores(page)
-  await iniciarSesionAlumno(page)
+  await iniciarSesionAlumno(page, cuentaAlumnoPara(testInfo))
   await page.goto('/preinscripcion')
   await expect(page.getByRole('heading', { level: 1, name: /preinscripci/i })).toBeVisible()
   await page.getByRole('button', { name: 'Siguiente' }).click()
@@ -41,7 +37,7 @@ test('G01 wizard: sin datos no avanza y explica por que', async ({ page }) => {
 
 test('G01 wizard completo hasta recibo con numero PRE', async ({ page }, testInfo) => {
   const errores = vigilarErrores(page)
-  await iniciarSesionAlumno(page)
+  await iniciarSesionAlumno(page, cuentaAlumnoPara(testInfo))
   await page.goto('/preinscripcion')
   await expect(page.getByRole('heading', { level: 1, name: /preinscripci/i })).toBeVisible()
 

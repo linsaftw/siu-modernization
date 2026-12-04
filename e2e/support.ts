@@ -13,6 +13,18 @@ export const CUENTA = {
   alumno: 'alumno.a',
 } as const
 
+// Cada viewport tiene su propia cuenta de alumno (seed SemillaAccesoDemo): los flujos que mutan datos
+// (preinscripcion, inscripcion) corren en paralelo sin chocar ni necesitar skips.
+const CUENTA_ALUMNO_POR_PROYECTO: Record<string, string> = {
+  'movil-360': 'alumno.a.movil360',
+  'tablet-768': 'alumno.a.tablet768',
+  'escritorio-1440': 'alumno.a',
+}
+
+export function cuentaAlumnoPara(testInfo: TestInfo): string {
+  return CUENTA_ALUMNO_POR_PROYECTO[testInfo.project.name] ?? CUENTA.alumno
+}
+
 const RAIZ = path.resolve(__dirname, '..', '.artifacts')
 const DIR_CAPTURAS = path.join(RAIZ, 'screens', 'e2e')
 export const DIR_SESION = path.join(RAIZ, 'e2e', 'sesion')

@@ -289,6 +289,12 @@
     clip: rect(0 0 0 0);
   }
 
+  /* El caption se apila a todo el ancho; sin esto queda en una columna angosta de pocas palabras por linea. */
+  .ui-table caption {
+    display: block;
+    width: 100%;
+  }
+
   .ui-table td {
     border-bottom: 0;
     padding: var(--ui-space-1) var(--ui-space-3);
