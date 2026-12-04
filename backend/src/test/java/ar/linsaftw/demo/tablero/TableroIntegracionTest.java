@@ -109,20 +109,34 @@ class TableroIntegracionTest {
 	@Test
 	@WithMockUser(roles = "ANALISTA")
 	void institucionesNoSeCruzan() throws Exception {
-		Long cargosEsperados = jdbc.queryForObject(
-				"SELECT COALESCE(SUM(cargos), 0) FROM tab_dedicacion WHERE institucion = ? AND periodo = ?",
-				Long.class, "INST-DEMO-02", "2026-2");
 		MvcResult resultado = mvc.perform(get(BASE + "/dedicaciones")
 						.param("institucion", "INST-DEMO-02")
 						.param("periodo", "2026-2"))
 				.andExpect(status().isOk())
 				.andReturn();
 		JsonNode cuerpo = json.readTree(resultado.getResponse().getContentAsString());
+		int k = cuerpo.get("k").asInt();
+		// Los grupos con cargos < k se suprimen (no publican metricas): el total publicado debe
+		// coincidir con la suma de los grupos publicables de la misma institucion, no con la suma
+		// cruda que incluye grupos suprimidos.
+		Long cargosPublicables = jdbc.queryForObject(
+				"SELECT COALESCE(SUM(cargos), 0) FROM tab_dedicacion WHERE institucion = ? AND periodo = ? AND cargos >= ?",
+				Long.class, "INST-DEMO-02", "2026-2", k);
+		Integer filasEsperadas = jdbc.queryForObject(
+				"SELECT COUNT(*) FROM tab_dedicacion WHERE institucion = ? AND periodo = ?",
+				Integer.class, "INST-DEMO-02", "2026-2");
 		long cargosRespuesta = 0;
+		int filasRespuesta = 0;
 		for (JsonNode fila : cuerpo.get("filas")) {
-			cargosRespuesta += fila.get("metricas").get("cargos").asLong();
+			filasRespuesta++;
+			if (fila.get("suprimido").asBoolean()) {
+				assertThat(fila.get("metricas").get("cargos").isNull()).isTrue();
+			} else {
+				cargosRespuesta += fila.get("metricas").get("cargos").asLong();
+			}
 		}
-		assertThat(cargosRespuesta).isEqualTo(cargosEsperados);
+		assertThat(filasRespuesta).isEqualTo(filasEsperadas);
+		assertThat(cargosRespuesta).isEqualTo(cargosPublicables);
 	}
 
 	@Test
