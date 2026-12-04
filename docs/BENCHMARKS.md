@@ -1,15 +1,33 @@
 # Benchmarks
 
-Estado a 2026-12-04, HEAD `0e5b8b8` con cambios sin commit de inscripción (identidad de alumno, semilla, `benchmarks/**`). Corrida válida más reciente: `.artifacts/benchmarks/20261204T032946Z/`.
+Estado a 2026-12-04, HEAD `37f55df` con cambios sin commit de inscripción y `benchmarks/**`. Corrida válida más reciente: `.artifacts/benchmarks/20261204T035659Z/` (run.sh completo, exit 0).
 
-**Resultado de G03 (último cupo, 100 VUs, 1 cupo): medido, PASS.** Exactamente 1 solicitud `CONFIRMADA` en BD, `cupo_ocupado=1/1`, 0 sobreventa, 0 respuestas fuera de {201, 202, 409}.
-**Lectura 10 / 100 / 500 VUs: medida**, 0 % de fallos HTTP (corrida `20261204T032946Z`; la corrida anterior `20261204T025228Z` también se conserva abajo).
+**G03 real (último cupo, 100 VUs, 1 cupo libre de 30): medido, PASS.** Antes de la corrida la oferta tenía `cupo_ocupado=29/30`. Después: exactamente 1 solicitud `CONFIRMADA` nueva, `cupo_ocupado=30/30`, `lista_espera=99`, 0 sobreventa, 0 respuestas fuera de {201, 202, 409}.
+**Lectura 10 / 100 / 500 VUs: medida** en la corrida `20261204T035659Z`, 0 % de fallos HTTP, exit k6 0 en los seis niveles (calentamiento incluido). Nota: el throughput de esta corrida es menor que el de `20261204T032946Z` en las mismas condiciones; no hay repeticiones para dispersión.
 
-## G03 (último cupo) en la corrida `20261204T032946Z`
+## G03 (último cupo) en la corrida `20261204T035659Z`
 
-- Oferta `bench-g03-20261204t032946z` (tenant `INST-SINT-A`): `cupo_total=1`, antes `cupo_ocupado=0`, después `cupo_ocupado=1`.
-- BD tras la corrida: `inscripcion_solicitud` = `CONFIRMADA=1`; `inscripcion_lista_espera` = 99. Veredicto de `run.sh`: `G03 DB VERDICT: PASS confirmadas=1 cupo_ocupado/cupo_total=1/1`.
-- k6: `accepted(201)=1 waitlisted(202)=99 conflict(409)=0 unexpected=0 replay_mismatch=0`. Exit 0 (ningún threshold cruzado).
+- Oferta `bench-g03-20261204t035659z` (tenant `INST-SINT-A`): `cupo_total=30`, antes `cupo_ocupado=29` (`g03-last-seat.sh <id> 1 30`), después `30/30`.
+- BD tras la corrida: `CONFIRMADA=1`, `lista_espera=99`. Veredicto de `run.sh`: `G03 DB VERDICT: PASS confirmadas=1 cupo_ocupado/cupo_total=30/30 (0 sobreventa)`.
+- k6: `accepted(201)=1 waitlisted(202)=99 conflict(409)=0 unexpected=0 replay_mismatch=0`. Exit 0, `thresholds cruzados: ninguno`.
+- Latencia del POST de inscripción aislada por tag `scenario:g03` (200 POST: 100 primeros + 100 replay de la misma clave): p50 149.2 ms, p95 270.6 ms, p99 292.0 ms. Medida solo sobre esas peticiones, sin login/CSRF del setup.
+- Stack: proyecto `siu-bench`, app `127.0.0.1:18180`, web `127.0.0.1:18188`, límites de login altos (`benchmarks/compose.bench.yml`). Bajado con `down` sin `-v`.
+
+### Corrida fallida `20261204T035153Z` (causa encontrada y corregida)
+
+- G03 `unexpected=100` y 40 % de fallos HTTP (los 200 POST). Veredicto de BD: FAIL, `confirmadas=0`, `cupo_ocupado=29/30`.
+- Causa verificada: la clave `Idempotency-Key` era `g03-vu<N>-it<M>`, igual en cada corrida. El volumen `siu-bench-db` conserva claves de corridas anteriores, y el backend responde 422 `clave_con_otro_cuerpo` al reusar una clave con otro `ofertaId`. Reproducido a mano: `POST /inscripcion/solicitudes` con clave `probe-1` → 422; con clave nueva → 201.
+- Corrección: `benchmarks/k6/g03-last-seat.js` usa `${OFFERING_ID}-vu<N>-it<M>` (única por oferta y corrida).
+- Con esa corrección el POST se comporta bien (201 y 202 según cupo). Esto es un hallazgo de diseño: la unicidad de la clave no incluye el cuerpo ni la oferta; reusar una clave con otro cuerpo devuelve 422 y no se reprocesa. Es el comportamiento esperado por ADR 0003, no un defecto.
+
+### Correcciones de `benchmarks/run.sh` y del fixture
+
+1. `BASE_URL` por defecto `http://127.0.0.1:18180` (antes 18080, no coincidía con el stack `siu-bench`).
+2. Fixture G03 `g03-last-seat.sh <id> <libres> [total]`: deja `cupo_total - libres` ocupados antes de la corrida (`BENCH_G03_TOTAL`, por defecto 30).
+3. Veredicto de BD: exige `confirmadas == SEATS` y `cupo_ocupado == cupo_total` al final.
+4. La latencia del POST sale de `http_req_duration{scenario:g03}`. Para que k6 exporte ese submetric, el script define un threshold trivial `p(99)>0` (no falla nunca).
+5. Discrepancia del threshold `http_req_failed` (investigada, no es bug del harness): en el `summary.json` de k6 1.8, `thresholds` es `{"rate<0.01": false}` cuando el threshold NO se cruza. Así en `20261204T035659Z`: `value=0` y `rate<0.01: false`, y el log muestra `✓ 'rate<0.01' rate=0.00%`. `crossed()` lista solo los `true`.
+6. Campos k6 1.8 planos (`.med`, `.rate`, `.count`, `"p(95)"`); `.values` no existe en `--summary-export`.
 - Alumnos: 100 sintéticos `bench.alumnoNNN` (`benchmarks/fixtures/alumnos-g03.sql`, tenant institución 1, misma clave sintética que `alumno.a`), cada VU usa uno por sesión.
 - Latencia de las 500 peticiones HTTP del escenario (incluye 300 de setup: 100 logins + 2 CSRF por cuenta, y 200 POST): p50 124.1 ms, p95 617.8 ms, p99 676.6 ms, 0 % fallos. Medición sobre el mix completo, no solo sobre el POST: no es la latencia de inscripción aislada.
 - Recursos: `g03.stats` en la carpeta de la corrida (muestreo de `docker stats`).
@@ -35,7 +53,15 @@ Nota sobre el threshold `http_req_failed` (resuelto): en el `summary.json` de k6
 
 ## Lecturas: `GET` de catálogo y tablero (3 endpoints por iteración, 60 s medidos tras 15 s de calentamiento)
 
-Corrida `20261204T032946Z` (la más reciente, misma máquina y stack de bench):
+Corrida `20261204T035659Z` (la más reciente, misma máquina y stack de bench, run.sh completo):
+
+| VUs | requests | rps (k6) | p50 | p95 | p99 | fallos HTTP | exit k6 |
+|---|---|---|---|---|---|---|---|
+| 10 | 227 175 | 3 724 | 1.62 ms | 6.90 ms | 10.32 ms | 0.00 % (0 de 227 175) | 0 |
+| 100 | 392 109 | 6 449 | 10.96 ms | 40.54 ms | 68.67 ms | 0.00 % (0 de 392 109) | 0 |
+| 500 | 324 948 | 5 312 | 64.69 ms | 259.32 ms | 393.67 ms | 0.00 % (0 de 324 948) | 0 |
+
+Corrida `20261204T032946Z` (anterior, conservada):
 
 | VUs | requests | rps (k6) | p50 | p95 | p99 | fallos HTTP | exit k6 |
 |---|---|---|---|---|---|---|---|
@@ -75,12 +101,14 @@ Los valores de `rps` y los percentiles vienen del `summary.json` de cada nivel. 
 | `20261204T025228Z/` | G03 y lectura 10/100/500 | G03 NOT_RUN (401 `sin_identidad_alumno`); lectura medida, 0 % fallos | Lectura: sí. G03: no |
 | `20261204T032438Z/` | G03 y lectura | G03 `unexpected=100` (404 `oferta_no_encontrada`: tenant `1` en vez de `INST-SINT-A`); lectura medida | Lectura: sí. G03: no |
 | `20261204T032946Z/` | G03 y lectura 10/100/500 | G03 PASS: 1 confirmada, `cupo_ocupado=1/1`; lectura 0 % fallos | Sí (ambas) |
+| `20261204T035153Z/` | G03 y lectura | G03 FAIL por 422 `clave_con_otro_cuerpo` (claves repetidas entre corridas); lectura medida 0 % fallos | Lectura: sí. G03: no |
+| `20261204T035659Z/` | G03 y lectura 10/100/500 | G03 PASS: 1 confirmada, `cupo_ocupado=30/30` (antes 29/30); lectura 0 % fallos | Sí (ambas) |
 
 ## Pendientes
 
-1. G03 con más repeticiones (3 o 5) para dar dispersión; hoy es una sola corrida.
-2. Separar la latencia del POST de inscripción de la del setup (login/CSRF) en `g03-last-seat.js` con un tag o un `http_req_duration{scenario:g03}` filtrado; hoy el p50/p95/p99 de G03 mezcla 300 peticiones de setup.
-3. `scripts/benchmark.sh` (camino `make benchmark`) no usa el lock ni el stack de bench: la deuda de `docs/CONTRACTS.md` sigue abierta.
-4. Medir sin compartir CPU entre k6 y el backend (host o contenedor de carga separado); hoy la causa de la caída a 500 VUs no está medida.
+1. G03 con más repeticiones (3 o 5) para dar dispersión; hoy es una sola corrida válida.
+2. `scripts/benchmark.sh` (camino `make benchmark`) no usa el lock ni el stack de bench: la deuda de `docs/CONTRACTS.md` sigue abierta. `benchmarks/run.sh` no pasa por `scripts/dev.sh` (no hay gate de bench ahí); se usa `flock .artifacts/heavy.lock` directamente.
+3. Medir sin compartir CPU entre k6 y el backend (host o contenedor de carga separado); hoy la causa de la caída a 500 VUs no está medida.
+4. Dispersión de lectura: 10 VUs 3 724 rps (`035659Z`) vs 2 982 rps (`032946Z`) con mismo código de lectura; hace falta repetir para separar ruido de máquina.
 
-Ningún número de las secciones de la corrida `20261204T032946Z` sale de otra fuente. Las cifras de `20261204T025228Z` y `20261204T032438Z` quedan solo como historial.
+Ningún número de la corrida `20261204T035659Z` sale de otra fuente. Las cifras de `20261204T032946Z` quedan como medición previa; `20261204T025228Z`, `20261204T032438Z` y `20261204T035153Z` quedan solo como historial.

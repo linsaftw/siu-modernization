@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { CLAVE_DEMO, CUENTA, capturar, vigilarErrores } from './support'
+import { axeWcag22Aa, CLAVE_DEMO, CUENTA, capturar, sinDesbordeHorizontal, vigilarErrores } from './support'
 
 // G02 inscripcion de punta a punta: login real de alumno.a, oferta del backend, inscripcion con
 // Idempotency-Key y comprobante visible en la UI. Datos 100% sinteticos (INST-SINT-A).
@@ -20,11 +20,27 @@ async function iniciarSesionAlumno(page: Page): Promise<void> {
 test.describe('G02 inscripcion con sesion real', () => {
   // La inscripcion muta la base: una sola ejecucion por BD, en un viewport.
   test.describe.configure({ mode: 'serial' })
-  test.beforeEach(({}, info) => {
-    test.skip(info.project.name !== 'escritorio-1440', 'G02 inscripcion: una sola ejecucion por BD (escritorio-1440)')
+
+  // Solo lectura: se ejecuta en los tres viewports (accesibilidad y sin desborde horizontal).
+  test('pantalla de inscripcion sin violaciones WCAG 2.2 AA ni desborde en cada viewport', async ({ page }, testInfo) => {
+    const errores = vigilarErrores(page)
+    await iniciarSesionAlumno(page)
+    await page.goto('/inscripcion')
+    await expect(page.getByRole('heading', { level: 1, name: /inscripci/i })).toBeVisible()
+    await page.getByLabel('Carrera', { exact: true }).selectOption({ index: 1 })
+    await expect(page.getByRole('button', { name: /^Inscribirme en |^Anotarme en lista de espera/ }).first()).toBeVisible()
+    await expect(page.getByText(/no filtra la oferta por carrera/)).toBeVisible()
+    await expect(page.locator('.ui-table th', { hasText: 'Turno' })).toHaveCount(0)
+    await capturar(page, testInfo, 'g02-listado')
+
+    const resultado = await axeWcag22Aa(page)
+    expect(resultado.violations, JSON.stringify(resultado.violations, null, 2)).toEqual([])
+    await sinDesbordeHorizontal(page)
+    expect(errores).toEqual([])
   })
 
-  test('alumno se inscribe en una oferta y ve el comprobante', async ({ page }, testInfo) => {
+  test('alumno se inscribe en una oferta y ve materia y recibo en el comprobante', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'escritorio-1440', 'G02 inscripcion: una sola ejecucion por BD (escritorio-1440)')
     const errores = vigilarErrores(page)
     await iniciarSesionAlumno(page)
     await page.goto('/inscripcion')
@@ -37,15 +53,32 @@ test.describe('G02 inscripcion con sesion real', () => {
 
     const boton = page.getByRole('button', { name: /^Inscribirme en / }).first()
     await expect(boton).toBeEnabled()
+    // 'Inscribirme en <materia>': el nombre de la materia es lo que debe verse despues, no el ofertaId.
+    const nombreMateria = ((await boton.textContent()) ?? '').replace(/^Inscribirme en /, '').trim()
+    expect(nombreMateria).not.toMatch(/^OFE-/)
     await capturar(page, testInfo, 'g02-oferta')
     await boton.click()
 
     await expect(page.getByText(/Inscripción confirmada en /)).toBeVisible()
+    const comprobante = page.getByRole('region', { name: 'Comprobante de inscripción' })
     await expect(page.getByRole('heading', { name: 'Comprobante de inscripción' })).toBeVisible()
+    // Materia con nombre real (no el ofertaId) y numero de recibo numerico (no '—').
+    await expect(page.getByText(nombreMateria, { exact: false }).first()).toBeVisible()
+    await expect(page.getByText(/^OFE-2027-/)).toHaveCount(0)
+    // Lista de definicion del comprobante: el valor de 'Recibo' es el numero (dd posterior a dt 'Recibo').
+    const valorRecibo = comprobante.locator('.ui-receipt__term', { hasText: 'Recibo' }).locator('xpath=following-sibling::dd[1]')
+    await expect(valorRecibo).toHaveText(/^\d+$/)
     await capturar(page, testInfo, 'g02-comprobante')
 
-    // La inscripcion queda en la lista del alumno con estado Confirmada.
-    await expect(page.getByRole('cell', { name: /Confirmada/ }).first()).toBeVisible()
+    // La inscripcion queda en la lista del alumno: materia por nombre, estado Confirmada y recibo visible.
+    const fila = page.getByRole('row').filter({ hasText: nombreMateria }).filter({ hasText: 'Confirmada' })
+    await expect(fila.first()).toBeVisible()
+    await expect(fila.first().getByRole('cell').nth(3)).toHaveText(/^\d+$/)
+    await capturar(page, testInfo, 'g02-lista')
+
+    const resultado = await axeWcag22Aa(page)
+    expect(resultado.violations, JSON.stringify(resultado.violations, null, 2)).toEqual([])
+    await sinDesbordeHorizontal(page)
     expect(errores).toEqual([])
   })
 })

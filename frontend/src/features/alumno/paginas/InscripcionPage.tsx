@@ -94,7 +94,9 @@ export default function InscripcionPage() {
     setError(null)
     const enEspera = comision.cupoDisponible === 0
     try {
-      const resultado = await apiInscripcion.inscribir(comision.id, claveParaComision(comision.id))
+      const dato = await apiInscripcion.inscribir(comision.id, claveParaComision(comision.id))
+      // El POST solo trae el ofertaId: el nombre y el codigo los tomamos de la fila elegida.
+      const resultado: InscripcionAlumno = { ...dato, materia: comision.materia, comision: comision.codigoMateria }
       liberarClaveComision(comision.id)
       setInscripciones((previas) => [...(previas ?? []).filter((i) => i.id !== resultado.id), resultado])
       setComprobante({
@@ -155,16 +157,19 @@ export default function InscripcionPage() {
         </>
       ),
     },
-    { clave: 'turno', etiqueta: 'Turno', render: (c) => c.turno },
     {
       clave: 'cupo',
       etiqueta: 'Cupo',
       render: (c) => (c.cupoDisponible === 0 ? 'Sin cupo' : `${c.cupoDisponible} disponibles`),
     },
+    // El backend no envia turno ni requisitos: la columna Turno se omite y Requisitos dice que no hay dato.
     {
       clave: 'requisitos',
       etiqueta: 'Requisitos',
-      render: (c) => (c.cumpleRequisitos ? 'Cumplís' : `Falta: ${c.requisitos.join(', ')}`),
+      render: (c) => {
+        if (c.requisitos.length > 0) return c.cumpleRequisitos ? 'Cumplís' : `Falta: ${c.requisitos.join(', ')}`
+        return c.cumpleRequisitos ? 'No informado' : 'Oferta cerrada'
+      },
     },
     {
       clave: 'accion',
@@ -241,8 +246,8 @@ export default function InscripcionPage() {
         descripcion="Elegí una carrera para ver las comisiones. Si no hay cupo, podés anotarte en lista de espera."
       />
 
-      <div className="ui-stack">
-        {error ? <Status tipo="error">{error}</Status> : null}
+      <div className="ui-stack inscripcion-pagina">
+        {error ?<Status tipo="error">{error}</Status> : null}
         {aviso ? <Status tipo={aviso.tipo}>{aviso.texto}</Status> : null}
         {comprobante ? (
           <Receipt
@@ -280,6 +285,11 @@ export default function InscripcionPage() {
               )}
             </FormField>
           </AsyncState>
+          {carreraId ? (
+            <p className="ui-field__ayuda" role="note">
+              El sistema todavía no filtra la oferta por carrera: se muestran todas las materias abiertas del período.
+            </p>
+          ) : null}
 
           <AsyncState
             estado={estadoOferta}

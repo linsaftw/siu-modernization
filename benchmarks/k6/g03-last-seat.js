@@ -37,6 +37,8 @@ export const options = {
     g03_replay_mismatch: ['count==0'],
     g03_login_failed: ['count==0'],
     checks: ['rate==1.0'],
+    // Sin umbral sobre el submetric, k6 no lo exporta al summary. p(99)>0 nunca falla; solo expone la serie.
+    'http_req_duration{scenario:g03}': ['p(99)>0'],
   },
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
 };
@@ -51,7 +53,9 @@ export function setup() {
 
 export default function (data) {
   const sess = data.sessions[(__VU - 1) % data.sessions.length];
-  const key = `g03-vu${__VU}-it${__ITER}`;
+  // La clave debe ser unica por corrida: el volumen siu-bench-db conserva claves de corridas previas,
+  // y reusar una clave con otro ofertaId responde 422 clave_con_otro_cuerpo (verificado en 20261204T035153Z).
+  const key = `${OFFERING_ID}-vu${__VU}-it${__ITER}`;
   const body = JSON.stringify({ ofertaId: OFFERING_ID });
   const params = {
     headers: sessionHeaders(sess, {

@@ -109,6 +109,7 @@ interface ResumenBorradorDto { id: string; periodo: string; programa: string; es
 interface ConfirmacionVistaDto { id: string; codigo: string; periodo: string; programa: string; enviadoEn: string }
 interface EnvioRespuestaDto { confirmacion: ConfirmacionVistaDto; reenvio: boolean }
 interface OfertaDto { ofertaId: string; codigo: string; nombre: string; cupoTotal: number; lugaresLibres: number; abierta: boolean; bajaHasta: string | null }
+interface ReciboDto { id: number; solicitudId: string; tipo: 'INSCRIPCION' | 'ANULACION' | string; emitidoAt: string; contenido: string; sha256: string }
 interface SolicitudDto { id: string; ofertaId: string; estado: string; origen: string; creadaAt: string; canceladaAt: string | null }
 interface InscripcionRespuestaDto { estado: string; ofertaId: string; solicitudId: string | null; esperaId: number | null; posicionEspera: number | null; reproducida: boolean }
 
@@ -301,8 +302,33 @@ function estadoUi(s: { estado: string; canceladaAt?: string | null }): EstadoIns
   return 'CONFIRMADA'
 }
 
+/** Numero de recibo visible: el backend no tiene numero propio, usa el id del recibo de INSCRIPCION. */
+function numeroRecibo(r: ReciboDto): string {
+  return String(r.id)
+}
+
+/** Ultimo recibo de INSCRIPCION de una solicitud (los de ANULACION no cuentan como comprobante). */
+async function reciboInscripcion(solicitudId: string, signal?: AbortSignal): Promise<string | undefined> {
+  const recibos = await peticion<ReciboDto[]>(`/inscripcion/solicitudes/${encodeURIComponent(solicitudId)}/recibos`, {
+    conSesion: true,
+    signal,
+  })
+  const inscripciones = recibos.filter((r) => r.tipo === 'INSCRIPCION')
+  if (inscripciones.length === 0) return undefined
+  return numeroRecibo(inscripciones.reduce((a, b) => (b.id > a.id ? b : a)))
+}
+
+/** Nombres de materia por ofertaId: las solicitudes del backend solo traen el ofertaId. */
+async function mapaOfertas(signal?: AbortSignal): Promise<Map<string, OfertaDto>> {
+  const ofertas = await peticion<OfertaDto[]>('/inscripcion/ofertas', { conSesion: true, signal })
+  return new Map(ofertas.map((o) => [o.ofertaId, o]))
+}
+
 export const apiInscripcion = {
-  /** GET /inscripcion/ofertas. La carrera no es filtro en el backend: se ignora el id de carrera. */
+  /**
+   * GET /inscripcion/ofertas. El backend no filtra por carrera (la UI lo informa al usuario): se ignora el id.
+   * El backend no envia turno ni requisitos: turno queda vacio y requisitos sin dato (ver Comision).
+   */
   oferta: async (_carreraId: string, signal?: AbortSignal): Promise<Comision[]> => {
     const ofertas = await peticion<OfertaDto[]>('/inscripcion/ofertas', { conSesion: true, signal })
     return ofertas.map((o) => ({
@@ -315,18 +341,33 @@ export const apiInscripcion = {
       cumpleRequisitos: o.abierta,
     }))
   },
+  /** Historial del alumno con nombre de materia y numero de recibo (GET recibos por solicitud). */
   inscripciones: async (signal?: AbortSignal): Promise<InscripcionAlumno[]> => {
-    const solicitudes = await peticion<SolicitudDto[]>('/inscripcion/solicitudes', { conSesion: true, signal })
-    return solicitudes.map((s) => ({
-      id: s.id,
-      materia: s.ofertaId,
-      comision: s.ofertaId,
-      estado: estadoUi({ estado: s.estado, canceladaAt: s.canceladaAt }),
-      fechaEstado: s.canceladaAt ?? s.creadaAt,
-      puedeCancelar: !s.canceladaAt,
-    }))
+    const [solicitudes, ofertas] = await Promise.all([
+      peticion<SolicitudDto[]>('/inscripcion/solicitudes', { conSesion: true, signal }),
+      mapaOfertas(signal),
+    ])
+    return Promise.all(
+      solicitudes.map(async (s) => {
+        const oferta = ofertas.get(s.ofertaId)
+        // Un fallo al leer el recibo no oculta la inscripcion: queda "—".
+        const reciboNumero = await reciboInscripcion(s.id, signal).catch(() => undefined)
+        return {
+          id: s.id,
+          materia: oferta?.nombre ?? s.ofertaId,
+          comision: oferta?.codigo ?? s.ofertaId,
+          estado: estadoUi({ estado: s.estado, canceladaAt: s.canceladaAt }),
+          fechaEstado: s.canceladaAt ?? s.creadaAt,
+          puedeCancelar: !s.canceladaAt,
+          reciboNumero,
+        }
+      }),
+    )
   },
-  /** POST /inscripcion/solicitudes. Idempotency-Key obligatorio (ver InscripcionController). 201 confirma, 202 espera. */
+  /**
+   * POST /inscripcion/solicitudes. Idempotency-Key obligatorio (ver InscripcionController). 201 confirma, 202 espera.
+   * Tras confirmar, lee el recibo de inscripcion. `materia`/`comision` los completa el llamador (el POST solo trae ofertaId).
+   */
   inscribir: async (ofertaId: string, claveIdempotencia: string): Promise<InscripcionAlumno> => {
     const r = await peticion<InscripcionRespuestaDto>('/inscripcion/solicitudes', {
       metodo: 'POST',
@@ -335,6 +376,7 @@ export const apiInscripcion = {
       conSesion: true,
     })
     const enEspera = r.estado === 'EN_ESPERA'
+    const reciboNumero = r.solicitudId && !enEspera ? await reciboInscripcion(r.solicitudId).catch(() => undefined) : undefined
     return {
       id: r.solicitudId ?? `espera-${r.esperaId ?? ofertaId}`,
       materia: r.ofertaId,
@@ -342,6 +384,7 @@ export const apiInscripcion = {
       estado: enEspera ? 'EN_ESPERA' : 'CONFIRMADA',
       fechaEstado: new Date().toISOString(),
       puedeCancelar: !enEspera || r.esperaId == null,
+      reciboNumero,
     }
   },
   /** POST /inscripcion/solicitudes/{id}/cancelacion. Las entradas de espera se dan de baja por otra ruta. */

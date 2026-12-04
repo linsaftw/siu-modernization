@@ -478,3 +478,10 @@
     border: 2px solid ButtonText;
   }
 }
+
+/* Inscripcion: los encabezados se cortan dentro de la palabra por overflow-wrap:anywhere de ui-table;
+   aqui solo se permite el salto entre palabras (sin tocar el componente compartido DataTable). */
+.inscripcion-pagina .ui-table th {
+  overflow-wrap: normal;
+  word-break: normal;
+}

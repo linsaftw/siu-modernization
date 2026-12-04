@@ -12,7 +12,7 @@ const CAMPOS_EXPORTACION = [
 
 export default function Tablero() {
   const id = useId()
-  const [institucion, setInstitucion] = useState('INST-DEMO')
+  // La institucion la fija la sesion en el backend: no se envia desde el cliente.
   const [periodo, setPeriodo] = useState('2027-1')
   const [carrera, setCarrera] = useState('')
   const [filas, setFilas] = useState<ReturnType<typeof publicarAgregados> | null>(null)
@@ -24,7 +24,7 @@ export default function Tablero() {
     setCargando(true)
     setError(null)
     try {
-      const params = new URLSearchParams({ institucion, periodo })
+      const params = new URLSearchParams({ periodo })
       if (carrera.trim()) params.set('carrera', carrera.trim())
       const r = await pedir<{ filas: FilaAgregadaDto[] }>(`/tablero/agregados?${params.toString()}`)
       setFilas(publicarAgregados(r.filas))
@@ -62,10 +62,6 @@ export default function Tablero() {
       </p>
 
       <form className="panel-filtros" onSubmit={consultar} aria-label="Filtros del tablero">
-        <label>
-          Institución
-          <input className="panel-input" value={institucion} onChange={(e) => setInstitucion(e.target.value)} required />
-        </label>
         <label>
           Período
           <input
