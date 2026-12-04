@@ -29,6 +29,14 @@ describe('contrato Guarani: propuestas y alumnos en PostgreSQL real', () => {
     await db?.cerrar();
   });
 
+  it('listadoDePropuestasV1CumpleElContratoYOrdenaPorNombre', async () => {
+    const r = await app.inject({ method: 'GET', url: '/guarani/rest/v1/propuestas-formativas', headers: AUTH });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().length).toBeGreaterThanOrEqual(2);
+    expect(r.json()[0]).toHaveProperty('propuesta');
+    expect(r.json()[0].nombre).toBe('Tecnicatura sintetica en Datos');
+  });
+
   it('propuestaPorIdV1V2Y404', async () => {
     for (const version of ['v1', 'v2']) {
       const r = await app.inject({ method: 'GET', url: `/guarani/rest/${version}/propuestas-formativas/1001`, headers: AUTH });
@@ -100,5 +108,64 @@ describe('contrato Guarani: propuestas y alumnos en PostgreSQL real', () => {
     const r = await app.inject({ method: 'GET', url: `/guarani/rest/v2/alumnos-no-regulares?${RANGO}`, headers: AUTH });
     expect(r.statusCode).toBe(200);
     expect(r.json()).toHaveLength(2);
+  });
+
+  it('pasivosCumpleElSpec', async () => {
+    const r = await app.inject({ method: 'GET', url: `/guarani/rest/v2/alumnos-pasivos?${RANGO}`, headers: AUTH });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().length).toBeGreaterThan(0);
+  });
+
+  it('sinCoincidenciasResponde200ConArregloVacio', async () => {
+    for (const op of ['alumnos-cambios-calidades', 'alumnos-no-regulares', 'alumnos-pasivos']) {
+      const r = await app.inject({ method: 'GET', url: `/guarani/rest/v2/${op}?${RANGO}&persona=999999`, headers: AUTH });
+      expect(r.statusCode, op).toBe(200);
+      expect(r.json(), op).toEqual([]);
+    }
+  });
+
+  it('faltanFechasOInvalidasResponden400', async () => {
+    const invalidas = ['', '?fecha_desde=2027-01-01', '?fecha_hasta=2027-12-31',
+      '?fecha_desde=01-01-2027&fecha_hasta=2027-12-31',
+      '?fecha_desde=2027-12-31&fecha_hasta=2027-01-01'];
+    for (const op of ['alumnos-cambios-calidades', 'alumnos-no-regulares', 'alumnos-pasivos']) {
+      for (const query of invalidas) {
+        const r = await app.inject({ method: 'GET', url: `/guarani/rest/v2/${op}${query}`, headers: AUTH });
+        expect(r.statusCode, `${op}${query}`).toBe(400);
+        expect(r.json().codigo, `${op}${query}`).toBe('COMPAT_PARAMETROS_INVALIDOS');
+      }
+    }
+  });
+
+  it('parametrosTipadosInvalidosResponden400', async () => {
+    const pasivo = await app.inject({ method: 'GET', url: `/guarani/rest/v2/alumnos-pasivos?${RANGO}&persona=abc`, headers: AUTH });
+    expect(pasivo.statusCode).toBe(400);
+    const noRegular = await app.inject({ method: 'GET', url: `/guarani/rest/v2/alumnos-no-regulares?${RANGO}&plan_cobrable=X`, headers: AUTH });
+    expect(noRegular.statusCode).toBe(400);
+  });
+
+  it('rutaCercanaAOperacionDelSpecResponde404', async () => {
+    const r = await app.inject({ method: 'GET', url: '/guarani/rest/v2/preinscriptos-cercanos-no-existe', headers: AUTH });
+    expect(r.statusCode).toBe(404);
+    expect(r.json().codigo).toBe('COMPAT_RUTA_NO_EXISTE');
+  });
+
+  it('cadaGetImplementadoRespondeLaFormaDelSpec', async () => {
+    for (const [version, path] of [
+      ['v1', '/preinscriptos'],
+      ['v2', '/preinscriptos'],
+    ]) {
+      const r = await app.inject({ method: 'GET', url: `/guarani/rest/${version}${path}`, headers: AUTH });
+      expect(r.statusCode, `${version}${path}`).toBe(200);
+      expect(r.json()).toBeInstanceOf(Array);
+      expect(r.json().length).toBeGreaterThan(0);
+      expect(r.json()[0]).toHaveProperty('id_preinscripcion');
+    }
+  });
+
+  it('laOperacionSinDatosDeFiltroNoDevuelveFormaErronea', async () => {
+    const r = await app.inject({ method: 'GET', url: '/guarani/rest/v1/preinscriptos?usuario=no-existe', headers: AUTH });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toEqual([]);
   });
 });
