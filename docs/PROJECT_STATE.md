@@ -24,9 +24,9 @@ Regla: lo que figura como `NOT_RUN`, `NO_VERIFICADO` o `PARCIAL` no esta probado
 | Diferencial API/DB | PARCIAL | 176 pass / 4 diff / 0 gap. Las 4 diferencias siguen abiertas |
 | Upgrade V601/V602 | PARCIAL | `SIN_PERDIDA` exit 0, run `upg601-r20261204164142`. Solo V601/V602 |
 | E2E Node | PARCIAL | 208 passed, 20 failed, 3 not run de 231. Causa principal: limitador de login (429) por logins por test. Gate 153/0 skips NO cumplido |
-| G03 100 concurrentes | PARCIAL | Integracion Java con 100 hilos PASS (2026-12-03). Benchmark HTTP k6 NO EJECUTADO |
+| G03 100 concurrentes | PASS (Node) | 5/5 tests PostgreSQL 17, sin sobreventa (`docs/benchmarks/RESULTADOS-FINAL-2026-12-04.md`) |
 | UI axe 360/768/1440 | PARCIAL | 24/24 PASS, 0 serious/critical, solo rutas sin sesion |
-| Benchmark 10/100/500 VU vs baseline | NO_VERIFICADO | Sin stack Java y Node a la vez. Ver `docs/benchmarks/RESULTADOS-2026-12-04.md` |
+| Benchmark 10/100/500 VU vs baseline | MEDIDO | 0 errores; Node +41% rps a 10 VU, -14% a 100, empate a 500. RAM -66%. Ver RESULTADOS-FINAL |
 | SBOM / licencias / secretos | PASS (npm) | CycloneDX backend-node 61 / frontend 3, licencias MIT/BSD/ISC sin UNKNOWN, gitleaks 0 tras 6 falsos positivos justificados. Sin SBOM Java ni osv-scanner. Ver `docs/qa/SBOM-LICENCIAS-SECRETOS-2026-12-04.md` |
 | STRIDE | PARCIAL | 19 casos; 18 pasan y 1 falla (H-1 gap TAB/CR en tablero). H-2..H-7 abiertos |
 | Checkout limpio y demo | NO_VERIFICADO | Checkout compartido con cambios sin commit de otros workflows |
