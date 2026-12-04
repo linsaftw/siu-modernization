@@ -18,12 +18,14 @@ import simuladorPlugin from '../../modules/simulador/index.js';
 import ticketsPlugin from '../../modules/tickets/index.js';
 import araucanoPlugin from '../../modules/araucano/index.js';
 import knowledgePlugin from '../../modules/knowledge/index.js';
+import pagosPlugin from '../../modules/pagos/index.js';
 import planningPlugin from '../../modules/planning/index.js';
 import factoryPlugin from '../../modules/factory/index.js';
 import compatPlugin, {} from '../../modules/compat/index.js';
 import { identidadAlumnoDesde } from '../../modules/acceso/identidad.js';
 export const HEALTH_PATH = '/api/demo/v1/health';
 const PREFIJO_API = '/api/demo/v1/';
+const PREFIJO_WEBHOOKS_PAGOS = '/api/demo/v1/pagos/webhooks/';
 /**
  * Modulos sin plugin Fastify todavia (no se registran; ver src/main.ts y docs/node/routes.tsv):
  * - pagos: solo tiene calculo, csv e informes; falta el adaptador HTTP y la persistencia.
@@ -56,7 +58,7 @@ export function buildServer(options) {
     // rutas dentro de su plugin; aqui cubrimos el resto de la API propia.
     app.addHook('onRequest', async (request, reply) => {
         const ruta = pathOnly(request.url);
-        if (!ruta.startsWith(PREFIJO_API) || ruta === HEALTH_PATH || ruta === BASE_ACCESO || ruta.startsWith(`${BASE_ACCESO}/`)) {
+        if (!ruta.startsWith(PREFIJO_API) || ruta === HEALTH_PATH || ruta.startsWith(PREFIJO_WEBHOOKS_PAGOS) || ruta === BASE_ACCESO || ruta.startsWith(`${BASE_ACCESO}/`)) {
             return;
         }
         const registro = almacen.obtener(leerCookie(request.headers.cookie, NOMBRE_COOKIE_SESION));
@@ -186,7 +188,11 @@ function registrarModulos(app, pool, almacen, compat) {
     if (compat !== undefined) {
         app.register(compatPlugin, { pool, credenciales: compat.credenciales, tenantId: compat.tenantId });
     }
-    // pagos: sin plugin HTTP todavia (solo firma.ts y evento.ts, sin rutas). Pendiente.
+    const poolPagos = {
+        connect: () => pool.connect(),
+        query: async (texto, valores) => (await pool.query(texto, [...(valores ?? [])])),
+    };
+    app.register(pagosPlugin, { pool: poolPagos, resolvePrincipal: principalAcceso, webhook: { secreto: process.env['PAGOS_WEBHOOK_SECRETO'] ?? '' } });
 }
 function loggerDe(options) {
     if (options.logging === false) {
