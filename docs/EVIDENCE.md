@@ -277,3 +277,23 @@ Reporte sin fecha. Cada entrada se correlaciona con el commit que toca ese punto
 - **Benchmarks con resultados** (k6 G03 y resto): no hay resultados versionados.
 - **Seguridad** (SECURITY.md, SAST, secret scan, SBOM de backend): no hay.
 - **Backup, restauración y rollback de migraciones**: no hay pruebas.
+
+## 2026-12-04 (cierre de ola 9, SHA de codigo 60e4e15)
+
+Todo con datos sinteticos, una corrida por item salvo indicacion.
+
+| Gate | Comando | Resultado |
+|---|---|---|
+| Diferencial Java vs Node | `scripts/diff/diff-routes.sh cmp-fin-b` (oraculo reiniciado, limitador limpio) | exit 0; 180 pass, 0 diff, 0 gap, 0 sin_fixture; report sha256 53c9f776b2f3205a |
+| tsc estricto | `npx tsc --noEmit -p tsconfig.json` (backend-node) | 0 errores, 7,1 s |
+| Vitest backend-node | `vitest run --fileParallelism=false` | 726/726, 93 archivos, 0 skips (rg skip/todo = 0), 56,8 s |
+| Vitest en checkout limpio | `git clone --local` en work/clean-checkout, `npm ci` (1,8 s), tsc, vitest | 726/726 |
+| Demo en checkout limpio | build `tsc -p tsconfig.build.json`, DB clonada, login alumno + GET /catalogo/carreras | login 200, carreras 200 con datos |
+| E2E Playwright | 3 viewports (360/768/1440) contra Node propio | 231 passed, 0 failed, 0 skipped |
+| axe WCAG 2.2 AA con sesion | 111 casos axe (37 por viewport) incl. admin, docente, B01-06, C01-06, D01 | pasan dentro de los 231 |
+| G03 100 concurrentes | `vitest run tests/inscripcion/g03.db.test.ts concurrencia.db.test.ts` | 5/5, sin sobreventa |
+| Upgrade/rollback Node V1500/V1510 | `scripts/db/upgrade-v1500-test.sh` | SIN_PERDIDA: 55 tablas previas con conteos identicos tras aplicar y tras U1510/U1500; reaplicar OK; semilla 3 filas |
+| Tiempo de verificacion | `mvn verify` (JDK 25) vs tsc+vitest | 317,5 s (302 tests) vs 63,9 s (726 tests): -80% (ver benchmarks) |
+| Toba Node | tsc + vitest en ../siu-toba-node | 0 errores; 85/85. Paridad CLI Node vs baseline PHP: 0/65 (sin paridad de comportamiento) |
+
+Limites conocidos: el E2E no es idempotente (G01/G02 dejan estado en alumnos; limpiar `alumno.%` o usar usuarios nuevos antes de repetir); el mapeo backend sigue con filas pendientes en C (56) y FALTANTE en A (2).
