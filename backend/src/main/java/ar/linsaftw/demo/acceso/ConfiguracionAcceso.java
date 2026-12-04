@@ -84,7 +84,8 @@ class ConfiguracionAcceso {
                         .anyRequest().denyAll())
                 .csrf(Customizer.withDefaults())
                 // ConcurrentSessionFilter: sin esto expireNow() del registro nunca se aplica (reset cierra sesiones previas).
-                .sessionManagement(s -> s.maximumSessions(-1).sessionRegistry(registro))
+                .sessionManagement(s -> s.maximumSessions(-1).sessionRegistry(registro)
+                        .expiredSessionStrategy(e -> e.getResponse().setStatus(HttpStatus.UNAUTHORIZED.value())))
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .exceptionHandling(e -> e
