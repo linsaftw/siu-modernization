@@ -96,4 +96,4 @@ Resumen a 2026-12-04 (HEAD `93d5b96`), corrida real de `make verify`:
 
 ## Licencia
 
-El código propio del repositorio no tiene todavía una licencia de uso asignada por el titular. Los componentes de terceros conservan sus propios términos (en particular SIU-TOBA, con "LICENCIA DE USO" propia). Ver [LICENSE](LICENSE) y [NOTICE](NOTICE).
+El código propio del repositorio se publica como código abierto bajo Apache License 2.0 (decisión del titular, 2026-12-04). Los componentes de terceros conservan sus propios términos (en particular SIU-TOBA, con "LICENCIA DE USO" propia). Ver [LICENSE](LICENSE) y [NOTICE](NOTICE).
