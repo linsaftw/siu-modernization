@@ -141,6 +141,18 @@ El test `TST-T09` (build reproducible en equipo limpio) y `TST-T10` (secret scan
 5. Revisar `.artifacts/gate*.log` antes de compartir el directorio; si contienen tokens, rotarlos (son sintéticos, pero el patrón no debe quedar).
 6. Documentar en el SECURITY de `upstream/` que es un framework de terceros con claves de ejemplo.
 
+## 8.1. Tablero W02: supresion k-anonima (backend-node)
+
+Estado: implementado en `backend-node/src/modules/tablero/` (sin compilar ni probar en este turno; ver `docs/node/test-map-tablero.md`).
+
+- k minimo normativo = 5 (`K_MINIMO_NORMATIVO`); `validarK` rechaza valores menores.
+- Primaria: grupo con poblacion < k no publica metricas (`suprimido=true`, valores nulos).
+- Complementaria: si queda exactamente una celda primaria en un conjunto marginal, se oculta tambien la visible de menor poblacion.
+- Herencia: un agregado se oculta si cualquiera de sus subgrupos (carrera/turno) esta oculto.
+- La decision se toma sobre el universo (institucion, periodo) y no depende de filtros. Los filtros solo eligen filas.
+- Aplica por igual a JSON, `agregados` y `export.csv`.
+- Riesgo residual: sin total publicado la complementaria es una cota practica. Falta ADR y pruebas de ataque por diferencias entre consultas reales.
+
 ## 9. Lo que no se hizo
 
 - No se ejecutó OWASP dependency-check.
