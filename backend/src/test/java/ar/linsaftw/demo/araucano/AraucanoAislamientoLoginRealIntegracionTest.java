@@ -1,6 +1,7 @@
 package ar.linsaftw.demo.araucano;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import ar.linsaftw.demo.soporte.ClienteAccesoPrueba;
@@ -19,6 +20,7 @@ import org.springframework.test.context.DynamicPropertySource;
  * A01 con LOGIN REAL (POST /acceso/sesiones sobre HTTP) contra PostgreSQL 17 real.
  * Aislamiento entre INST-SINT-A y INST-SINT-B: la institucion sale de la sesion, nunca del cliente.
  * Rol cruzado: 403 con ARAU-403-ROL. Parametro institucion ajeno: 403 con ARAU-403-INSTITUCION.
+ * Catalogos (V602): instituciones y titulos son del tenant de la sesion; el mismo codigo en dos tenants no colisiona.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
 		"araucano.export.permitir-layout-provisional=true",
@@ -90,6 +92,28 @@ class AraucanoAislamientoLoginRealIntegracionTest {
 		Respuesta contenidoAjeno = c.leer(BASE + "/exportaciones/" + idA + "/contenido", cookieB);
 		assertEquals(404, contenidoAjeno.estado(), contenidoAjeno.cuerpo());
 		assertEquals(200, c.leer(BASE + "/exportaciones/" + idA + "/contenido", cookieA).estado());
+	}
+
+	@Test
+	void catalogoDeTituloEsDelTenantDeLaSesion() {
+		ClienteAccesoPrueba c = cliente();
+		String cookieA = c.loginCookie("admin.a", CLAVE);
+		String cookieB = c.loginCookie("admin.b", CLAVE);
+
+		Respuesta escribeA = c.mutar("PUT", BASE + "/titulos/TITX1", "{\"nombre\":\"Titulo exclusivo de A\"}", cookieA);
+		assertEquals(200, escribeA.estado(), escribeA.cuerpo());
+		assertFalse(c.leer(BASE + "/titulos?limit=200", cookieB).cuerpo().contains("Titulo exclusivo de A"),
+				"B no debe ver el catalogo escrito por A");
+
+		Respuesta escribeB = c.mutar("PUT", BASE + "/titulos/TITX1", "{\"nombre\":\"Titulo exclusivo de B\"}", cookieB);
+		assertEquals(200, escribeB.estado(), escribeB.cuerpo());
+		String listaA = c.leer(BASE + "/titulos?limit=200", cookieA).cuerpo();
+		assertTrue(listaA.contains("Titulo exclusivo de A"), listaA);
+		assertFalse(listaA.contains("Titulo exclusivo de B"), "A no debe ver el titulo de B");
+
+		long filas = jdbc.sql("SELECT count(*) FROM araucano_titulo WHERE codigo = 'TITX1'")
+				.query(Long.class).single();
+		assertEquals(2L, filas, "mismo codigo en dos tenants: una fila por institucion");
 	}
 
 	@Test

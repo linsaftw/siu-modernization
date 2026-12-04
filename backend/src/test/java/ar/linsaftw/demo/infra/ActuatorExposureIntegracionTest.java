@@ -26,12 +26,12 @@ import org.testcontainers.utility.DockerImageName;
 		"management.endpoint.health.probes.enabled=true" })
 @AutoConfigureMockMvc
 @Testcontainers
-class ActuatorExposureIT {
+class ActuatorExposureIntegracionTest {
 
 	@Container
 	@ServiceConnection
 	static PostgreSQLContainer postgres = new PostgreSQLContainer(
-			DockerImageName.parse("postgres:17.12-alpine3.23@sha256:57a828ad76b719bbed499fc30f71754bbe37d78c8c4c990a1a2096380b8d7ca5"));
+			DockerImageName.parse("postgres:17"));
 
 	@Autowired
 	MockMvc mvc;

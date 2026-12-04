@@ -146,7 +146,7 @@ class AraucanoExportService {
 
 		List<FuenteRegistro> filas = leerFuente(institucion, periodo, archivo);
 		List<AraucanoException.Detalle> errores = validar(periodo, archivo, filas,
-				catalogo.codigosInstituciones(), catalogo.codigosTitulos());
+				catalogo.codigosInstituciones(institucion), catalogo.codigosTitulos(institucion));
 		if (!errores.isEmpty()) {
 			throw AraucanoException.validacion(errores);
 		}

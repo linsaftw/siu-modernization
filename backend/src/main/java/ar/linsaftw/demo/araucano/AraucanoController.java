@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
  * API propia de A01 (/api/demo/v1/araucano). Nunca bajo /rest/v1 o /rest/v2.
  * Autorizacion: lectura para administrador o analista; mutaciones solo administrador. Las exportaciones y la
  * fuente sintetica son del tenant de la sesion (acc_institucion.codigo): un parametro institucion distinto responde 403.
- * El catalogo de instituciones y titulos es global (A01), no por tenant.
+ * El catalogo de instituciones y titulos tambien es del tenant de la sesion (V602): nunca se lee ni escribe otro tenant.
  */
 @RestController
 @RequestMapping("/api/demo/v1/araucano")
@@ -42,28 +42,28 @@ class AraucanoController {
 	AraucanoDto.Pagina<AraucanoDto.Institucion> instituciones(@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int limit, Authentication auth) {
 		sesion.exigirLectura(auth);
-		return catalogo.instituciones(page, limit);
+		return catalogo.instituciones(sesion.institucion(auth), page, limit);
 	}
 
 	@PutMapping("/instituciones/{codigo}")
 	AraucanoDto.Institucion guardarInstitucion(@PathVariable String codigo,
 			@RequestBody(required = false) AraucanoDto.InstitucionSolicitud body, Authentication auth) {
 		sesion.exigirEscritura(auth);
-		return catalogo.guardarInstitucion(codigo, body);
+		return catalogo.guardarInstitucion(sesion.institucion(auth), codigo, body);
 	}
 
 	@GetMapping("/titulos")
 	AraucanoDto.Pagina<AraucanoDto.Titulo> titulos(@RequestParam(defaultValue = "0") int page,
 			@RequestParam(defaultValue = "20") int limit, Authentication auth) {
 		sesion.exigirLectura(auth);
-		return catalogo.titulos(page, limit);
+		return catalogo.titulos(sesion.institucion(auth), page, limit);
 	}
 
 	@PutMapping("/titulos/{codigo}")
 	AraucanoDto.Titulo guardarTitulo(@PathVariable String codigo,
 			@RequestBody(required = false) AraucanoDto.TituloSolicitud body, Authentication auth) {
 		sesion.exigirEscritura(auth);
-		return catalogo.guardarTitulo(codigo, body);
+		return catalogo.guardarTitulo(sesion.institucion(auth), codigo, body);
 	}
 
 	@PostMapping("/periodos/{anio}/exportaciones")

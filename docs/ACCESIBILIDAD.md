@@ -40,3 +40,21 @@ Limitaciones de esta prueba:
 - Movimiento reducido (`prefers-reduced-motion`): NO revisado.
 - Zoom 200% del navegador sobre escritorio: solo simulado por reflujo a 320 px.
 - Contraste medido en pixeles sobre hover real: pendiente (ver arriba).
+
+## Tests e2e omitidos (6 skips) y por que
+
+Son intencionales, no fallas. `preinscripcion.g01.spec.ts` (2 tests) y `inscripcion.g02.spec.ts` (1 test de inscripcion) mutan la base (borrador y envio unicos por alumno y periodo; inscripcion con cupo). Se ejecutan solo en `escritorio-1440` (`test.skip` por proyecto). En `movil-360` y `tablet-768` se omiten: 3 tests x 2 viewports = 6 skips. Los viewports restantes se cubren con los specs de solo lectura (`alumno.journeys`, axe y sin desborde). Rehabilitarlos exige una cuenta o periodo por viewport en el seed; queda pendiente.
+
+## Snapshots de arbol de accesibilidad (pendiente)
+
+Plan: `ariaSnapshot` de G01-G05 en 360/768/1440. No se agrego en esta iteracion porque el gate backend no compila (ver abajo), y no se verifico contra el demo. Es evidencia automatizada parcial, no reemplaza la revision manual.
+
+## Revision manual con lector de pantalla (pendiente, pasos para una persona)
+
+1. Levantar el demo con el target indicado en `make help` (no hay target `demo-up`; el apagado es `make demo-down`) y abrir la URL del frontend.
+2. NVDA (Windows, Firefox o Chrome): iniciar con Ctrl+Alt+N. Navegar G01 con Tab y con `H` (encabezados) y `B` (botones). Anotar el nombre que lee cada control del wizard y el anuncio del error de campo.
+3. VoiceOver (macOS, Safari): Cmd+F5, navegar con VO+flechas. Repetir G02 (inscripcion) y el comprobante.
+4. Registrar por pantalla: orden de lectura, nombre accesible, anuncio de error (`role="alert"`), y si el foco vuelve al control tras un error.
+5. Dejar el resultado en esta seccion con fecha, lector, version de navegador y sistema.
+
+Estado: NO REVISADO por una persona.

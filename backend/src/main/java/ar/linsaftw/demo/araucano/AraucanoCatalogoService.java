@@ -8,7 +8,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
-/** Catalogos de instituciones y titulos de A01. Las escrituras son upsert: repetir la misma llamada deja el mismo estado. */
+/**
+ * Catalogos de instituciones y titulos de A01, por tenant (institucion de la sesion). Las escrituras son upsert:
+ * repetir la misma llamada deja el mismo estado. Un tenant nunca lee ni escribe filas de otro.
+ */
 @Service
 class AraucanoCatalogoService {
 
@@ -23,12 +26,15 @@ class AraucanoCatalogoService {
 		this.jdbc = jdbc;
 	}
 
-	AraucanoDto.Pagina<AraucanoDto.Institucion> instituciones(int page, int limit) {
+	AraucanoDto.Pagina<AraucanoDto.Institucion> instituciones(String institucion, int page, int limit) {
 		validarPaginacion(page, limit);
-		long total = jdbc.sql("SELECT count(*) FROM araucano_institucion")
+		long total = jdbc.sql("SELECT count(*) FROM araucano_institucion WHERE institucion = :inst")
+				.param("inst", institucion)
 				.query((rs, n) -> rs.getLong(1)).single();
 		List<AraucanoDto.Institucion> items = jdbc.sql(
-						"SELECT codigo, nombre, activa FROM araucano_institucion ORDER BY codigo LIMIT :limit OFFSET :offset")
+						"SELECT codigo, nombre, activa FROM araucano_institucion WHERE institucion = :inst "
+								+ "ORDER BY codigo LIMIT :limit OFFSET :offset")
+				.param("inst", institucion)
 				.param("limit", limit)
 				.param("offset", (long) page * limit)
 				.query((rs, n) -> new AraucanoDto.Institucion(rs.getString("codigo"), rs.getString("nombre"),
@@ -37,14 +43,17 @@ class AraucanoCatalogoService {
 		return new AraucanoDto.Pagina<>(items, total, page, limit);
 	}
 
-	AraucanoDto.Institucion guardarInstitucion(String codigo, AraucanoDto.InstitucionSolicitud solicitud) {
+	AraucanoDto.Institucion guardarInstitucion(String institucion, String codigo,
+			AraucanoDto.InstitucionSolicitud solicitud) {
 		validarCodigo(codigo);
 		String nombre = nombre(solicitud == null ? null : solicitud.nombre(), NOMBRE_INSTITUCION_MAX);
 		boolean activa = solicitud == null || solicitud.activa() == null || solicitud.activa();
 		jdbc.sql("""
-						INSERT INTO araucano_institucion (codigo, nombre, activa) VALUES (:codigo, :nombre, :activa)
-						ON CONFLICT (codigo) DO UPDATE SET nombre = EXCLUDED.nombre, activa = EXCLUDED.activa,
+						INSERT INTO araucano_institucion (institucion, codigo, nombre, activa)
+						VALUES (:inst, :codigo, :nombre, :activa)
+						ON CONFLICT (institucion, codigo) DO UPDATE SET nombre = EXCLUDED.nombre, activa = EXCLUDED.activa,
 						    actualizado_en = now()""")
+				.param("inst", institucion)
 				.param("codigo", codigo)
 				.param("nombre", nombre)
 				.param("activa", activa)
@@ -52,12 +61,15 @@ class AraucanoCatalogoService {
 		return new AraucanoDto.Institucion(codigo, nombre, activa);
 	}
 
-	AraucanoDto.Pagina<AraucanoDto.Titulo> titulos(int page, int limit) {
+	AraucanoDto.Pagina<AraucanoDto.Titulo> titulos(String institucion, int page, int limit) {
 		validarPaginacion(page, limit);
-		long total = jdbc.sql("SELECT count(*) FROM araucano_titulo")
+		long total = jdbc.sql("SELECT count(*) FROM araucano_titulo WHERE institucion = :inst")
+				.param("inst", institucion)
 				.query((rs, n) -> rs.getLong(1)).single();
 		List<AraucanoDto.Titulo> items = jdbc.sql(
-						"SELECT codigo, nombre, activo FROM araucano_titulo ORDER BY codigo LIMIT :limit OFFSET :offset")
+						"SELECT codigo, nombre, activo FROM araucano_titulo WHERE institucion = :inst "
+								+ "ORDER BY codigo LIMIT :limit OFFSET :offset")
+				.param("inst", institucion)
 				.param("limit", limit)
 				.param("offset", (long) page * limit)
 				.query((rs, n) -> new AraucanoDto.Titulo(rs.getString("codigo"), rs.getString("nombre"),
@@ -66,14 +78,16 @@ class AraucanoCatalogoService {
 		return new AraucanoDto.Pagina<>(items, total, page, limit);
 	}
 
-	AraucanoDto.Titulo guardarTitulo(String codigo, AraucanoDto.TituloSolicitud solicitud) {
+	AraucanoDto.Titulo guardarTitulo(String institucion, String codigo, AraucanoDto.TituloSolicitud solicitud) {
 		validarCodigo(codigo);
 		String nombre = nombre(solicitud == null ? null : solicitud.nombre(), NOMBRE_TITULO_MAX);
 		boolean activo = solicitud == null || solicitud.activo() == null || solicitud.activo();
 		jdbc.sql("""
-						INSERT INTO araucano_titulo (codigo, nombre, activo) VALUES (:codigo, :nombre, :activo)
-						ON CONFLICT (codigo) DO UPDATE SET nombre = EXCLUDED.nombre, activo = EXCLUDED.activo,
+						INSERT INTO araucano_titulo (institucion, codigo, nombre, activo)
+						VALUES (:inst, :codigo, :nombre, :activo)
+						ON CONFLICT (institucion, codigo) DO UPDATE SET nombre = EXCLUDED.nombre, activo = EXCLUDED.activo,
 						    actualizado_en = now()""")
+				.param("inst", institucion)
 				.param("codigo", codigo)
 				.param("nombre", nombre)
 				.param("activo", activo)
@@ -81,13 +95,15 @@ class AraucanoCatalogoService {
 		return new AraucanoDto.Titulo(codigo, nombre, activo);
 	}
 
-	Set<String> codigosInstituciones() {
-		return new HashSet<>(jdbc.sql("SELECT codigo FROM araucano_institucion WHERE activa")
+	Set<String> codigosInstituciones(String institucion) {
+		return new HashSet<>(jdbc.sql("SELECT codigo FROM araucano_institucion WHERE institucion = :inst AND activa")
+				.param("inst", institucion)
 				.query((rs, n) -> rs.getString(1)).list());
 	}
 
-	Set<String> codigosTitulos() {
-		return new HashSet<>(jdbc.sql("SELECT codigo FROM araucano_titulo WHERE activo")
+	Set<String> codigosTitulos(String institucion) {
+		return new HashSet<>(jdbc.sql("SELECT codigo FROM araucano_titulo WHERE institucion = :inst AND activo")
+				.param("inst", institucion)
 				.query((rs, n) -> rs.getString(1)).list());
 	}
 

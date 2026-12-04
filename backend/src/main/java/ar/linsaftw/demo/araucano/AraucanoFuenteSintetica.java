@@ -54,7 +54,7 @@ class AraucanoFuenteSintetica {
 	AraucanoDto.SinteticoResultado sembrar(String institucion, AraucanoPeriodo periodo) {
 		exigirHabilitado();
 		return tx.execute(estado -> {
-			int catalogo = sembrarCatalogo();
+			int catalogo = sembrarCatalogo(institucion);
 			List<FuenteRegistro> generados = generar(periodo);
 			int insertados = 0;
 			for (FuenteRegistro r : generados) {
@@ -91,21 +91,21 @@ class AraucanoFuenteSintetica {
 		}
 	}
 
-	private int sembrarCatalogo() {
+	private int sembrarCatalogo(String institucion) {
 		int filas = 0;
 		for (int i = 0; i < INSTITUCIONES.size(); i++) {
 			filas += jdbc.sql("""
-							INSERT INTO araucano_institucion (codigo, nombre, activa) VALUES (:codigo, :nombre, true)
-							ON CONFLICT (codigo) DO NOTHING""")
-					.param("codigo", INSTITUCIONES.get(i))
+							INSERT INTO araucano_institucion (institucion, codigo, nombre, activa) VALUES (:inst, :codigo, :nombre, true)
+							ON CONFLICT (institucion, codigo) DO NOTHING""")
+					.param("inst", institucion).param("codigo", INSTITUCIONES.get(i))
 					.param("nombre", "Unidad académica sintética " + (i + 1))
 					.update();
 		}
 		for (int i = 0; i < TITULOS.size(); i++) {
 			filas += jdbc.sql("""
-							INSERT INTO araucano_titulo (codigo, nombre, activo) VALUES (:codigo, :nombre, true)
-							ON CONFLICT (codigo) DO NOTHING""")
-					.param("codigo", TITULOS.get(i))
+							INSERT INTO araucano_titulo (institucion, codigo, nombre, activo) VALUES (:inst, :codigo, :nombre, true)
+							ON CONFLICT (institucion, codigo) DO NOTHING""")
+					.param("inst", institucion).param("codigo", TITULOS.get(i))
 					.param("nombre", "Título sintético " + (i + 1))
 					.update();
 		}

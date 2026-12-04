@@ -75,7 +75,8 @@ class AraucanoIntegrationTest {
 				.andExpect(jsonPath("$.codigo").value("UAT01"));
 		mvc.perform(put(BASE + "/instituciones/UAT01").with(csrf()).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
 				.andExpect(status().isOk());
-		long filas = jdbc.sql("SELECT count(*) FROM araucano_institucion WHERE codigo = 'UAT01'")
+		long filas = jdbc.sql("SELECT count(*) FROM araucano_institucion WHERE institucion = :inst AND codigo = 'UAT01'")
+				.param("inst", TENANT)
 				.query((rs, n) -> rs.getLong(1)).single();
 		Assertions.assertEquals(1L, filas);
 	}
