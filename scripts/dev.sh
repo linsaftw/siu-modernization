@@ -25,14 +25,41 @@ frontend_hash() {
     | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16)
 }
 
-clean_light() {  # solo cosas regenerables y propias del proyecto; nunca docker prune
-  local t
+# Protegido = nunca se borra: corridas baseline/latest y cualquier run-dir con archivo .lease.
+run_protegido() {  # <run-dir>
+  case "$(basename "$1")" in baseline*|latest*) return 0 ;; esac
+  [ -e "$1/.lease" ]
+}
+
+clean_candidates() {  # UNICA fuente de la lista a borrar (clean_light y clean-safe usan esta misma)
+  # nunca: frontend/dist (lo usa el gate e2e), runs protegidos, docker prune, volumenes.
+  local t d
   for t in backend frontend toba; do
-    ls -1t "$ART/$t"-*.log 2>/dev/null | tail -n +$((KEEP_LOGS+1)) | xargs -r rm -f
+    ls -1t "$ART/$t"-*.log 2>/dev/null | tail -n +$((KEEP_LOGS+1))
   done
-  ls -1dt "$ART"/runs/*/ 2>/dev/null | tail -n +$((KEEP_RUNS+1)) | xargs -r rm -rf
-  rm -rf "$ROOT/frontend/dist" "$ROOT/e2e/test-results" "$ART/screens/tmp" 2>/dev/null
+  while IFS= read -r d; do
+    [ -n "$d" ] || continue
+    run_protegido "$d" || printf '%s\n' "$d"
+  done < <(ls -1dt "$ART"/runs/*/ 2>/dev/null | sed 's:/$::' | tail -n +$((KEEP_RUNS+1)))
+  for d in "$ROOT/e2e/test-results" "$ART/screens/tmp"; do
+    [ -e "$d" ] && printf '%s\n' "$d"
+  done
   return 0
+}
+
+clean_run() {  # clean_run apply|dry: aplica o solo lista (dry-run)
+  local mode="$1" p n=0
+  while IFS= read -r p; do
+    [ -n "$p" ] || continue
+    n=$((n+1))
+    if [ "$mode" = apply ]; then rm -rf -- "$p"; else echo "  borraria: $p"; fi
+  done < <(clean_candidates)
+  [ "$mode" = apply ] && echo "[clean] borrados $n" || echo "[clean-safe] dry-run: $n candidatos (usa --apply para borrar)"
+  return 0
+}
+
+clean_light() {  # solo cosas regenerables y propias del proyecto; nunca docker prune
+  clean_run apply >/dev/null
 }
 
 guard() {  # aborta si falta disco; limpia solo lo propio antes
@@ -46,10 +73,22 @@ guard() {  # aborta si falta disco; limpia solo lo propio antes
   done
 }
 
-heavy_lock() {  # un solo proceso pesado a la vez, entre agentes y sesiones
-  mkdir -p "$ART"
-  exec 9>"$ART/heavy.lock"
-  flock -n 9 || { echo "[lock] otro run pesado activo; esperando" >&2; flock 9; }
+heavy_lock_path() {  # lock REPO-GLOBAL: vive en el git-common-dir (compartido por todos los worktrees)
+  local common
+  common=$(git -C "$ROOT" rev-parse --git-common-dir 2>/dev/null) || common=""
+  case "$common" in
+    "") printf '%s\n' "$ART/heavy.lock" ;;
+    /*) printf '%s\n' "$common/siu-heavy.lock" ;;
+    *)  printf '%s\n' "$ROOT/$common/siu-heavy.lock" ;;
+  esac
+}
+
+heavy_lock() {  # un solo proceso pesado a la vez, entre agentes, worktrees y sesiones. Se toma PRIMERO (antes de guard, clean, recursos, compose)
+  [ "${DEV_HEAVY_HELD:-0}" = 1 ] && return 0  # el owner del batch ya lo tiene (verify-batch)
+  local lock; lock=$(heavy_lock_path)
+  mkdir -p "$(dirname "$lock")" "$ART"
+  exec 9>"$lock"
+  flock -n 9 || { echo "[lock] otro run pesado activo ($lock); esperando" >&2; flock 9; }
 }
 
 new_run_id() {  # <gate>: id unico por gate. RUN_BASE (run_all) o RUN_ID del entorno -> <base>-<gate>
@@ -103,7 +142,8 @@ junit_totals() {  # <files...> -> "tests failures errors skipped files"
 
 vitest_totals() {  # <json> -> "tests failures errors skipped files"
   if [ -f "$1" ] && jq -e 'type=="object"' "$1" >/dev/null 2>&1; then
-    jq -r '"\(.numTotalTests // 0) \((.numFailedTests // 0) + (.numFailedTestSuites // 0) + (if .success == false then 1 else 0 end)) 0 0 1"' "$1"
+    # fallos = tests fallidos; errores = suites fallidas (o success=false sin causa contada); skipped = pending + todo reales
+    jq -r '"\(.numTotalTests // 0) \(.numFailedTests // 0) \((.numFailedTestSuites // 0) + (if .success == false and (.numFailedTests // 0) == 0 and (.numFailedTestSuites // 0) == 0 then 1 else 0 end)) \((.numPendingTests // 0) + (.numTodoTests // 0)) \((.testResults // []) | length)"' "$1"
   else
     echo "0 0 0 0 0"
   fi
@@ -142,6 +182,7 @@ run_gate() {  # run_gate <gate>: deja run-dir, <gate>.json y gates/<gate>.json; 
   local TOBA_DIR="${TOBA:-$ROOT/../siu-toba-modern}"
   case "$gate" in backend|frontend|e2e|compat|toba|benchmark|fake) ;; *) die "gate desconocido: $gate";; esac
   [ "$gate" != fake ] || [ "${DEV_SH_FAKE:-0}" = 1 ] || die "gate fake requiere DEV_SH_FAKE=1"
+  heavy_lock   # PRIMERO: lock global antes de guard, clean, recursos y compose
   rid=$(new_run_id "$gate")
   LAST_RID="$rid"
   rdir="$ART/runs/$rid"
@@ -150,7 +191,6 @@ run_gate() {  # run_gate <gate>: deja run-dir, <gate>.json y gates/<gate>.json; 
   export RUN_DIR="$rdir"
   log="$rdir/$gate.log"
   guard
-  heavy_lock
   t0=$(date +%s); sha0=$(git_sha); dirty=$(git_dirty)
   case "$gate" in
     backend)
@@ -163,10 +203,11 @@ run_gate() {  # run_gate <gate>: deja run-dir, <gate>.json y gates/<gate>.json; 
       mode=vitest; rglob="$rdir/vitest.json"
       cmd="cd frontend && npm ci --no-audit --no-fund && npx tsc -b && npx vite build && npx vitest run --reporter=default --reporter=json --outputFile.json='$rdir/vitest.json'";;
     e2e)
+      # JUnit propio del run (E2E_JUNIT_FILE lo lee e2e/playwright.config.ts): nunca un .artifacts/e2e/junit.xml compartido.
       rglob="$rdir/e2e-junit.xml"
       # El stack se reconstruye con el hash del arbol frontend/ y el contenedor web debe llevar ese mismo label.
       export FRONTEND_TREE_HASH; FRONTEND_TREE_HASH=$(frontend_hash)
-      cmd="mkdir -p '$ART/e2e' && rm -f '$ART/e2e/junit.xml' && docker compose -p '$COMPOSE_PROJECT_NAME' up -d --build --wait && bash '$ROOT/scripts/dev.sh' _check-bundle '$COMPOSE_PROJECT_NAME' '$FRONTEND_TREE_HASH' && (cd e2e && NODE_PATH='$ROOT/frontend/node_modules' E2E_BASE_URL='http://localhost:$DEMO_WEB_PORT' npx playwright test); rc=\$?; cp -f '$ART/e2e/junit.xml' '$rdir/e2e-junit.xml' 2>/dev/null; docker compose -p '$COMPOSE_PROJECT_NAME' down --remove-orphans >/dev/null 2>&1; docker volume rm -f '$DEMO_DB_VOLUME' >/dev/null 2>&1; exit \$rc";;
+      cmd="docker compose -p '$COMPOSE_PROJECT_NAME' up -d --build --wait && bash '$ROOT/scripts/dev.sh' _check-bundle '$COMPOSE_PROJECT_NAME' '$FRONTEND_TREE_HASH' && (cd e2e && NODE_PATH='$ROOT/frontend/node_modules' E2E_BASE_URL='http://localhost:$DEMO_WEB_PORT' E2E_JUNIT_FILE='$rdir/e2e-junit.xml' npx playwright test); rc=\$?; docker compose -p '$COMPOSE_PROJECT_NAME' down --remove-orphans >/dev/null 2>&1; docker volume rm -f '$DEMO_DB_VOLUME' >/dev/null 2>&1; exit \$rc";;
     toba)
       # baseline.sh escribe SUMMARY.txt, no JUnit: sin reporte => FAIL hasta cablear el reporte
       rglob="$TOBA_DIR/modern/build/junit/*.xml"
@@ -303,10 +344,65 @@ cmd_doctor() {
   if [ "$(free_gb "$ROOT")" -ge "$MIN_GB" ]; then echo "ok    disco $(free_gb "$ROOT")G >= ${MIN_GB}G"; else echo "MISS  disco $(free_gb "$ROOT")G < ${MIN_GB}G"; bad=1; fi
   [ -f "$ROOT/.env" ] && echo "ok    .env" || echo "WARN  .env falta: make env"
   [ -d "$ROOT/frontend/node_modules" ] && echo "ok    frontend/node_modules" || echo "WARN  frontend/node_modules falta: make bootstrap"
-  mkdir -p "$ART"
-  if (exec 8>>"$ART/heavy.lock"; flock -n 8) 2>/dev/null; then echo "ok    heavy.lock libre"; else echo "WARN  heavy.lock ocupado (otro run pesado)"; fi
+  local cpus ram_av ram_tot cap_cpu cap_ram cap lock
+  cpus=$(nproc 2>/dev/null || echo 1)
+  ram_av=$(awk '/^MemAvailable:/{printf "%d", $2/1024/1024}' /proc/meminfo 2>/dev/null); ram_av=${ram_av:-0}
+  ram_tot=$(awk '/^MemTotal:/{printf "%d", $2/1024/1024}' /proc/meminfo 2>/dev/null); ram_tot=${ram_tot:-0}
+  echo "info  cpu $cpus nucleos"
+  if [ "$ram_av" -ge 4 ]; then echo "ok    ram disponible ${ram_av}G de ${ram_tot}G"; else echo "WARN  ram disponible ${ram_av}G de ${ram_tot}G (<4G: no lanzar builds)"; fi
+  cap_cpu=$(( cpus / 4 )); [ "$cap_cpu" -ge 1 ] || cap_cpu=1
+  cap_ram=$(( ram_av / 2 )); [ "$cap_ram" -ge 1 ] || cap_ram=1
+  cap=$(( cap_cpu < cap_ram ? cap_cpu : cap_ram ))
+  echo "info  tope de concurrencia sugerido: $cap workers de agente (min(CPU/4, RAM_disp/2G)); pesado: 1 (lock global)"
+  lock=$(heavy_lock_path)
+  mkdir -p "$(dirname "$lock")"
+  if (exec 8>>"$lock"; flock -n 8) 2>/dev/null; then echo "ok    heavy.lock libre ($lock)"; else echo "WARN  heavy.lock ocupado (otro run pesado, repo-global)"; fi
   echo "sha   $(git_sha | cut -c1-12) dirty=$(git_dirty)"
   return $bad
+}
+
+cmd_verify_batch() {  # [--sha SHA]... [--force]: un build por SHA; un solo owner del lock para todo el lote
+  local head force=0 s sha want="" g
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --sha)   want="$want $2"; shift 2 ;;
+      --force) force=1; shift ;;
+      *) die "opcion desconocida: $1" ;;
+    esac
+  done
+  head=$(git_sha)
+  for s in $want; do
+    sha=$(git -C "$ROOT" rev-parse -q --verify "$s^{commit}" 2>/dev/null) || die "SHA no existe: $s"
+    [ "$sha" = "$head" ] || die "verify-batch verifica HEAD (${head:0:12}); para $s usa un worktree en ese SHA"
+  done
+  if [ "$force" = 0 ]; then
+    local todos=1
+    for g in $GATES; do [ "$(gate_entry "$g" "$head" | jq -r '.state')" = PASS ] || todos=0; done
+    if [ "$todos" = 1 ]; then echo "[batch] reuso: ${head:0:12} ya tiene PASS en $GATES (sin rebuild; --force para repetir)"; return 0; fi
+  fi
+  heavy_lock          # un solo owner del lock para todo el lote
+  export DEV_HEAVY_HELD=1
+  run_all
+}
+
+cmd_session_handoff() {  # delega en status, changed, logs y checkpoint: sin logica propia de estado
+  echo "== session-handoff $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  cmd_status
+  echo "-- cambios por area"
+  cmd_changed | tail -n 25
+  echo "-- ultimas corridas"
+  cmd_logs | head -n 20
+  echo "checkpoint: $(cmd_checkpoint)"
+}
+
+cmd_clean_safe() {  # [--apply]: dry-run por defecto; misma logica que clean_light
+  local apply=0
+  case "${1:-}" in
+    "") ;;
+    --apply) apply=1 ;;
+    *) die "opcion desconocida: $1 (usa --apply)" ;;
+  esac
+  if [ "$apply" = 1 ]; then clean_run apply; else clean_run dry; fi
 }
 
 cmd_bootstrap() {
@@ -379,7 +475,10 @@ usage() {
 uso: scripts/dev.sh <comando>
   status [--json]      rama, SHA, dirty, gates por SHA (PASS|FAIL|STALE|DIRTY|NONE|CORRUPT)
   changed [--base REF] [--json]   archivos cambiados por area (base por defecto: master)
-  doctor | bootstrap | quick | clean | guard | logs [RUN_ID] | checkpoint
+  doctor               CPU, RAM, disco, docker, tope de concurrencia sugerido, estado del lock global
+  bootstrap | quick | guard | logs [RUN_ID] | checkpoint | session-handoff
+  clean-safe [--apply] dry-run por defecto (misma logica que clean); clean = clean-safe --apply
+  verify-batch [--sha SHA] [--force]  un build por SHA, un owner del lock; reusa PASS del SHA si existe
   verify               backend + frontend + e2e (todos, exit 1 si alguno no pasa)
   verify-backend | verify-frontend | verify-e2e | compat (T=Clase para un test)
   backend | frontend | e2e | toba (V=3.5.2|3.4.3) | benchmark
@@ -396,9 +495,12 @@ case "${1:-help}" in
   bootstrap)        cmd_bootstrap ;;
   quick)            cmd_quick ;;
   clean)            clean_light; echo ok ;;
+  clean-safe)       shift; cmd_clean_safe "$@" ;;
   guard)            guard; echo "disco ok" ;;
   logs)             shift; cmd_logs "$@" ;;
   checkpoint)       cmd_checkpoint ;;
+  session-handoff)  cmd_session_handoff ;;
+  verify-batch)     shift; cmd_verify_batch "$@" ;;
   demo)             cmd_demo ;;
   demo-down)        cmd_demo_down ;;
   backend|verify-backend)     run_gate backend ;;

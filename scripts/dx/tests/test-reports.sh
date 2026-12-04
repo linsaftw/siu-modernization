@@ -9,7 +9,7 @@ run() {
   local rid="$1"; shift
   env DEV_SH_FAKE=1 RUN_ID="$rid" "$@" scripts/dev.sh fake >"$DX_ART/$rid.out" 2>&1
   RC=$?
-  local j=".artifacts/runs/$rid/fake.json"
+  local j=".artifacts/runs/$rid-fake/fake.json"  # dev.sh nombra el run-dir <RUN_ID>-<gate>
   VERDICT=$(jq -r '.verdict' "$j" 2>/dev/null || echo MISSING)
   REASON=$(jq -r '.reason' "$j" 2>/dev/null || echo MISSING)
   EXIT=$(jq -r '.exit' "$j" 2>/dev/null || echo MISSING)
@@ -41,7 +41,7 @@ run r-fail FAKE_TESTS=5 FAKE_FAIL=2
 eq "fallos=2 errores=0" "$REASON" "fallos en el reporte: FAIL con cuenta de fallos"
 eq "1" "$RC" "fallos en el reporte: termina en 1"
 
-logs=$(scripts/dev.sh logs r-exit 2>&1)
+logs=$(scripts/dev.sh logs r-exit-fake 2>&1)
 case "$logs" in *'"exit":3'*) ok "dev.sh logs muestra el exit real del run" ;; *) ko "dev.sh logs no muestra exit=3" ;; esac
 
 # run-id unico: reusar un id se rechaza sin tocar el run anterior
