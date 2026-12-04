@@ -1,0 +1,51 @@
+archivo	nombre	estado
+e2e/a11y-teclado.spec.ts	teclado: G04 recuperar acceso (publica)	EXISTENTE
+e2e/a11y-teclado.spec.ts	Tab alcanza campos y boton con foco visible; Enter envia y el error llega a role=alert	EXISTENTE
+e2e/a11y-teclado.spec.ts	teclado: G02 inscripcion (alumno)	EXISTENTE
+e2e/a11y-teclado.spec.ts	Tab recorre controles en orden; el boton de inscripcion muestra foco visible	EXISTENTE
+e2e/a11y-teclado.spec.ts	teclado: G01 wizard de preinscripcion (alumno)	EXISTENTE
+e2e/a11y-teclado.spec.ts	Enter en 	EXISTENTE
+e2e/a11y-teclado.spec.ts	teclado: G05 notas (acta docente)	EXISTENTE
+e2e/a11y-teclado.spec.ts	Tab entra a las celdas de nota; Escape no pierde los datos	EXISTENTE
+e2e/a11y-teclado.spec.ts	reflujo 320 px	EXISTENTE
+e2e/a11y-teclado.spec.ts	sin scroll horizontal en ${ruta}	EXISTENTE
+e2e/alumno.journeys.spec.ts	${journey} axe WCAG 2.2 AA sin violaciones: ${ruta}	EXISTENTE
+e2e/alumno.journeys.spec.ts	${journey} sin desborde horizontal: ${ruta}	EXISTENTE
+e2e/alumno.journeys.spec.ts	G01 error 503 de carreras: muestra mensaje accionable y anuncia el error	EXISTENTE
+e2e/alumno.journeys.spec.ts	G04 rate limit 429: el pedido de enlace indica cuándo reintentar	EXISTENTE
+e2e/alumno.journeys.spec.ts	G04 respuesta uniforme: pedido de enlace muestra el mismo aviso exista o no la cuenta	EXISTENTE
+e2e/alumno.journeys.spec.ts	G04 recuperacion real: pedido de enlace para cuenta inexistente responde el aviso uniforme	EXISTENTE
+e2e/alumno.journeys.spec.ts	G05 teclado: el enlace 	EXISTENTE
+e2e/araucano.spec.ts	araucano: exporta y descarga el archivo 1 (formato del backend)	EXISTENTE
+e2e/araucano.spec.ts	genera, valida y descarga sin error de encabezado	EXISTENTE
+e2e/docente-admin.a11y.spec.ts	docente	EXISTENTE
+e2e/docente-admin.a11y.spec.ts	axe WCAG 2.2 AA sin violaciones: ${etiqueta}	EXISTENTE
+e2e/docente-admin.a11y.spec.ts	sin desborde horizontal en ${etiqueta}	EXISTENTE
+e2e/docente-admin.a11y.spec.ts	estado de error: rol docente en pagos recibe 	EXISTENTE
+e2e/docente-admin.a11y.spec.ts	admin	EXISTENTE
+e2e/docente-admin.a11y.spec.ts	axe WCAG 2.2 AA sin violaciones: ${ruta}	EXISTENTE
+e2e/docente-admin.a11y.spec.ts	sin desborde horizontal en ${ruta}	EXISTENTE
+e2e/docente-admin.a11y.spec.ts	simulador: teclado llega a todos los campos y el resultado se anuncia	EXISTENTE
+e2e/docente-admin.a11y.spec.ts	estado de error: sin sesión la pantalla docente pide ingreso y no muestra datos	EXISTENTE
+e2e/docente-notas.flujo.spec.ts	notas: rechaza valores fuera de escala y exige motivo al corregir	EXISTENTE
+e2e/docente-notas.flujo.spec.ts	notas: la exportación CSV usa separador punto y coma y BOM	EXISTENTE
+e2e/inscripcion.g02.spec.ts	G02 inscripcion con sesion real	EXISTENTE
+e2e/inscripcion.g02.spec.ts	pantalla de inscripcion sin violaciones WCAG 2.2 AA ni desborde en cada viewport	EXISTENTE
+e2e/inscripcion.g02.spec.ts	dialogo de confirmacion: Escape cancela sin inscribir y devuelve el foco	EXISTENTE
+e2e/inscripcion.g02.spec.ts	alumno se inscribe en una oferta y ve materia y recibo en el comprobante	EXISTENTE
+e2e/preinscripcion.g01.spec.ts	G01 wizard: sin datos no avanza y explica por que	EXISTENTE
+e2e/preinscripcion.g01.spec.ts	G01 wizard completo hasta recibo con numero PRE	EXISTENTE
+e2e/shell.spec.ts	inicio: idioma es español, título de marca y enlaces a todas las pantallas	EXISTENTE
+e2e/shell.spec.ts	ruta inexistente: muestra 	EXISTENTE
+e2e/shell.spec.ts	ingreso: credenciales incorrectas muestran un aviso anunciable	EXISTENTE
+e2e/tablero.spec.ts	tablero: datos reales por API (analista.a)	EXISTENTE
+e2e/tablero.spec.ts	analista.a lee agregados reales de su tenant y suprime bajo k=5	EXISTENTE
+e2e/tablero.spec.ts	tablero: UI como admin.a (mismo tenant INST-SINT-A)	EXISTENTE
+e2e/tablero.spec.ts	muestra datos reales de INST-SINT-A con grupos publicados	EXISTENTE
+e2e/tablero.spec.ts	grupo bajo k=5 aparece suprimido, sin poblacion ni retencion	EXISTENTE
+e2e/tablero.spec.ts	axe WCAG 2.2 AA sin violaciones en /admin/tablero	EXISTENTE
+e2e/tablero.spec.ts	sin desborde horizontal en /admin/tablero	EXISTENTE
+e2e/tablero.spec.ts	tablero: UI como analista.a (mismo tenant INST-SINT-A)	EXISTENTE
+e2e/tablero.spec.ts	analista.a abre /admin/tablero y ve grupos publicados y suprimidos	EXISTENTE
+e2e/planning-bcd.spec.ts	${id}: ${spec.debe} con axe WCAG 2.2 AA	NUEVA
+e2e/ui-axe-20261204.spec.ts	${pantalla.id} axe WCAG 2.2 AA y sin desborde	NUEVA
