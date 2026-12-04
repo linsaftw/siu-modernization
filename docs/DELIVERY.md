@@ -87,40 +87,37 @@ Licencias (conteo por SBOM):
 
 ## Reproducibilidad desde checkout limpio
 
-Prueba: `git clone --local` del repo a un directorio nuevo (sin `.env`, sin `.artifacts`, sin `node_modules`), `.env` propio con `COMPOSE_PROJECT_NAME=siu-check3`, `DEMO_WEB_PORT=8391`, `DEMO_APP_PORT=9391`, `DEMO_DB_PORT=56391`, `DEMO_DB_VOLUME=siu-check3-db`. Luego `make doctor`, `make bootstrap`, `make verify`, `make demo`, login real y `make demo-down` (sin `-v`). Fecha 2026-12-04.
+Prueba (2026-12-04): `git clone --local` del repo a `/run/media/linsaftw/SDD/work/siu-clean-check4` (directorio vacio, sin `.env`, `.artifacts`, `node_modules`). `.env` propio con `COMPOSE_PROJECT_NAME=siu-check4`, `DEMO_WEB_PORT=8491`, `DEMO_APP_PORT=9491`, `DEMO_DB_PORT=56491`, `DEMO_DB_VOLUME=siu-check4-db`.
 
-SHA medido: `483593d6537f`, clon `dirty=0`. El clon solo contiene HEAD: no incluye los cambios sin commit del arbol de trabajo (accesibilidad, teclado, `docs/ACCESIBILIDAD.md`). No se hizo commit en esta pasada.
+SHA medido: `2e59ae3c6637` (commit local de la ola L; el clon tiene `dirty=0`). Los gates se midieron sobre ese SHA. Este commit de documentacion no cambia el codigo probado.
 
 | Paso | Comando | Exit | Tiempo | Veredicto real |
 |---|---|---|---|---|
-| Entorno | `make doctor` | 0 | menos de 1 s | ok git, jq, flock, rg, docker, node, npm, jdk25, daemon; disco 59G >= 12G |
-| Bootstrap | `make bootstrap` | 0 | 2 s | `.env` desde `.env.example`; `npm ci` del frontend |
-| Verify | `make verify` | 2 | 245 s | FAIL en agregado. Backend PASS 223 tests, 0 fallos (165 s). Frontend PASS 188 tests (8 s). E2E FAIL: 129 tests, 2 fallos (67 s) |
-| Verify E2E (repeticion) | `make verify-e2e` | 2 | 71 s | Mismo resultado: 121 pasan, 2 fallan |
-| Demo | `make demo` | 0 | 29 s | stack arriba, seed aplicado |
-| Salud | `GET :9391/actuator/health` | 200 | | `UP` |
-| Web | `GET :8391/` | 200 | | |
-| Login admin.a | `POST /api/demo/v1/acceso/sesiones` (CSRF previo) | 200 | | `ADMIN`, institucionId 1 |
-| Login analista.a | idem | 200 | | `ANALISTA`; `GET /acceso/sesion` 200 |
-| Login alumno.a | idem | 200 | | `ALUMNO`; `GET /acceso/sesion` 200 |
-| Inscripcion alumno.a | `POST /api/demo/v1/inscripcion/solicitudes` en `OFE-2027-BD1` con `Idempotency-Key` | 201 | | `CONFIRMADA`, solicitudId devuelto |
-| Replay | mismo cuerpo y misma clave | 201 | | respuesta del mismo registro (cabecera `Idempotent-Replayed` no inspeccionada) |
-| Demo down | `make demo-down` | 0 | | contenedores removidos; volumen `siu-check3-db` conservado |
+| Entorno | `make doctor` | 0 | 0 s | ok git, jq, flock, rg, docker, node, npm, jdk25, daemon, heavy.lock libre, sha 2e59ae3c6637 dirty=0. Aviso: `frontend/node_modules` falta hasta bootstrap |
+| Bootstrap | `make bootstrap` | 0 | 4 s | `.env` ya existia (propio); `npm ci` del frontend ok |
+| Verify | `make verify` | 0 | 248 s | `verify: PASS`. Backend PASS 239 tests, 0 fallos. Frontend PASS 193 tests, 0 fallos (15 archivos). E2E PASS 147 tests, 0 fallos (141 passed en Playwright, 6 skipped en preinscripcion.g01 e inscripcion.g02) |
+| Compat | `scripts/dev.sh compat` | 1 | 3 s | `compat: FAIL` (tests=0). Esperado: no existen tests `*Compat*`/`*Toba*` |
+| Demo | `make demo` | 0 | 28 s | proyecto siu-check4, web :8491, api :9491, db :56491 no publicado, seed aplicado (applied=1) |
+| Salud | `GET :9491/actuator/health` | 200 | | `UP` |
+| Web | `GET :8491/` | 200 | | |
+| Login admin.a | `POST /api/demo/v1/acceso/sesiones` (CSRF previo) | 200 | | `ADMIN`, institucionId 1; `GET /acceso/sesion` 200 |
+| Login analista.a | idem | 200 | | `ANALISTA`, institucionId 1; `GET /acceso/sesion` 200 |
+| Login alumno.a | idem | 200 | | `ALUMNO`, institucionId 1; `GET /acceso/sesion` 200 |
+| Inscripcion alumno.a | `POST /api/demo/v1/inscripcion/solicitudes` con `ofertaId=OFE-2027-BD1` y `Idempotency-Key` | 201 | | `CONFIRMADA`, solicitudId `abf00cc9-7397-4129-a972-62453ea435c6` |
+| Replay | mismo cuerpo y misma clave | 201 | | misma solicitudId; cabecera `Idempotent-Replayed: true` |
+| Demo down | `make demo-down` | 0 | 0 s | contenedores y red removidos; volumen `siu-check4-db` conservado (sin `-v`) |
 
-Defecto del verify en clon limpio: el E2E falla con `login admin.a HTTP 429` y `login analista.a HTTP 429` en `e2e/tablero.spec.ts` (tests 128 y 129, escritorio-1440). Reproducido en dos corridas (verify y verify-e2e). Causa: el limitador de login del backend (`acceso/LimitadorTasa`, 20 logins por usuario cada 15 min, en PostgreSQL) se agota porque el suite de E2E hace logins por worker y por proyecto. No se debilito el limitador. Accion pendiente: reducir logins del suite (reusar sesion por usuario en `e2e/support.ts` o `loginCookies`), con dueño del paquete e2e.
+Verify previo en el checkout de trabajo (SHA 483593d6537f + cambios sin commit): PASS en los tres gates (239, 193, 147), `make verify: PASS`. Ese run se hizo antes de commitear los cambios de la ola L.
 
-Gate de compatibilidad: `make compat` sigue FAIL (exit 1, tests=0) en el arbol de trabajo: no existen tests `*Compat*`/`*Toba*` (ver `docs/STATUS.md`). No es parte de `make verify`.
+Defectos de la pasada anterior: el clon de prueba anterior (`siu-check3`) fallaba en E2E con `HTTP 429` por el limitador de login, y `make verify` dejaba el mismo `RUN_ID` a los tres gates. En esta pasada ninguno se reprodujo: E2E pasa en el clon limpio y los gates usan run-id propio (`RUN_BASE` en `scripts/dev.sh`, commit 2e59ae3). No se debilito el limitador.
+
+Defecto menor pendiente: `make demo` imprime `web http://localhost:8088 | api http://localhost:8080` con los puertos por defecto cuando `.env` cambia `DEMO_*_PORT`, porque el `echo` del Makefile lee el entorno del shell y no `.env`. Ademas, `make verify` sobrescribe `COMPOSE_PROJECT_NAME` y los puertos con valores propios del run (`export_run_env` en `scripts/dev.sh`): el stack de gates no es el de `.env`.
+
+Aislamiento: el compose usa `name: siu-demo` y volumen `siu-demo-db` por defecto. Para un clon en paralelo, poner en su `.env` `COMPOSE_PROJECT_NAME`, `DEMO_APP_PORT`, `DEMO_WEB_PORT` y `DEMO_DB_VOLUME` propios.
+
+Gate de compatibilidad: `make compat` sigue FAIL (exit 1, tests=0) en el checkout de trabajo y en el clon. No es parte de `make verify`.
 
 Verificacion GitHub: `gh` logueado como `linsaftw` (cuenta de usuario, `type: User`). `LinsaFTW` no es organizacion (404). No existen repos `siu-*` en la cuenta. Creacion de repos privados PENDIENTE de autorizacion del titular.
-
-
-Defecto hallado: en HEAD `new_run_id` usa `RUN_ID` del entorno para cada gate; `make verify` deja el mismo id a los tres gates y el segundo falla con `run-id ... ya existe`. Corregido en el arbol de trabajo (`RUN_BASE` en `scripts/dev.sh`), todavia sin commit. El clon 1 queda FAIL en el agregado hasta committear ese archivo.
-
-Defecto menor: `make demo` imprime `web http://localhost:8088 | api http://localhost:8080` con los puertos por defecto aunque `.env` cambie `DEMO_*_PORT`, porque el `echo` del Makefile lee el entorno del shell y no `.env`.
-
-Aislamiento: el compose tiene `name: siu-demo` y volumen `siu-demo-db` fijos. Si otro stack demo corre en el mismo host, `make demo` en otro checkout lo reemplaza. Para un clon en paralelo, poner en su `.env` `COMPOSE_PROJECT_NAME`, `DEMO_APP_PORT`, `DEMO_WEB_PORT` y `DEMO_DB_VOLUME` propios.
-
-Pendiente: `GET /api/demo/v1/tablero/agregados` sin parametros responde 400 (esperado por diseno, no se verifico la respuesta con parametros). Un commit local no se hizo: el arbol de trabajo tiene cambios ajenos y la pauta pide commit solo a pedido.
 
 ## 8. Guion de presentacion (5 minutos)
 
