@@ -26,7 +26,7 @@ verify: env compose-config
 demo: env
 	$(COMPOSE) up -d --build --wait --wait-timeout 300
 	$(MAKE) --no-print-directory seed
-	@echo "demo: web http://127.0.0.1:$${DEMO_WEB_PORT:-8088} | api http://127.0.0.1:$${DEMO_APP_PORT:-8080}"
+	@echo "demo: web http://$$($(COMPOSE) port web 8080) | api http://$$($(COMPOSE) port app 8080)"
 
 seed: env
 	scripts/seed-demo.sh

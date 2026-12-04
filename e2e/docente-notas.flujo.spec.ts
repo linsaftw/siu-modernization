@@ -1,9 +1,12 @@
 import { expect, test } from '@playwright/test'
+import { archivoSesion, capturar } from './support'
 
 // Flujo G06: carga, validación de escala, corrección con motivo obligatorio y cierre.
 // Requiere el fixture sintético de la comisión c1 cargado por el backend (seed 2027).
 
-test('notas: rechaza valores fuera de escala y exige motivo al corregir', async ({ page }) => {
+test.use({ storageState: archivoSesion('docente') })
+
+test('notas: rechaza valores fuera de escala y exige motivo al corregir', async ({ page }, testInfo) => {
   await page.goto('/docente/comisiones/c1/acta')
   await expect(page.getByRole('heading', { level: 1, name: 'Acta de calificaciones' })).toBeVisible()
 
@@ -13,6 +16,7 @@ test('notas: rechaza valores fuera de escala y exige motivo al corregir', async 
   await campo.fill('11')
   await primera.getByRole('button', { name: /^Guardar/ }).click()
   await expect(primera.getByRole('alert')).toContainText('entre 0 y 10')
+  await capturar(page, testInfo, 'acta-error-escala')
 
   await campo.fill('7,555')
   await primera.getByRole('button', { name: /^Guardar/ }).click()

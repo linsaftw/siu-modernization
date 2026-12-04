@@ -106,7 +106,9 @@ class ConfiguracionAcceso {
     @Bean
     @Order(Ordered.LOWEST_PRECEDENCE)
     SecurityFilterChain restoSecurityFilterChain(HttpSecurity http) throws Exception {
-        http.authorizeHttpRequests(a -> a.anyRequest().authenticated())
+        http.authorizeHttpRequests(a -> a
+                        .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .anyRequest().authenticated())
                 .formLogin(Customizer.withDefaults())
                 .httpBasic(Customizer.withDefaults());
         return http.build();

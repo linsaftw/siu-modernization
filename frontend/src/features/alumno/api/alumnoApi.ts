@@ -4,6 +4,7 @@
 
 import type { DatosPreinscripcion } from '../dominio/preinscripcion'
 import type { RegistroNota } from '../dominio/notas'
+import { cabeceraCsrf } from '../../acceso/csrf'
 
 export const BASE_API = '/api/demo/v1/alumno'
 
@@ -68,6 +69,7 @@ async function peticion<T>(ruta: string, opciones: OpcionesPeticion = {}): Promi
   const cabeceras: Record<string, string> = { Accept: 'application/json' }
   if (opciones.cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json'
   if (opciones.idempotencia) cabeceras['Idempotency-Key'] = opciones.idempotencia
+  if ((opciones.metodo ?? 'GET') !== 'GET') Object.assign(cabeceras, await cabeceraCsrf())
 
   let respuesta: Response
   try {

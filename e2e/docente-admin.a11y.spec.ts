@@ -1,39 +1,81 @@
 import { expect, test } from '@playwright/test'
-import AxeBuilder from '@axe-core/playwright'
+import { archivoSesion, axeWcag22Aa, capturar, sinDesbordeHorizontal, vigilarErrores } from './support'
 
-// Rutas de las pantallas docente/admin. El coordinador las registra en el shell (frontend/src/App.tsx o router).
-const RUTAS = [
-  { ruta: '/docente/oferta', titulo: 'Mi oferta docente' },
-  { ruta: '/docente/comisiones/c1/acta', titulo: 'Acta de calificaciones' },
-  { ruta: '/admin/tablero', titulo: 'Tablero de gestión' },
-  { ruta: '/admin/simulador', titulo: 'Simulador de oferta' },
-  { ruta: '/admin/araucano', titulo: 'Salida Araucano' },
-  { ruta: '/admin/pagos', titulo: 'Pagos y conciliación' },
-]
+// Pantallas docente/admin detrás de sesión (estado guardado por global-setup). Axe WCAG 2.2 AA, sin desborde, capturas.
 
-for (const { ruta, titulo } of RUTAS) {
-  test(`axe WCAG 2.2 AA sin violaciones: ${ruta}`, async ({ page }) => {
-    await page.goto(ruta)
-    await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
-    const resultado = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
-    expect(resultado.violations, JSON.stringify(resultado.violations, null, 2)).toEqual([])
+test.describe('docente', () => {
+  test.use({ storageState: archivoSesion('docente') })
+
+  for (const { ruta, titulo, slug } of [
+    { ruta: '/docente/oferta', titulo: 'Mi oferta docente', slug: 'docente-oferta' },
+    { ruta: '/docente/comisiones/c1/acta', titulo: 'Acta de calificaciones', slug: 'docente-acta' },
+  ]) {
+    test(`axe WCAG 2.2 AA sin violaciones: ${ruta}`, async ({ page }, testInfo) => {
+      const errores = vigilarErrores(page)
+      await page.goto(ruta)
+      await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
+      await capturar(page, testInfo, slug)
+      const resultado = await axeWcag22Aa(page)
+      expect(resultado.violations, JSON.stringify(resultado.violations, null, 2)).toEqual([])
+      expect(errores).toEqual([])
+    })
+
+    test(`sin desborde horizontal en ${ruta}`, async ({ page }) => {
+      await page.goto(ruta)
+      await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
+      await sinDesbordeHorizontal(page)
+    })
+  }
+
+  test('estado de error: rol docente en pagos recibe "Acceso no permitido"', async ({ page }, testInfo) => {
+    await page.goto('/admin/pagos')
+    await expect(page.getByRole('heading', { level: 1, name: 'Acceso no permitido' })).toBeVisible()
+    await capturar(page, testInfo, 'admin-pagos-rol-docente')
+  })
+})
+
+test.describe('admin', () => {
+  test.use({ storageState: archivoSesion('admin') })
+
+  for (const { ruta, titulo, slug } of [
+    { ruta: '/admin/tablero', titulo: 'Tablero de gestión', slug: 'admin-tablero' },
+    { ruta: '/admin/simulador', titulo: 'Simulador de oferta', slug: 'admin-simulador' },
+    { ruta: '/admin/araucano', titulo: 'Salida Araucano', slug: 'admin-araucano' },
+    { ruta: '/admin/pagos', titulo: 'Pagos y conciliación', slug: 'admin-pagos' },
+  ]) {
+    test(`axe WCAG 2.2 AA sin violaciones: ${ruta}`, async ({ page }, testInfo) => {
+      const errores = vigilarErrores(page)
+      await page.goto(ruta)
+      await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
+      await capturar(page, testInfo, slug)
+      const resultado = await axeWcag22Aa(page)
+      expect(resultado.violations, JSON.stringify(resultado.violations, null, 2)).toEqual([])
+      expect(errores).toEqual([])
+    })
+
+    test(`sin desborde horizontal en ${ruta}`, async ({ page }) => {
+      await page.goto(ruta)
+      await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
+      await sinDesbordeHorizontal(page)
+    })
+  }
+
+  test('simulador: teclado llega a todos los campos y el resultado se anuncia', async ({ page }, testInfo) => {
+    await page.goto('/admin/simulador')
+    const contratadas = page.getByLabel('Horas contratadas')
+    await contratadas.focus()
+    await expect(contratadas).toBeFocused()
+    await contratadas.fill('1')
+    await expect(page.getByRole('heading', { name: 'Resultado' })).toBeVisible()
+    await expect(page.getByText('Las horas contratadas no cubren')).toBeVisible()
+    await capturar(page, testInfo, 'admin-simulador-resultado')
   })
 
-  test(`sin desborde horizontal en ${ruta}`, async ({ page }) => {
-    await page.goto(ruta)
-    await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible()
-    const anchoDocumento = await page.evaluate(() => document.documentElement.scrollWidth)
-    const anchoVentana = page.viewportSize()?.width ?? 0
-    expect(anchoDocumento).toBeLessThanOrEqual(anchoVentana)
-  })
-}
+})
 
-test('simulador: teclado llega a todos los campos y el resultado se anuncia', async ({ page }) => {
-  await page.goto('/admin/simulador')
-  const contratadas = page.getByLabel('Horas contratadas')
-  await contratadas.focus()
-  await expect(contratadas).toBeFocused()
-  await contratadas.fill('1')
-  await expect(page.getByRole('heading', { name: 'Resultado' })).toBeVisible()
-  await expect(page.getByText('Las horas contratadas no cubren')).toBeVisible()
+test('estado de error: sin sesión la pantalla docente pide ingreso y no muestra datos', async ({ page }, testInfo) => {
+  await page.goto('/docente/oferta')
+  await expect(page.getByRole('heading', { level: 1, name: 'Ingresar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Mi oferta docente' })).toHaveCount(0)
+  await capturar(page, testInfo, 'docente-oferta-sin-sesion')
 })

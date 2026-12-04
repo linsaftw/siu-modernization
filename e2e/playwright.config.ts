@@ -7,11 +7,13 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: '.',
+  outputDir: '../.artifacts/e2e/test-results',
   testMatch: /.*\.spec\.ts$/,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   retries: 0,
-  reporter: [['list'], ['junit', { outputFile: '../.artifacts/e2e/docente-admin-junit.xml' }]],
+  reporter: [['list'], ['junit', { outputFile: '../.artifacts/e2e/junit.xml' }]],
+  globalSetup: require.resolve('./global-setup'),
   use: {
     baseURL: process.env.E2E_BASE_URL ?? 'http://localhost:8765',
     trace: 'retain-on-failure',
