@@ -1,0 +1,6 @@
+0fa5424f41ee57ab55ab09030b0be9055a47297b:backend-node/src/modules/acceso/recuperacion.ts:generic-api-key:37
+0fa5424f41ee57ab55ab09030b0be9055a47297b:backend-node/tests/acceso/recuperacion.test.ts:generic-api-key:171
+1ec6345ef245abb5fbb5cccd9292127a3dbcb1dd:backend-node/dist-h2v2/tests/acceso/recuperacion.test.js:generic-api-key:137
+aa779a60ccf72e110957387dbbf390b513085d8c:backend-node/tests/seguridad/h4-ark-dns.test.ts:generic-api-key:7
+ae0ec084bb2e858efd9ed869138be70e53019226:docs/SECURITY.md:generic-api-key:163
+fbd94c87b63dcbdf488b87f16dd63c6727c8e603:backend-node/src/modules/acceso/politica-clave.ts:generic-api-key:12

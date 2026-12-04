@@ -27,7 +27,7 @@ Regla: lo que figura como `NOT_RUN`, `NO_VERIFICADO` o `PARCIAL` no esta probado
 | G03 100 concurrentes | PARCIAL | Integracion Java con 100 hilos PASS (2026-12-03). Benchmark HTTP k6 NO EJECUTADO |
 | UI axe 360/768/1440 | PARCIAL | 24/24 PASS, 0 serious/critical, solo rutas sin sesion |
 | Benchmark 10/100/500 VU vs baseline | NO_VERIFICADO | Sin stack Java y Node a la vez. Ver `docs/benchmarks/RESULTADOS-2026-12-04.md` |
-| SBOM / licencias / secretos | PARCIAL | `npm audit` 0 en backend-node y frontend. Sin gitleaks, osv-scanner ni cyclonedx. Licencias UNKNOWN sin revisar |
+| SBOM / licencias / secretos | PASS (npm) | CycloneDX backend-node 61 / frontend 3, licencias MIT/BSD/ISC sin UNKNOWN, gitleaks 0 tras 6 falsos positivos justificados. Sin SBOM Java ni osv-scanner. Ver `docs/qa/SBOM-LICENCIAS-SECRETOS-2026-12-04.md` |
 | STRIDE | PARCIAL | 19 casos; 18 pasan y 1 falla (H-1 gap TAB/CR en tablero). H-2..H-7 abiertos |
 | Checkout limpio y demo | NO_VERIFICADO | Checkout compartido con cambios sin commit de otros workflows |
 | Digest Node 26 en ADR 0016 | PARCIAL | Node 26.14.0 LTS y digest `node:26-bookworm-slim` registrados; verificacion en esta pasada no repetida con `docker buildx imagetools inspect` |
