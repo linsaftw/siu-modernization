@@ -29,6 +29,7 @@ import org.springframework.security.web.session.HttpSessionEventPublisher;
 class ConfiguracionAcceso {
 
     static final String BASE = "/api/demo/v1/acceso";
+    static final String INSCRIPCION = "/api/demo/v1/inscripcion";
 
     @Bean
     SessionRegistry accesoSessionRegistry() {
@@ -73,7 +74,7 @@ class ConfiguracionAcceso {
     @Bean
     @Order(1)
     SecurityFilterChain accesoSecurityFilterChain(HttpSecurity http, SessionRegistry registro) throws Exception {
-        http.securityMatcher(BASE + "/**")
+        http.securityMatcher(BASE + "/**", INSCRIPCION + "/**")
                 .authorizeHttpRequests(a -> a
                         .requestMatchers(HttpMethod.GET, BASE + "/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, BASE + "/sesiones", BASE + "/recuperaciones",
@@ -81,6 +82,8 @@ class ConfiguracionAcceso {
                         .requestMatchers(BASE + "/sesion", BASE + "/sesiones").authenticated()
                         .requestMatchers(BASE + "/usuarios", BASE + "/usuarios/**").hasRole("ADMIN")
                         .requestMatchers(BASE + "/analisis/**").hasAnyRole("ANALISTA", "ADMIN")
+                        // Inscripcion: sin sesion 401 (no redirect); rol no alumno lo resuelve el controlador con 403.
+                        .requestMatchers(INSCRIPCION + "/**").authenticated()
                         .anyRequest().denyAll())
                 .csrf(Customizer.withDefaults())
                 // ConcurrentSessionFilter: sin esto expireNow() del registro nunca se aplica (reset cierra sesiones previas).

@@ -36,9 +36,11 @@ public class InscripcionController {
 	private static final int PAGINA_MAXIMA = 10_000;
 
 	private final InscripcionService servicio;
+	private final ProveedorIdentidadAlumno proveedor;
 
-	public InscripcionController(InscripcionService servicio) {
+	public InscripcionController(InscripcionService servicio, ProveedorIdentidadAlumno proveedor) {
 		this.servicio = servicio;
+		this.proveedor = proveedor;
 	}
 
 	@GetMapping("/ofertas")
@@ -106,12 +108,14 @@ public class InscripcionController {
 		return ResponseEntity.noContent().build();
 	}
 
-	private static IdentidadAlumno identidad(Authentication auth) {
-		if (auth == null || !(auth.getPrincipal() instanceof IdentidadAlumno quien)) {
-			throw new InscripcionException(HttpStatus.UNAUTHORIZED, "sin_identidad_alumno",
-					"La sesion no corresponde a un alumno autenticado.");
+	/** Identidad del alumno: el principal ya implementa IdentidadAlumno, o se resuelve desde la sesion (acceso). */
+	private IdentidadAlumno identidad(Authentication auth) {
+		Object principal = auth == null ? null : auth.getPrincipal();
+		if (principal instanceof IdentidadAlumno quien) {
+			return quien;
 		}
-		return quien;
+		return proveedor.desde(principal).orElseThrow(() -> new InscripcionException(HttpStatus.UNAUTHORIZED,
+				"sin_identidad_alumno", "La sesion no corresponde a un alumno autenticado."));
 	}
 
 	private static int pagina(int page) {

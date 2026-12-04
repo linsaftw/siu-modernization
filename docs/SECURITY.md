@@ -99,6 +99,7 @@ Imágenes base fijadas por digest en `backend/Dockerfile`, `deploy/frontend.Dock
 | T-10 (secretos en repo, imagen o log) | Parcial. Tracked: sin secretos reales (1 falso positivo). Falta: secret scan en CI y `docker history` no revisado. | `docs/sbom/gitleaks-*.json`, sección 5 |
 | T-11 y T-07, T-08, etc. | No cubiertas por esta tarea. | - |
 | S-04 (firma de webhook) | No evaluada aquí. | - |
+| I-01 (datos cruzados entre instituciones en W02: `tablero/agregados`, consultas y export) | Corregido: la institución sale de la sesión (`INSTITUCION_<id>`); `institucion` distinta responde 403. | `TableroController`, `TableroAgregadosIntegracionTest`, `TableroIntegracionTest`, `RolesYTenantLoginRealIntegracionTest` |
 
 El test `TST-T09` (build reproducible en equipo limpio) y `TST-T10` (secret scan sin hallazgos; `docker history`) siguen pendientes: no se corrió `docker history` sobre las imágenes locales de `siu-demo-*`.
 

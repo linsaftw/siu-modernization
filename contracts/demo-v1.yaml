@@ -147,11 +147,13 @@ paths:
       summary: Agregados de retencion por carrera (W02)
       description: >
         Rol ANALISTA o ADMINISTRADOR. Periodo obligatorio. Grupos con poblacion menor que k (k-anonimato)
-        salen con suprimido true y sin cifras.
+        salen con suprimido true y sin cifras. La institucion es la de la sesion; si se envia `institucion`
+        y no coincide con ella, responde 403 (sin filas de otra institucion).
       parameters:
         - name: institucion
           in: query
-          required: true
+          required: false
+          description: Opcional. Debe coincidir con la institucion de la sesion; si no, 403.
           schema: { type: string, maxLength: 32, pattern: '^[A-Za-z0-9._-]{1,32}$' }
         - name: periodo
           in: query

@@ -1,5 +1,6 @@
 package ar.linsaftw.demo.tablero;
 
+import ar.linsaftw.demo.acceso.AutoridadesAcceso;
 import ar.linsaftw.demo.tablero.TableroDtos.AgregadosRespuesta;
 import ar.linsaftw.demo.tablero.TableroDtos.Diccionario;
 import ar.linsaftw.demo.tablero.TableroDtos.Filtros;
@@ -24,6 +25,8 @@ import java.util.regex.Pattern;
 /**
  * API del tablero de gestion (W02), namespace propio /api/demo/v1/tablero.
  * Solo analista o administrador leen agregados. El diccionario es publico para usuarios autenticados.
+ * La institucion de consulta es siempre la de la sesion (autoridad INSTITUCION_&lt;id&gt;): un parametro
+ * {@code institucion} distinto del tenant de la sesion responde 403 y nunca cruza datos entre instituciones.
  */
 @RestController
 @RequestMapping("/api/demo/v1/tablero")
@@ -53,12 +56,12 @@ class TableroController {
 	}
 
 	/**
-	 * Agregados de retencion por carrera para W02: GET /tablero/agregados?institucion&periodo&carrera.
+	 * Agregados de retencion por carrera para W02: GET /tablero/agregados?periodo&carrera[&institucion].
 	 * El periodo es obligatorio. Grupos con poblacion menor que k vienen suprimidos (sin cifras).
 	 */
 	@GetMapping("/agregados")
 	AgregadosRespuesta agregados(
-			@RequestParam(name = "institucion") String institucion,
+			@RequestParam(name = "institucion", required = false) String institucion,
 			@RequestParam(name = "periodo") String periodo,
 			@RequestParam(name = "carrera", required = false) String carrera,
 			Authentication auth) {
@@ -66,13 +69,13 @@ class TableroController {
 		if (periodo == null) {
 			throw badRequest("periodo es obligatorio para agregados");
 		}
-		Filtros f = validar(Indicador.RETENCION, institucion, periodo, carrera, null, null);
+		Filtros f = validar(Indicador.RETENCION, institucionSesion(institucion, auth), periodo, carrera, null, null);
 		return new AgregadosRespuesta(servicio.agregados(f.institucion(), f.periodo(), f.carrera()));
 	}
 
 	@GetMapping("/{indicador}")
 	Respuesta consultar(@PathVariable("indicador") String indicador,
-			@RequestParam(name = "institucion") String institucion,
+			@RequestParam(name = "institucion", required = false) String institucion,
 			@RequestParam(name = "periodo", required = false) String periodo,
 			@RequestParam(name = "carrera", required = false) String carrera,
 			@RequestParam(name = "turno", required = false) String turno,
@@ -80,12 +83,12 @@ class TableroController {
 			Authentication auth) {
 		exigirLectura(auth);
 		Indicador ind = resolver(indicador);
-		return servicio.consultar(ind, validar(ind, institucion, periodo, carrera, turno, cohorte));
+		return servicio.consultar(ind, validar(ind, institucionSesion(institucion, auth), periodo, carrera, turno, cohorte));
 	}
 
 	@GetMapping("/{indicador}/export.csv")
 	ResponseEntity<String> exportar(@PathVariable("indicador") String indicador,
-			@RequestParam(name = "institucion") String institucion,
+			@RequestParam(name = "institucion", required = false) String institucion,
 			@RequestParam(name = "periodo", required = false) String periodo,
 			@RequestParam(name = "carrera", required = false) String carrera,
 			@RequestParam(name = "turno", required = false) String turno,
@@ -93,8 +96,9 @@ class TableroController {
 			Authentication auth) {
 		exigirLectura(auth);
 		Indicador ind = resolver(indicador);
-		Respuesta respuesta = servicio.consultar(ind, validar(ind, institucion, periodo, carrera, turno, cohorte));
-		String nombre = "tablero-" + ind.codigo() + "-" + institucion + "-" + (periodo == null ? "todos" : periodo) + ".csv";
+		String inst = institucionSesion(institucion, auth);
+		Respuesta respuesta = servicio.consultar(ind, validar(ind, inst, periodo, carrera, turno, cohorte));
+		String nombre = "tablero-" + ind.codigo() + "-" + inst + "-" + (periodo == null ? "todos" : periodo) + ".csv";
 		return ResponseEntity.ok()
 				.header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + nombre + "\"")
 				.contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
@@ -112,6 +116,42 @@ class TableroController {
 				.noneMatch(ROLES_LECTURA::contains)) {
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "se requiere rol analista o administrador");
 		}
+	}
+
+	/**
+	 * Institucion efectiva: la de la sesion. Si el cliente la envia y no coincide, 403 (sin datos de otra institucion).
+	 */
+	private String institucionSesion(String solicitada, Authentication auth) {
+		String propia = institucionDeSesion(auth);
+		if (solicitada != null && !solicitada.equals(propia)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "la institucion solicitada no pertenece a la sesion");
+		}
+		return propia;
+	}
+
+	private String institucionDeSesion(Authentication auth) {
+		Long id = null;
+		for (GrantedAuthority autoridad : auth.getAuthorities()) {
+			String valor = autoridad.getAuthority();
+			if (valor.startsWith(AutoridadesAcceso.PREFIJO_INSTITUCION)) {
+				if (id != null) {
+					throw sinInstitucion();
+				}
+				try {
+					id = Long.parseLong(valor.substring(AutoridadesAcceso.PREFIJO_INSTITUCION.length()));
+				} catch (NumberFormatException e) {
+					throw sinInstitucion();
+				}
+			}
+		}
+		if (id == null) {
+			throw sinInstitucion();
+		}
+		return servicio.codigoInstitucion(id).orElseThrow(TableroController::sinInstitucion);
+	}
+
+	private static ResponseStatusException sinInstitucion() {
+		return new ResponseStatusException(HttpStatus.FORBIDDEN, "la sesion no tiene institucion asignada");
 	}
 
 	/**

@@ -165,10 +165,9 @@ class RolesYTenantLoginRealIntegracionTest {
     @Test
     void tableroAgregadosSuprimeGruposBajoK() {
         ClienteAccesoPrueba c = cliente();
-        String institucion = jdbc.sql("SELECT institucion FROM tab_retencion ORDER BY institucion LIMIT 1")
-                .query(String.class).single();
-        String periodo = jdbc.sql("SELECT periodo FROM tab_retencion WHERE institucion = :i ORDER BY periodo LIMIT 1")
-                .param("i", institucion).query(String.class).single();
+        String institucion = codigoInstitucionDe("analista.a");
+        sembrarRetencion(institucion, 40);
+        String periodo = "2027-1";
 
         Respuesta r = c.leer(TABLERO_AGREGADOS.formatted(institucion, periodo), sesionDe(c, "analista.a"));
         assertEquals(200, r.estado(), r.cuerpo());
@@ -193,6 +192,41 @@ class RolesYTenantLoginRealIntegracionTest {
         String cookieAlumno = sesionDe(c, "alumno.a");
         assertEquals(403, c.leer(TABLERO_AGREGADOS.formatted("INST-DEMO-01", "2027-1"), cookieDocente).estado());
         assertEquals(403, c.leer(TABLERO_AGREGADOS.formatted("INST-DEMO-01", "2027-1"), cookieAlumno).estado());
+    }
+
+    /** Datos sinteticos propios de la institucion: TST-A publicable (poblacion dada), TST-B suprimido (3). */
+    private void sembrarRetencion(String institucion, int poblacion) {
+        jdbc.sql("DELETE FROM tab_retencion WHERE institucion = :i").param("i", institucion).update();
+        jdbc.sql("INSERT INTO tab_retencion (institucion, carrera, cohorte, periodo, ingresantes, retenidos) VALUES "
+                + "(:i, 'TST-A', '2025-1', '2027-1', :p, 30), (:i, 'TST-B', '2025-1', '2027-1', 3, 1)")
+                .param("i", institucion).param("p", poblacion).update();
+    }
+
+    @Test
+    void tableroAgregadosNoCruzaTenantsConLoginReal() {
+        ClienteAccesoPrueba c = cliente();
+        String propia = codigoInstitucionDe("analista.a");
+        String ajena = codigoInstitucionDe("admin.b");
+        sembrarRetencion(propia, 40);
+        sembrarRetencion(ajena, 777);
+        String cookieAnalista = sesionDe(c, "analista.a");
+        String cookieAdmin = sesionDe(c, "admin.b");
+
+        Respuesta sinParametro = c.leer("/api/demo/v1/tablero/agregados?periodo=2027-1", cookieAnalista);
+        assertEquals(200, sinParametro.estado(), sinParametro.cuerpo());
+        assertThat(sinParametro.cuerpo()).contains("\"poblacion\":40").doesNotContain("777");
+
+        Respuesta ajenaParaAnalista = c.leer(TABLERO_AGREGADOS.formatted(ajena, "2027-1"), cookieAnalista);
+        assertEquals(403, ajenaParaAnalista.estado(), ajenaParaAnalista.cuerpo());
+        assertThat(ajenaParaAnalista.cuerpo()).doesNotContain("777").doesNotContain("\"filas\"");
+
+        Respuesta propiaParaAdmin = c.leer(TABLERO_AGREGADOS.formatted(propia, "2027-1"), cookieAdmin);
+        assertEquals(403, propiaParaAdmin.estado(), propiaParaAdmin.cuerpo());
+        assertThat(propiaParaAdmin.cuerpo()).doesNotContain("\"poblacion\":40");
+
+        Respuesta adminPropio = c.leer("/api/demo/v1/tablero/agregados?periodo=2027-1", cookieAdmin);
+        assertEquals(200, adminPropio.estado(), adminPropio.cuerpo());
+        assertThat(adminPropio.cuerpo()).contains("\"poblacion\":777").doesNotContain("\"poblacion\":40");
     }
 
     @Test

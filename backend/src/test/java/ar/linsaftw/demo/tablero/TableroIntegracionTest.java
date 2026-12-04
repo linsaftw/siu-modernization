@@ -55,6 +55,10 @@ class TableroIntegracionTest {
 
 	@BeforeEach
 	void sembrarFixture() {
+		// Tenants de prueba con ids fijos (900011 = INST-DEMO-01, 900012 = INST-DEMO-02) para las anotaciones de seguridad.
+		jdbc.update("INSERT INTO acc_institucion (id, codigo, nombre) OVERRIDING SYSTEM VALUE VALUES "
+				+ "(900011, 'INST-DEMO-01', 'Tenant demo 1'), (900012, 'INST-DEMO-02', 'Tenant demo 2') "
+				+ "ON CONFLICT (codigo) DO NOTHING");
 		seeder.sembrar();
 	}
 
@@ -68,7 +72,7 @@ class TableroIntegracionTest {
 	}
 
 	@Test
-	@WithMockUser(roles = "ANALISTA")
+	@WithMockUser(authorities = {"ROLE_ANALISTA", "INSTITUCION_900011"})
 	void ofertaCoincideConLaBaseYSuprimeGruposDeMenosDeCincoPersonas() throws Exception {
 		MvcResult resultado = mvc.perform(get(BASE + "/oferta")
 						.param("institucion", "INST-DEMO-01")
@@ -107,7 +111,7 @@ class TableroIntegracionTest {
 	}
 
 	@Test
-	@WithMockUser(roles = "ANALISTA")
+	@WithMockUser(authorities = {"ROLE_ANALISTA", "INSTITUCION_900012"})
 	void institucionesNoSeCruzan() throws Exception {
 		MvcResult resultado = mvc.perform(get(BASE + "/dedicaciones")
 						.param("institucion", "INST-DEMO-02")
@@ -140,7 +144,7 @@ class TableroIntegracionTest {
 	}
 
 	@Test
-	@WithMockUser(roles = "ANALISTA")
+	@WithMockUser(authorities = {"ROLE_ANALISTA", "INSTITUCION_900011"})
 	void retencionYCoberturaDevuelvenMetricasConsistentes() throws Exception {
 		mvc.perform(get(BASE + "/retencion").param("institucion", "INST-DEMO-01"))
 				.andExpect(status().isOk())
@@ -154,7 +158,7 @@ class TableroIntegracionTest {
 	}
 
 	@Test
-	@WithMockUser(roles = "ANALISTA")
+	@WithMockUser(authorities = {"ROLE_ANALISTA", "INSTITUCION_900011"})
 	void exportCsvTraeEncabezadoDiccionarioYSupresionVacia() throws Exception {
 		mvc.perform(get(BASE + "/oferta/export.csv")
 						.param("institucion", "INST-DEMO-01")
@@ -169,7 +173,7 @@ class TableroIntegracionTest {
 	}
 
 	@Test
-	@WithMockUser(roles = "DOCENTE")
+	@WithMockUser(authorities = {"ROLE_DOCENTE", "INSTITUCION_900011"})
 	void rolDocenteNoLeeAgregados() throws Exception {
 		mvc.perform(get(BASE + "/oferta")
 						.param("institucion", "INST-DEMO-01")
@@ -178,7 +182,7 @@ class TableroIntegracionTest {
 	}
 
 	@Test
-	@WithMockUser(roles = "ANALISTA")
+	@WithMockUser(authorities = {"ROLE_ANALISTA", "INSTITUCION_900011"})
 	void validacionRechazaPeriodoAusenteYFiltrosNoAplicables() throws Exception {
 		mvc.perform(get(BASE + "/oferta").param("institucion", "INST-DEMO-01"))
 				.andExpect(status().isBadRequest());
@@ -198,7 +202,7 @@ class TableroIntegracionTest {
 	}
 
 	@Test
-	@WithMockUser(roles = "ANALISTA")
+	@WithMockUser(authorities = {"ROLE_ANALISTA", "INSTITUCION_900011"})
 	void diccionarioPublicaKMinimoYCampos() throws Exception {
 		mvc.perform(get(BASE + "/diccionario"))
 				.andExpect(status().isOk())
@@ -208,6 +212,20 @@ class TableroIntegracionTest {
 		mvc.perform(get(BASE + "/diccionario").param("indicador", "retencion"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.campos[0].indicador").value("retencion"));
+	}
+
+	@Test
+	@WithMockUser(authorities = {"ROLE_ANALISTA", "INSTITUCION_900011"})
+	void parametroInstitucionAjenaSeRechazaConProhibido() throws Exception {
+		mvc.perform(get(BASE + "/oferta")
+						.param("institucion", "INST-DEMO-02")
+						.param("periodo", "2027-1"))
+				.andExpect(status().isForbidden())
+				.andExpect(jsonPath("$.filas").doesNotExist());
+		mvc.perform(get(BASE + "/oferta/export.csv")
+						.param("institucion", "INST-DEMO-02")
+						.param("periodo", "2027-1"))
+				.andExpect(status().isForbidden());
 	}
 
 	private long contar(String tabla) {

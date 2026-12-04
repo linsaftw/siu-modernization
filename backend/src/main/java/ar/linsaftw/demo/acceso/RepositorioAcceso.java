@@ -102,6 +102,14 @@ class RepositorioAcceso {
                 .optional();
     }
 
+    /** Codigo estable de la institucion (el tenant que usan los modulos de negocio, p. ej. inscripcion). */
+    Optional<String> institucionCodigoPorId(long institucionId) {
+        return jdbc.sql("SELECT codigo FROM acc_institucion WHERE id = :id")
+                .param("id", institucionId)
+                .query(String.class)
+                .optional();
+    }
+
     void insertarUsuario(long institucionId, String usuario, String correo, String nombreVisible,
                          Rol rol, String claveHash) {
         jdbc.sql("""

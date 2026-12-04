@@ -23,6 +23,9 @@ mkdir -p "$OUT" && chmod 777 "$OUT"  # the k6 container runs as a non-root user 
 SUMMARY="$OUT/summary.txt"
 : > "$SUMMARY"
 log() { echo "$*" | tee -a "$SUMMARY"; }
+# k6 1.8 --summary-export: el booleano de thresholds es "CRUZADO" (true = fallo), no "pasa".
+# Por eso se lista lo cruzado; el veredicto real es el exit de k6 y la linea ✓/✗ del log.
+crossed() { jq -r '[.metrics|to_entries[]|select(.value.thresholds!=null)|.key as $m|.value.thresholds|to_entries[]|select(.value)|"\($m) \(.key)"]|if length==0 then "ninguno" else join("; ") end' "$1" 2>/dev/null; }
 
 [[ "$(docker inspect $APP --format "{{.State.Health.Status}}" 2>/dev/null)" == healthy ]] && curl -fsS --max-time 5 -o /dev/null "$BASE_URL/api/demo/v1/acceso/csrf" || { echo "benchmark: app not healthy or $BASE_URL not reachable. Run: make demo" >&2; exit 1; }
 
@@ -45,9 +48,9 @@ db() { docker exec $DB sh -c 'exec psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES
 
 db_snapshot() {
   # $1 label. Oversell check: confirmed seats in DB vs cupo_total, and request outcome counts.
-  log "db[$1] oferta=$OFFERING: $(db "SELECT 'cupo_total='||cupo_total||' cupo_ocupado='||cupo_ocupado||' abierta='||abierta FROM inscripcion_oferta WHERE institucion_id='1' AND oferta_id='$OFFERING'" 2>&1)"
-  log "db[$1] solicitudes_por_estado: $(db "SELECT string_agg(estado||'='||n, ' ' ORDER BY estado) FROM (SELECT estado, count(*) n FROM inscripcion_solicitud WHERE institucion_id='1' AND oferta_id='$OFFERING' GROUP BY estado) s" 2>&1)"
-  log "db[$1] lista_espera: $(db "SELECT count(*) FROM inscripcion_lista_espera WHERE institucion_id='1' AND oferta_id='$OFFERING'" 2>&1)"
+  log "db[$1] oferta=$OFFERING: $(db "SELECT 'cupo_total='||cupo_total||' cupo_ocupado='||cupo_ocupado||' abierta='||abierta FROM inscripcion_oferta WHERE institucion_id='INST-SINT-A' AND oferta_id='$OFFERING'" 2>&1)"
+  log "db[$1] solicitudes_por_estado: $(db "SELECT string_agg(estado||'='||n, ' ' ORDER BY estado) FROM (SELECT estado, count(*) n FROM inscripcion_solicitud WHERE institucion_id='INST-SINT-A' AND oferta_id='$OFFERING' GROUP BY estado) s" 2>&1)"
+  log "db[$1] lista_espera: $(db "SELECT count(*) FROM inscripcion_lista_espera WHERE institucion_id='INST-SINT-A' AND oferta_id='$OFFERING'" 2>&1)"
 }
 
 # Background resource sampler (stream, stopped after each phase): one line per second per container.
@@ -68,16 +71,30 @@ k6_run() { # $1 script (relative to benchmarks/), $2 out name, then env pairs as
 }
 
 # ---- Phase 1: G03 last seat ----
-log "== G03: VUS=$G03_VUS SEATS=$G03_SEATS offering=$OFFERING"
+# Alumnos sinteticos bench.alumnoNNN (idempotente, misma clave sintetica que alumno.a). Cuenta = G03_ACCOUNTS.
+G03_ACCOUNTS="${BENCH_G03_ACCOUNTS:-100}"
+ACCOUNTS_CSV=$(seq -f 'bench.alumno%03g' 1 "$G03_ACCOUNTS" | paste -sd, -)
+docker exec -i $DB sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "$ROOT/benchmarks/fixtures/alumnos-g03.sql" >>"$SUMMARY" 2>&1 || log "alumnos fixture failed (see summary)"
+log "== G03: VUS=$G03_VUS SEATS=$G03_SEATS accounts=$G03_ACCOUNTS offering=$OFFERING"
 bash "$ROOT/benchmarks/fixtures/g03-last-seat.sh" "$OFFERING" "$G03_SEATS" >>"$SUMMARY" 2>&1 || log "fixture failed (see summary)"
 db_snapshot before-g03
 start_stats "$OUT/g03.stats"
-G03_RC=$(k6_run g03-last-seat.js g03-last-seat VUS="$G03_VUS" SEATS="$G03_SEATS" OFFERING_ID="$OFFERING")
+G03_RC=$(k6_run g03-last-seat.js g03-last-seat VUS="$G03_VUS" SEATS="$G03_SEATS" OFFERING_ID="$OFFERING" BENCH_ACCOUNTS="$ACCOUNTS_CSV")
 stop_stats
 log "k6 g03 exit=$G03_RC (99 = threshold failed, see log)"
 grep -E "G03 last-seat|accepted\(201\)|oversell" "$OUT/g03-last-seat.log" | tee -a "$SUMMARY"
 db_snapshot after-g03
-jq -r '.metrics | "k6 g03 http_req_duration p50=\(.http_req_duration.values.med)ms p95=\(.http_req_duration.values["p(95)"])ms p99=\(.http_req_duration.values["p(99)"])ms rps=\(.http_reqs.values.rate) failed_rate=\(.http_req_failed.values.rate)"' "$OUT/g03-last-seat.summary.json" 2>/dev/null | tee -a "$SUMMARY"
+# Veredicto de sobreventa en BD: exactamente SEATS confirmadas y cupo_ocupado <= cupo_total.
+G03_DB=$(db "SELECT (SELECT count(*) FROM inscripcion_solicitud WHERE institucion_id='INST-SINT-A' AND oferta_id='$OFFERING' AND estado='CONFIRMADA') || ' ' || (SELECT cupo_ocupado||'/'||cupo_total FROM inscripcion_oferta WHERE institucion_id='INST-SINT-A' AND oferta_id='$OFFERING')" 2>&1)
+read -r G03_CONF G03_OCUP <<<"$G03_DB"
+if [[ "$G03_CONF" == "$G03_SEATS" && "$G03_OCUP" =~ ^([0-9]+)/([0-9]+)$ && "${BASH_REMATCH[1]}" -le "${BASH_REMATCH[2]}" ]]; then
+  log "G03 DB VERDICT: PASS confirmadas=$G03_CONF cupo_ocupado/cupo_total=$G03_OCUP"
+else
+  log "G03 DB VERDICT: FAIL confirmadas=$G03_CONF cupo_ocupado/cupo_total=$G03_OCUP (esperado $G03_SEATS confirmada)"
+fi
+# k6 1.8 --summary-export: campos planos (.med, .rate, .count); http_req_failed.value es la fraccion fallida.
+jq -r '.metrics | "k6 g03 http_req_duration p50=\(.http_req_duration.med)ms p95=\(.http_req_duration["p(95)"])ms p99=\(.http_req_duration["p(99)"])ms rps=\(.http_reqs.rate) reqs=\(.http_reqs.count) failed_rate=\(.http_req_failed.value)"' "$OUT/g03-last-seat.summary.json" 2>/dev/null | tee -a "$SUMMARY"
+log "k6 g03 thresholds cruzados: $(crossed "$OUT/g03-last-seat.summary.json")"
 
 # ---- Phase 2: read load ----
 for V in $READ_LEVELS; do
@@ -87,7 +104,7 @@ for V in $READ_LEVELS; do
   RRC=$(k6_run read-load.js "read-$V" VUS="$V" DURATION="$DURATION")
   stop_stats
   log "k6 read VUS=$V exit=$RRC"
-  jq -r --arg v "$V" '.metrics | "read VUS=\($v) reqs=\(.http_reqs.values.count) rps=\(.http_reqs.values.rate|.*100|round/100) p50=\(.http_req_duration.values.med)ms p95=\(.http_req_duration.values["p(95)"])ms p99=\(.http_req_duration.values["p(99)"])ms failed_rate=\(.http_req_failed.values.rate)"' "$OUT/read-$V.summary.json" 2>/dev/null | tee -a "$SUMMARY"
+  jq -r --arg v "$V" '.metrics | "read VUS=\($v) reqs=\(.http_reqs.count) rps=\(.http_reqs.rate|.*100|round/100) p50=\(.http_req_duration.med)ms p95=\(.http_req_duration["p(95)"])ms p99=\(.http_req_duration["p(99)"])ms failed_rate=\(.http_req_failed.value)"' "$OUT/read-$V.summary.json" 2>/dev/null | tee -a "$SUMMARY"
   log "db[read-$V] active_conns: $(db "SELECT count(*) FROM pg_stat_activity WHERE datname=current_database()" 2>&1)"
 done
 

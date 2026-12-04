@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * Agregados del tablero. Toda consulta filtra por institucion (sin datos cruzados entre
@@ -33,6 +34,12 @@ class TableroService {
 
 	int k() {
 		return k;
+	}
+
+	/** Codigo de institucion (clave de los datos del tablero) del tenant de la sesion: acc_institucion.id. */
+	Optional<String> codigoInstitucion(long institucionId) {
+		return jdbc.queryForList("SELECT codigo FROM acc_institucion WHERE id = ?", String.class, institucionId)
+				.stream().findFirst();
 	}
 
 	Respuesta consultar(Indicador indicador, Filtros filtros) {
