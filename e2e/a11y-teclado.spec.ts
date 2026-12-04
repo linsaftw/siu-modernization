@@ -1,6 +1,9 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { archivoSesion, CLAVE_DEMO, CUENTA, capturar, prepararActaDemo, vigilarErrores } from './support'
 
+// Carrera con ofertas sembradas en el catalogo demo (la oferta se filtra por carrera desde G02).
+const CARRERA_CON_OFERTAS = 'Tecnicatura Demo en Desarrollo de Software'
+
 // Prueba de teclado real (sin raton): Tab, Shift+Tab, Enter, Espacio, Escape y anuncio de errores por role=alert.
 // Pantallas: G01 preinscripcion (wizard), G02 inscripcion, G04 recuperar acceso, G05 notas (acta docente).
 // Alcance: lo que este spec mide. NO sustituye la revision con lector de pantalla (ver docs/ACCESIBILIDAD.md).
@@ -87,7 +90,7 @@ test.describe('teclado: G02 inscripcion (alumno)', () => {
     // Sin carrera elegida la oferta no se muestra: se elige la primera real del catalogo.
     const carrera = page.getByLabel('Carrera', { exact: true })
     await expect(carrera.locator('option')).not.toHaveCount(1)
-    await carrera.selectOption({ index: 1 })
+    await carrera.selectOption({ label: CARRERA_CON_OFERTAS })
 
     const orden = await recorrerTab(page, 8)
     // El orden debe ser estable y no quedar atrapado: al menos un control distinto se visita.

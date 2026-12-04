@@ -92,7 +92,170 @@ components:
       properties:
         referencia: { type: string }
         montoCentavos: { type: integer, format: int64 }
+    OfertaInscripcion:
+      type: object
+      required: [ofertaId, codigo, nombre, carreraId, cupoTotal, lugaresLibres, abierta, bajaHasta]
+      properties:
+        ofertaId: { type: string }
+        codigo: { type: string }
+        nombre: { type: string }
+        carreraId: { type: string, description: Codigo de carrera de la oferta (TDS en el demo). }
+        cupoTotal: { type: integer }
+        lugaresLibres: { type: integer, minimum: 0 }
+        abierta: { type: boolean }
+        bajaHasta: { type: string, format: date-time, nullable: true }
+    InscripcionRequest:
+      type: object
+      required: [ofertaId]
+      properties:
+        ofertaId: { type: string, maxLength: 64 }
+        carreraId:
+          type: string
+          nullable: true
+          maxLength: 32
+          description: Opcional. Si viene, la oferta debe pertenecer a esa carrera; si no, 422 oferta_de_otra_carrera.
+    InscripcionRespuesta:
+      type: object
+      required: [estado, ofertaId, solicitudId, esperaId, posicionEspera, reproducida, numeroRecibo]
+      properties:
+        estado: { type: string, enum: [CONFIRMADA, EN_ESPERA] }
+        ofertaId: { type: string }
+        solicitudId: { type: string, format: uuid, nullable: true, description: Null si queda en lista de espera. }
+        esperaId: { type: integer, format: int64, nullable: true }
+        posicionEspera: { type: integer, nullable: true }
+        reproducida: { type: boolean, description: true si la clave Idempotency-Key ya habia producido este resultado. }
+        numeroRecibo:
+          type: string
+          nullable: true
+          pattern: '^REC-\d{4}-\d{6}$'
+          description: Numero de recibo REC-AAAA-NNNNNN (secuencia por institucion y anio). Null si queda en lista de espera.
+    ReciboInscripcion:
+      type: object
+      required: [id, numeroRecibo, solicitudId, tipo, emitidoAt, contenido, sha256]
+      properties:
+        id: { type: integer, format: int64 }
+        numeroRecibo: { type: string, pattern: '^REC-\d{4}-\d{6}$' }
+        solicitudId: { type: string, format: uuid }
+        tipo: { type: string, enum: [INSCRIPCION, ANULACION] }
+        emitidoAt: { type: string, format: date-time }
+        contenido: { type: string, description: Texto del recibo (sintetico). }
+        sha256: { type: string, description: Hash del contenido. }
+    ProblemaInscripcion:
+      type: object
+      description: RFC 9457 (application/problem+json) con la propiedad codigo de dominio.
+      required: [title, detail, status, codigo]
+      properties:
+        type: { type: string, description: 'about:blank salvo que se documente un tipo.' }
+        instance: { type: string, description: Ruta de la solicitud que fallo. }
+        title: { type: string, description: Igual al codigo de dominio. }
+        detail: { type: string }
+        status: { type: integer }
+        codigo: { type: string }
 paths:
+  /inscripcion/ofertas:
+    get:
+      summary: Ofertas de la institucion del alumno (filtro opcional por carrera)
+      description: >
+        El tenant y el alumno salen de la sesion. Con carreraId solo devuelve ofertas de esa carrera.
+      parameters:
+        - name: page
+          in: query
+          required: false
+          schema: { type: integer, minimum: 0, maximum: 10000, default: 0 }
+        - name: size
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: carreraId
+          in: query
+          required: false
+          schema: { type: string, maxLength: 32 }
+      responses:
+        '200':
+          description: Ofertas
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OfertaInscripcion' }
+        '400':
+          description: page o size fuera de rango (pagina_invalida, tamano_pagina_invalido)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
+  /inscripcion/solicitudes:
+    post:
+      summary: Inscribirse en una oferta (idempotente por Idempotency-Key)
+      description: >
+        201 = cupo confirmado (numeroRecibo informado); 202 = sin cupo, queda en lista de espera.
+        Repetir la misma clave con el mismo cuerpo devuelve el mismo resultado con el header Idempotent-Replayed: true.
+        La misma clave con otro cuerpo responde 422 clave_con_otro_cuerpo.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema: { type: string, minLength: 1, maxLength: 128, pattern: '^[A-Za-z0-9._:-]{1,128}$' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/InscripcionRequest' }
+      responses:
+        '201':
+          description: Cupo confirmado
+          headers:
+            Location: { schema: { type: string } }
+            Idempotent-Replayed: { schema: { type: string, enum: ['true'] }, description: Solo en repeticiones. }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InscripcionRespuesta' }
+        '202':
+          description: Sin cupo; queda en lista de espera
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InscripcionRespuesta' }
+        '400':
+          description: Falta Idempotency-Key o no cumple el formato (idempotency_key_invalida)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
+        '404':
+          description: La oferta no existe en la institucion (oferta_no_encontrada)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
+        '409':
+          description: Ya inscripto, ya en lista de espera o cupo agotado (ya_inscripto, ya_en_lista_espera, cupo_agotado)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
+        '422':
+          description: >
+            Regla de negocio: oferta_de_otra_carrera, oferta_cerrada, requisitos_no_cumplidos o clave_con_otro_cuerpo.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
+  /inscripcion/solicitudes/{id}/recibos:
+    get:
+      summary: Recibos de una solicitud del alumno (INSCRIPCION y ANULACION)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Recibos ordenados por emision
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ReciboInscripcion' }
+        '404':
+          description: La solicitud no existe para el alumno (solicitud_no_encontrada)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
   /notas/comisiones/{comisionId}/acta:
     get:
       summary: Acta de una comision (la mas reciente, o la del periodo indicado)

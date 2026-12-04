@@ -108,7 +108,7 @@ export default function InscripcionPage() {
     setError(null)
     const enEspera = comision.cupoDisponible === 0
     try {
-      const dato = await apiInscripcion.inscribir(comision.id, claveParaComision(comision.id))
+      const dato = await apiInscripcion.inscribir(comision.id, claveParaComision(comision.id), carreraId)
       // El POST solo trae el ofertaId: el nombre y el codigo los tomamos de la fila elegida.
       const resultado: InscripcionAlumno = { ...dato, materia: comision.materia, comision: comision.codigoMateria }
       liberarClaveComision(comision.id)
@@ -305,12 +305,6 @@ export default function InscripcionPage() {
               )}
             </FormField>
           </AsyncState>
-          {/* TODO(backend): cuando la oferta respete la carrera elegida, quitar esta advertencia (pendiente del agente de backend). */}
-          {carreraId ? (
-            <p className="ui-field__ayuda" role="note">
-              El sistema todavía no filtra la oferta por carrera: se muestran todas las materias abiertas del período.
-            </p>
-          ) : null}
 
           <AsyncState
             estado={estadoOferta}
