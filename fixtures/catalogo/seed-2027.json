@@ -1,0 +1,67 @@
+{
+  "semilla": 2027,
+  "descripcion": "Catalogo demo sintetico (G07). Sin datos reales. Las comisiones se generan con java.util.Random(semilla) en CatalogoSeeder en orden fijo.",
+  "periodos": [
+    {
+      "codigo": "2027-1C",
+      "anio": 2027,
+      "cuatrimestre": "C1",
+      "inicioInscripcion": "2027-02-15",
+      "finInscripcion": "2027-03-05",
+      "inicioClases": "2027-03-08",
+      "finClases": "2027-06-30",
+      "finExamenes": "2027-07-31"
+    },
+    {
+      "codigo": "2027-2C",
+      "anio": 2027,
+      "cuatrimestre": "C2",
+      "inicioInscripcion": "2027-08-02",
+      "finInscripcion": "2027-08-20",
+      "inicioClases": "2027-08-23",
+      "finClases": "2027-12-10",
+      "finExamenes": "2027-12-22"
+    }
+  ],
+  "carreras": [
+    {
+      "codigo": "TDS",
+      "nombre": "Tecnicatura Demo en Desarrollo de Software",
+      "tituloOtorgado": "Tecnico/a Demo en Desarrollo de Software",
+      "duracionAnios": 3,
+      "planCodigo": "PE-2027",
+      "planDescripcion": "Plan de estudios demo 2027",
+      "vigenteDesde": "2027-01-01",
+      "materias": [
+        {"codigo": "TDS-01", "nombre": "Introduccion a la Programacion", "anio": 1, "cuatrimestre": "C1", "tipo": "OBLIGATORIA", "cargaHoraria": 96, "correlativas": []},
+        {"codigo": "TDS-02", "nombre": "Matematica Discreta", "anio": 1, "cuatrimestre": "C2", "tipo": "OBLIGATORIA", "cargaHoraria": 96, "correlativas": []},
+        {"codigo": "TDS-03", "nombre": "Algoritmos y Estructuras de Datos", "anio": 1, "cuatrimestre": "C2", "tipo": "OBLIGATORIA", "cargaHoraria": 128, "correlativas": [{"requiere": "TDS-01", "tipo": "REGULAR"}]},
+        {"codigo": "TDS-04", "nombre": "Bases de Datos", "anio": 2, "cuatrimestre": "C1", "tipo": "OBLIGATORIA", "cargaHoraria": 96, "correlativas": [{"requiere": "TDS-03", "tipo": "APROBADA"}]},
+        {"codigo": "TDS-05", "nombre": "Programacion Web", "anio": 2, "cuatrimestre": "C2", "tipo": "OBLIGATORIA", "cargaHoraria": 96, "correlativas": [{"requiere": "TDS-03", "tipo": "REGULAR"}]},
+        {"codigo": "TDS-06", "nombre": "Ingenieria de Software", "anio": 3, "cuatrimestre": "C1", "tipo": "OBLIGATORIA", "cargaHoraria": 96, "correlativas": [{"requiere": "TDS-04", "tipo": "APROBADA"}, {"requiere": "TDS-05", "tipo": "REGULAR"}]},
+        {"codigo": "TDS-07", "nombre": "Seguridad Informatica", "anio": 3, "cuatrimestre": "C2", "tipo": "OPTATIVA", "cargaHoraria": 64, "correlativas": [{"requiere": "TDS-04", "tipo": "REGULAR"}]},
+        {"codigo": "TDS-08", "nombre": "Practicas Profesionalizantes", "anio": 3, "cuatrimestre": "ANUAL", "tipo": "OBLIGATORIA", "cargaHoraria": 200, "correlativas": [{"requiere": "TDS-06", "tipo": "APROBADA"}]},
+        {"codigo": "TDS-09", "nombre": "Taller de Accesibilidad Digital", "anio": 3, "cuatrimestre": "C2", "tipo": "OPTATIVA", "cargaHoraria": 48, "correlativas": []}
+      ]
+    },
+    {
+      "codigo": "LCD",
+      "nombre": "Licenciatura Demo en Datos Educativos",
+      "tituloOtorgado": "Licenciado/a Demo en Datos Educativos",
+      "duracionAnios": 4,
+      "planCodigo": "PE-2027",
+      "planDescripcion": "Plan de estudios demo 2027",
+      "vigenteDesde": "2027-01-01",
+      "materias": [
+        {"codigo": "LCD-01", "nombre": "Estadistica Descriptiva", "anio": 1, "cuatrimestre": "C1", "tipo": "OBLIGATORIA", "cargaHoraria": 96, "correlativas": []},
+        {"codigo": "LCD-02", "nombre": "Pedagogia Digital", "anio": 1, "cuatrimestre": "C1", "tipo": "OBLIGATORIA", "cargaHoraria": 64, "correlativas": []},
+        {"codigo": "LCD-03", "nombre": "Inferencia Estadistica", "anio": 2, "cuatrimestre": "C1", "tipo": "OBLIGATORIA", "cargaHoraria": 96, "correlativas": [{"requiere": "LCD-01", "tipo": "REGULAR"}]},
+        {"codigo": "LCD-04", "nombre": "Sistemas de Informacion Educativos", "anio": 2, "cuatrimestre": "C2", "tipo": "OBLIGATORIA", "cargaHoraria": 96, "correlativas": [{"requiere": "LCD-02", "tipo": "REGULAR"}]},
+        {"codigo": "LCD-05", "nombre": "Mineria de Datos", "anio": 3, "cuatrimestre": "C1", "tipo": "OBLIGATORIA", "cargaHoraria": 128, "correlativas": [{"requiere": "LCD-03", "tipo": "APROBADA"}]},
+        {"codigo": "LCD-06", "nombre": "Visualizacion de Datos", "anio": 3, "cuatrimestre": "C2", "tipo": "OPTATIVA", "cargaHoraria": 64, "correlativas": [{"requiere": "LCD-03", "tipo": "REGULAR"}]},
+        {"codigo": "LCD-07", "nombre": "Gestion de Datos Institucionales", "anio": 4, "cuatrimestre": "C1", "tipo": "OBLIGATORIA", "cargaHoraria": 96, "correlativas": [{"requiere": "LCD-05", "tipo": "APROBADA"}, {"requiere": "LCD-04", "tipo": "REGULAR"}]},
+        {"codigo": "LCD-08", "nombre": "Tesina Demo", "anio": 4, "cuatrimestre": "ANUAL", "tipo": "OBLIGATORIA", "cargaHoraria": 160, "correlativas": [{"requiere": "LCD-07", "tipo": "APROBADA"}]}
+      ]
+    }
+  ]
+}
