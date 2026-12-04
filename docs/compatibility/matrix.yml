@@ -10,17 +10,31 @@ corte: "2026-12-03"
 filas:
   - id: gate-compat-siu-modernization
     producto: "siu-modernization (gate compat del repo)"
-    version: "sha 483593d; ultimo run 20261204T052010Z-464938-compat (exit=1, 0 tests)"
+    version: "sha 2b3c384d5afe (dirty=7); ultimo run 20261204T063233Z-1100179-compat (exit=0, 14 tests)"
     php: "no aplica"
-    pg: "no aplica"
+    pg: "Testcontainers PostgreSQL 17"
     esquema: "NOT_RUN"
     consumidor: "NOT_RUN"
-    auth: "NOT_RUN"
+    auth: "no aplica (namespace compat sin sesion ni CSRF, ADR 0014)"
     personalizacion: "NOT_RUN"
-    status: FAIL
-    evidencia: ".artifacts/runs/20261204T052010Z-464938-compat/compat.log: 'No tests matching pattern *Compat*, *Toba*' (exit=1). Adaptador REST de compat /rest/v1|v2 NO existe en backend/src/main (GAP, ver docs/COMPATIBILITY.md)."
-    detalle: "GAP: no hay adaptador REST de compat implementado, por lo que no hay contrato real que testear. Los tests *IntegracionTest renombrados (NotasFlujoIntegracionTest, TicketPipelineIntegracionTest) no matchean el gate compat; backend PASS 239 tests (run 20261204T051718Z-437874-backend). Sin PASS hasta implementar el adaptador y sus tests *Compat*."
-    siguiente: "implementar adaptador REST compat (paquete adaptadores, pendiente en ROADMAP) y sus tests *CompatTest contra PostgreSQL Testcontainers; o retirar el gate con decision registrada en PRECEDENTS"
+    status: PARTIAL
+    evidencia: ".artifacts/runs/20261204T063233Z-1100179-compat/compat.log: GuaraniContratoCompatIntegracionTest 3/3, GuaraniRestoCompatIntegracionTest 7/7, GuaraniStatusInfoCompatIntegracionTest 4/4, BUILD SUCCESS. Gate backend completo: run 20261204T062819Z-1066364-backend, 253 tests PASS."
+    detalle: "PASS solo en status e info (v1 y v2, schema de definitions/info validado contra el spec). El resto del spec responde 501 COMPAT_NO_IMPLEMENTADO (GAP), 404 si la ruta no existe, 405 si el metodo no esta declarado. Sin baseline Guarani real: no es paridad ni 'Guarani compatible'."
+    siguiente: "implementar operaciones del spec con datos sinteticos y pasar su cadena de seguridad a authenticated (ADR 0014); comparar contra un baseline Guarani real"
+
+  - id: guarani-rest-status-info
+    producto: "Namespace compat Guarani /guarani/rest/v1|v2 (alcance: status, info)"
+    version: "spec guarani_v1.json y guarani_v2.json (docs/inventory/specs); sha 2b3c384d5afe"
+    php: "no aplica"
+    pg: "Testcontainers PostgreSQL 17"
+    esquema: "no aplica"
+    consumidor: "tests de integracion HTTP real (RANDOM_PORT)"
+    auth: "no aplica (publico, sin cookies, sin CSRF)"
+    personalizacion: "no aplica"
+    status: PASS
+    evidencia: "run 20261204T063233Z-1100179-compat (GuaraniStatusInfoCompatIntegracionTest 4/4); run 20261204T062753Z-1062433-backend (mismo test, 4/4)"
+    detalle: "Solo GET status e info en v1 y v2. El resto de operaciones del spec (GAP 501) no cuenta como compatibilidad. Causa del fallo previo: versionDe tomaba la version de un resto ya sin prefijo, con excepcion que terminaba en 401 por la cadena general."
+    siguiente: "no aplica hasta implementar otra operacion del spec"
 
   - id: toba-3.5.2-baseline-vs-integ
     producto: "SIU-Toba framework (fork modernizado)"

@@ -8,6 +8,14 @@
 - Lockfiles (`pom.xml`, `package-lock.json`, `composer.lock`) los edita solo el coordinador; pedir dependencias en `docs/swarm/deps-requests.md`.
 - Prohibido: datos reales, correo real, pagos reales, marca SIU como afiliacion.
 
+## Adaptadores compat (`ar.linsaftw.demo.adaptadores`)
+- Namespace unico `/guarani/rest/v1|v2/**`. Cadena propia `ConfiguracionAdaptadores` con `securityMatcher("/guarani/rest/**")`, stateless, sin CSRF, sin catch-all (ADR 0013 y 0014).
+- Implementado: `GET /status` (200 sin cuerpo) y `GET /info` (200 con la forma de `definitions/info` del spec), en v1 y v2. Son publicos: el spec no declara security.
+- Resto de operaciones del spec: `501` `application/problem+json` con `codigo: COMPAT_NO_IMPLEMENTADO`. Rutas fuera del spec: `404` `COMPAT_RUTA_NO_EXISTE`. Metodo no declarado: `405` con `Allow`. Ninguna respuesta 501/404/405 cuenta como compatibilidad.
+- Tabla `RutasGuarani.java` y matriz `docs/compatibility/guarani-rest-paths.md` generadas por `scripts/compat/generar-rutas-guarani.sh` desde `docs/inventory/specs/`. Verificar con `--check`.
+- Tests `*CompatIntegracionTest` (gate `compat`): status/info con schema, 501/404/405, aislamiento sin cookies, contrato sobre las 83 operaciones.
+- GAP: auth real de la instalacion, formato de error, paginacion, escrituras. Ver `docs/COMPATIBILITY.md` sec. 2.
+
 ## Flujo de desarrollo (obligatorio para agentes)
 - Todo test pesado pasa por `scripts/dev.sh <backend|frontend|e2e|toba|all>`: un solo repo, `flock` unico (`.artifacts/heavy.lock`), guarda de disco (MIN_GB=12, aborta sin borrar datos ajenos), logs rotados (KEEP_LOGS=3). `T=Clase` corre un solo test.
 - Prohibido escribir fuera del repo o de `.artifacts/`; prohibido `docker volume|container prune`, `docker kill/rm` ajenos. Limpieza propia: `scripts/dev.sh clean`.

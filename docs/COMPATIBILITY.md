@@ -45,7 +45,8 @@ Conteos verificados con `jq` sobre los specs en esta pasada: v1 tiene 35 paths y
 
 Estado global:
 
-- Rutas `/rest/v1` o `/rest/v2` en el backend: **ninguna**. El único texto que las menciona es la regla "nunca bajo /rest" en comentarios y documentos.
+- Adaptador compat `/guarani/rest/v1|v2` (paquete `adaptadores`, ADR 0014): **parcial**. Implementado solo `GET /status` y `GET /info` en v1 y v2 (4 de 83 operaciones entre ambos specs). Las 79 restantes responden `501 COMPAT_NO_IMPLEMENTADO` (GAP, no es compatibilidad). Matriz completa: `docs/compatibility/guarani-rest-paths.md`.
+- Estos dos endpoints son publicos porque el spec no declara security. No es auth real de Guarani, que sigue **NO VERIFICADA**.
 - Cliente o adaptador hacia Guaraní real: **no existe**. El único adaptador de origen es sintético (`interop/adaptadores/FuenteSinteticaAdapter`).
 - Autenticación de la instalación (digest o basic, cabecera `Authorization`): **NO VERIFICADO** (contratos-api §3 y §8.5).
 - Esquema de errores y significado de 403 y 422 en v2: **NO VERIFICADO** (contratos-api §5).
