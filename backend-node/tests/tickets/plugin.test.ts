@@ -83,13 +83,16 @@ describe('plugin Fastify de tickets', () => {
     expect(segunda.json().run.id).toBe(id);
   });
 
-  it('cuerpo invalido responde 400 SOLICITUD_INVALIDA', async () => {
+  it('cuerpo invalido responde 400 con cuerpo Spring por defecto (oraculo Java)', async () => {
     const instancia = await armar(ALUMNO);
     const res = await instancia.inject({
       method: 'POST', url: BASE_TICKETS, payload: { ...CUERPO_VALIDO, source: 'OTRO' },
     });
     expect(res.statusCode).toBe(400);
-    expect(res.json().codigo).toBe('SOLICITUD_INVALIDA');
+    const cuerpo = res.json();
+    expect(cuerpo).toMatchObject({ status: 400, error: 'Bad Request', path: BASE_TICKETS });
+    expect(typeof cuerpo.timestamp).toBe('string');
+    expect(cuerpo.codigo).toBeUndefined();
   });
 
   it('id con formato invalido responde 400 y uno inexistente 404', async () => {

@@ -9,20 +9,18 @@ import {
   borrarCurso,
   crearCurso,
   docentesDeComision,
-  listarComisiones,
   obtenerComision,
   obtenerCurso,
   quitarComision,
 } from '../v1/cursos.js';
 import {
   comisionesDeDocente,
-  listarAlumnos,
   listarPersonas,
   mesasDeDocente,
   obtenerDocente,
 } from '../v1/personas.js';
 import type { HandlerCompat } from '../v1/tipos.js';
-import { parametro, problemaV2 } from './compartido-v2.js';
+import { noEncontrado, parametro, problemaV2 } from './compartido-v2.js';
 import { conDetalleJava, desdeV1, escrituraV1, validacionV1 } from './adaptadorV1.js';
 import { definicionesAlumnosV2 } from './alumnosV2.js';
 import {
@@ -129,7 +127,129 @@ const propuestaPorId: Definicion = {
   },
 };
 
-const NOTA_SEMILLA_G21 = 'semilla Java copiada del oraculo (ids y forma exactos para las personas 1-4 y planes 2001-2002); fuera de la semilla 404 como Java; filtros de query no portados';
+/** Alumnos del seed Java (DatosSinteticosPersonas, alumno=true): tipo 1 DNI, 2 pasaporte. */
+const ALUMNOS_DOCUMENTO_JAVA: readonly { tipo: number; numero: string; email: string; telefono: string }[] = [
+  { tipo: 1, numero: '30111222', email: 'lferrer@example.test', telefono: '+54 11 5550-0001' },
+  { tipo: 1, numero: '28333444', email: 'cnavarro@example.test', telefono: '+54 11 5550-0003' },
+  { tipo: 2, numero: 'AAB123456', email: 'jperez@example.test', telefono: '+595 21 555-0004' },
+];
+
+/** GET /guarani/rest/v2/alumnos (ControladorGuaraniPersonas.alumnos): {email, telefono} o 404/400 como Java. */
+const alumnoPorDocumentoV2: Definicion = {
+  estado: 'parcial',
+  nota: 'seed de alumnos Java (DatosSinteticosPersonas) por tipo y numero de documento; cuerpo {email,telefono} como Java',
+  ejecutar: async (_ctx, req) => {
+    const tipoTxt = req.query['tipo_documento'];
+    const numero = req.query['numero_documento'];
+    if (tipoTxt === undefined || numero === undefined) {
+      return { status: 400, body: problemaV2(400, 'COMPAT_PARAMETROS_INVALIDOS', 'tipo_documento y numero_documento son obligatorios', req) };
+    }
+    if (!/^[+-]?\d+$/.test(tipoTxt.trim())) {
+      return { status: 400, body: problemaV2(400, 'COMPAT_PARAMETROS_INVALIDOS', 'tipo_documento debe ser entero', req) };
+    }
+    const tipo = Number(tipoTxt.trim());
+    const fila = ALUMNOS_DOCUMENTO_JAVA.find((a) => a.tipo === tipo && a.numero === numero);
+    if (fila === undefined) return noEncontrado(req);
+    return { status: 200, body: { email: fila.email, telefono: fila.telefono } };
+  },
+};
+
+/** Comisiones del seed Java (AlmacenCursosGuarani): forma v2 de ControladorCursosGuarani.listarComisiones. */
+const COMISIONES_JAVA_V2: readonly { id: number; nombre: string; codigo: string; actividad: string; turno: string }[] = [
+  { id: 101, nombre: 'Comision A-1', codigo: 'IP01', actividad: 'Introduccion a la programacion', turno: 'MANANA' },
+  { id: 102, nombre: 'Comision A-2', codigo: 'IP01', actividad: 'Introduccion a la programacion', turno: 'TARDE' },
+  { id: 103, nombre: 'Comision B-1', codigo: 'AM01', actividad: 'Analisis matematico', turno: 'NOCHE' },
+  { id: 104, nombre: 'Comision C-1', codigo: 'HC01', actividad: 'Historia contemporanea', turno: 'MANANA' },
+];
+
+const LIMITE_DEFECTO_JAVA = 20;
+const LIMITE_MAXIMO_JAVA = 100;
+
+/** Integer.parseInt de Java: entero con signo opcional; undefined si no parsea. */
+function enteroParseInt(valor: string): number | undefined {
+  return /^[+-]?\d+$/.test(valor) ? Number(valor) : undefined;
+}
+
+function horarioDeTurnoJava(turno: string): { dia: string; desde: string; hasta: string } {
+  if (turno === 'TARDE') return { dia: 'MARTES', desde: '14:00', hasta: '16:00' };
+  if (turno === 'NOCHE') return { dia: 'JUEVES', desde: '19:00', hasta: '21:00' };
+  return { dia: 'LUNES', desde: '08:00', hasta: '10:00' };
+}
+
+function cmpTexto(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+type ComisionJava = (typeof COMISIONES_JAVA_V2)[number];
+type CriterioComision = (a: ComisionJava, b: ComisionJava) => number;
+const CRITERIOS_COMISION_JAVA: Readonly<Record<string, CriterioComision>> = {
+  actividad: (a, b) => cmpTexto(a.actividad, b.actividad),
+  comision: (a, b) => a.id - b.id,
+};
+
+/** GET /guarani/rest/v2/comisiones (ControladorCursosGuarani.listarComisiones): filtros, orden, paginacion y forma Java. */
+const listarComisionesV2: Definicion = {
+  estado: 'parcial',
+  nota: 'seed de comisiones Java (AlmacenCursosGuarani) con forma v2 del controlador Java; filtros, orden y paginacion portados',
+  ejecutar: async (_ctx, req) => {
+    const q = req.query;
+    const terminos = (q['order'] ?? '+actividad').split(',').map((t) => t.trim()).filter((t) => t.length > 0);
+    const criterios: CriterioComision[] = [];
+    for (const termino of terminos) {
+      const desc = termino.startsWith('-');
+      const campo = termino.slice(1);
+      const criterio = CRITERIOS_COMISION_JAVA[campo];
+      if (criterio === undefined) return invalidaJava(req, `Campo de orden no soportado: ${campo}`);
+      criterios.push(desc ? (a, b) => criterio(b, a) : criterio);
+    }
+    const filtradas = COMISIONES_JAVA_V2
+      .filter((c) => q['nombre'] === undefined || c.nombre.toLowerCase().includes(q['nombre'].toLowerCase()))
+      .filter((c) => q['actividad'] === undefined || c.actividad.toLowerCase().includes(q['actividad'].toLowerCase()))
+      .filter((c) => q['actividad_codigo'] === undefined || c.codigo === q['actividad_codigo'])
+      .sort((a, b) => {
+        for (const cr of criterios) {
+          const r = cr(a, b);
+          if (r !== 0) return r;
+        }
+        return 0;
+      });
+    const limitTxt = q['limit'];
+    const pageTxt = q['page'];
+    const tamanio = limitTxt === undefined ? LIMITE_DEFECTO_JAVA : enteroParseInt(limitTxt);
+    if (tamanio === undefined) return invalidaJava(req, 'El parametro limit debe ser entero.');
+    const pagina = pageTxt === undefined ? 0 : enteroParseInt(pageTxt);
+    if (pagina === undefined) return invalidaJava(req, 'El parametro page debe ser entero.');
+    if (tamanio < 1 || tamanio > LIMITE_MAXIMO_JAVA) return invalidaJava(req, `limit debe estar entre 1 y ${LIMITE_MAXIMO_JAVA}.`);
+    if (pagina < 0) return invalidaJava(req, 'page no puede ser negativo.');
+    const conHorarios = q['con_horarios'] === '1';
+    const conDocentes = q['con_docentes'] === '1';
+    const salida = filtradas.slice(pagina * tamanio, pagina * tamanio + tamanio).map((c) => ({
+      comision: c.id,
+      nombre: c.nombre,
+      catedra: `Catedra sintetica ${c.codigo}`,
+      modalidades: ['PRESENCIAL'],
+      instancias: ['2027-1C'],
+      turno: { id: 1, nombre: c.turno },
+      ubicacion: { id: 1, nombre: 'Sede sintetica' },
+      actividad: { codigo: c.codigo, nombre: c.actividad },
+      periodo_lectivo: { id: 1, nombre: '2027 C1' },
+      horarios: conHorarios ? [horarioDeTurnoJava(c.turno)] : [],
+      docentes: conDocentes
+        ? [{
+            responsabilidad: 'TITULAR',
+            docente: 5000 + c.id,
+            legajo: `D-${c.id}`,
+            documento: `2${String(c.id).padStart(7, '0')}`,
+            apellido: 'Docente',
+            nombres: `Sintetico ${c.id}`,
+          }]
+        : [],
+    }));
+    return { status: 200, body: salida };
+  },
+};
+
+const NOTA_SEMILLA_G21 ='semilla Java copiada del oraculo (ids y forma exactos para las personas 1-4 y planes 2001-2002); fuera de la semilla 404 como Java; filtros de query no portados';
 
 /** Lectura v2 con datos sinteticos de la semilla Java (sinteticoV2G21Handlers.ts). */
 const sintetica = (nota: string, ejecutar: Ejecutor): Definicion => ({ estado: 'parcial', nota, ejecutar });
@@ -215,13 +335,13 @@ const DEFINICIONES: Readonly<Record<string, Definicion>> = {
   'GET /guarani/rest/v2/info': info,
   'GET /guarani/rest/v2/propuestas-formativas': propuestasListar,
   'GET /guarani/rest/v2/propuestas-formativas/{id_propuesta}': propuestaPorId,
-  'GET /guarani/rest/v2/alumnos': reusada(listarAlumnos),
+  'GET /guarani/rest/v2/alumnos': { estado: 'parcial', nota: 'seed de alumnos Java por documento; cuerpo {email,telefono} como Java', ejecutar: alumnoPorDocumentoV2.ejecutar },
   'GET /guarani/rest/v2/alumnos-cambios-calidades': { estado: 'parcial', nota: 'datos sinteticos del oraculo Java (DatosSinteticosAlumnos); forma verificada contra spec', ejecutar: definicionesAlumnosV2.cambiosCalidades },
   'GET /guarani/rest/v2/alumnos-no-regulares': { estado: 'parcial', nota: 'datos sinteticos del oraculo Java (DatosSinteticosAlumnos); forma verificada contra spec', ejecutar: definicionesAlumnosV2.noRegulares },
   'GET /guarani/rest/v2/alumnos-pasivos': { estado: 'parcial', nota: 'datos sinteticos del oraculo Java (DatosSinteticosAlumnos); fecha_desde/fecha_hasta obligatorios (400)', ejecutar: definicionesAlumnosV2.pasivos },
   'GET /guarani/rest/v2/alumnos/{alumno}/certificados/{certificado}': { estado: 'parcial', nota: 'regla sintetica (certificado par = cumple), no la de Guarani; forma AlumnoCertificado verificada', ejecutar: desdeV1(certificadoAlumno) },
   'GET /guarani/rest/v2/licencias-estudiantiles': { estado: 'parcial', nota: 'licencias sinteticas del oraculo Java (2 filas, filtro persona)', ejecutar: definicionesAlumnosV2.licencias },
-  'GET /guarani/rest/v2/comisiones': reusada(listarComisiones),
+  'GET /guarani/rest/v2/comisiones': listarComisionesV2,
   'GET /guarani/rest/v2/comisiones/{id_comision}': { estado: 'parcial', nota: NOTA_V1, ejecutar: conDetalleJava(desdeV1(obtenerComision), (req) => `La comision ${req.params['id_comision']} no existe.`) },
   'GET /guarani/rest/v2/comisiones/{id_comision}/docentes': { estado: 'parcial', nota: NOTA_V1, ejecutar: conDetalleJava(desdeV1(docentesDeComision), (req) => `La comision ${req.params['id_comision']} no existe.`) },
   'GET /guarani/rest/v2/convocatorias': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: convocatoriasV2 },

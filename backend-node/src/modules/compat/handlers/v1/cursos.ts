@@ -5,7 +5,7 @@
  */
 import { crearCursosStore, type CursoCompat } from '../../store/cursosStore.js';
 import { COMISIONES, type Fila } from './datos.js';
-import { COMISIONES_JAVA, ofertaDeJava } from './datosOraculoG12.js';
+import { COMISIONES_JAVA, comisionJavaRespuesta, ofertaDeJava } from './datosOraculoG12.js';
 import {
   type ContextoCompat,
   ErrorCompat,
@@ -76,7 +76,7 @@ function vistaCurso(c: CursoCompat): Fila {
     id_curso: Number(c.id),
     plataforma: c.datos['plataforma'] ?? null,
     id_curso_externo: c.datos['id_curso_externo'] ?? null,
-    comisiones: c.datos['comisiones'] ?? [],
+    comisiones: comisionesDe(c).map((x) => x.comision),
   };
 }
 
@@ -91,11 +91,6 @@ function comisionesDe(c: CursoCompat): { comision: number }[] {
 }
 
 const FILTRO_CURSOS = { plataforma: 'plataforma' } as const;
-const FILTRO_COMISIONES = {
-  nombre: 'nombre',
-  actividad_codigo: 'actividad.codigo',
-  actividad: 'actividad.nombre',
-} as const;
 
 /** GET /cursos. */
 export const listarCursos: HandlerCompat = async (ctx) => {
@@ -182,11 +177,12 @@ export const quitarComision: HandlerCompat = async (ctx) => {
   const idComision = idComisionRuta(ctx);
   await ctx.transaccion(async (tx) => {
     const actual = await cursos.obtener(tx, ctx.tenantId, String(idCurso));
-    if (actual === undefined) throw noExisteCurso(ctx.params['id_curso']);
-    const restantes = comisionesDe(actual).filter((c) => c.comision !== idComision);
-    if (restantes.length === comisionesDe(actual).length) {
+    // Java (AlmacenCursosGuarani.desvincular): curso inexistente o vinculo inexistente dan el mismo 404.
+    const enlazada = actual !== undefined && comisionesDe(actual).some((c) => c.comision === idComision);
+    if (actual === undefined || !enlazada) {
       throw noExisteRecurso(`La comision ${ctx.params['id_comision']} no esta vinculada al curso ${ctx.params['id_curso']}.`);
     }
+    const restantes = comisionesDe(actual).filter((c) => c.comision !== idComision);
     const nuevo = await cursos.actualizar(tx, ctx.tenantId, String(idCurso), actual.version, {
       ...actual.datos,
       comisiones: restantes,
@@ -198,11 +194,45 @@ export const quitarComision: HandlerCompat = async (ctx) => {
 
 /** GET /comisiones: filtros nombre, actividad, actividad_codigo; con_horarios/con_docentes booleanos. */
 export const listarComisiones: HandlerCompat = async (ctx) => {
-  let filas = filtrar(COMISIONES, ctx.query, FILTRO_COMISIONES);
-  if (ctx.query['con_horarios'] === 'true') filas = filas.filter((c) => (c['horarios'] as unknown[]).length > 0);
-  if (ctx.query['con_docentes'] === 'true') filas = filas.filter((c) => (c['docentes'] as unknown[]).length > 0);
-  return OK(paginar(filas, ctx.query));
+  const nombre = ctx.query['nombre'];
+  const actividad = ctx.query['actividad'];
+  const codigo = ctx.query['actividad_codigo'];
+  const conHorarios = ctx.query['con_horarios'] === '1';
+  const conDocentes = ctx.query['con_docentes'] === '1';
+  const filas = COMISIONES_JAVA
+    .filter((c) => nombre === undefined || c.nombre.toLowerCase().includes(nombre.toLowerCase()))
+    .filter((c) => actividad === undefined || c.actividad.toLowerCase().includes(actividad.toLowerCase()))
+    .filter((c) => codigo === undefined || c.actividadCodigo === codigo);
+  const ordenadas = ordenarComisiones(filas, ctx.query['order']);
+  return OK(paginar(ordenadas, ctx.query).map((c) => comisionJavaRespuesta(c, conHorarios, conDocentes)));
 };
+
+/** Orden de ControladorCursosGuarani.ordenComisiones: "+actividad" por defecto; campos actividad y comision. */
+function ordenarComisiones<T extends { readonly id: number; readonly actividad: string }>(
+  filas: readonly T[],
+  order: string | undefined,
+): T[] {
+  const criterios = (order ?? '+actividad').split(',').map((termino) => {
+    const t = termino.trim();
+    if (t === '') throw solicitudInvalida('order contiene un termino vacio.');
+    const signo = t.startsWith('-') ? -1 : 1;
+    const campo = t.replace(/^[+-]/, '');
+    if (campo !== 'actividad' && campo !== 'comision') throw solicitudInvalida(`Campo de orden no soportado: ${campo}`);
+    const valorDe = (f: T): string | number => (campo === 'actividad' ? f.actividad : f.id);
+    return (a: T, b: T): number => {
+      const va = valorDe(a);
+      const vb = valorDe(b);
+      return (va < vb ? -1 : va > vb ? 1 : 0) * signo;
+    };
+  });
+  return [...filas].sort((a, b) => {
+    for (const comparar of criterios) {
+      const r = comparar(a, b);
+      if (r !== 0) return r;
+    }
+    return 0;
+  });
+}
 
 function comisionPorId(id: string): Fila | undefined {
   return COMISIONES.find((c) => String(c['comision']) === id);

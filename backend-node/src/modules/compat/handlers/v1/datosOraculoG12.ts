@@ -161,6 +161,23 @@ export const PREINSCRIPTOS_JAVA: readonly Fila[] = [1, 2, 3].map((i) => ({
   id_preinscripcion: `pre-sintetica-${i}`,
 }));
 
+/** Filas sinteticas de ControladorInscripcionesGuarani.INSCRIPCIONES_MESAS (3 filas, orden de declaracion). */
+export const INSCRIPCIONES_MESAS_JAVA: readonly Fila[] = [1, 2, 3].map((i) => ({
+  inscripcion: 6000 + i,
+  nro_transaccion: 8000 + i,
+  apellido: `ApellidoMesa${i}`,
+  nombres: `NombreMesa${i}`,
+  genero: 'M',
+  nro_documento: String(40000000 + i).padStart(8, '0'),
+  tipo_documento: 1,
+  pais_documento: 80,
+  email: `mesa${i}@ejemplo.invalido`,
+  telefono: `0000-m${i}`,
+  fecha_inscripcion: `2027-06-${String(i).padStart(2, '0')}`,
+  estado: 'CONFIRMADA',
+  llamado_mesa: 900 + i,
+}));
+
 /** DatosSinteticosConvocatorias.AGENDA: dia (AAAA-MM-DD) -> turnos, en orden de dia. Solo ids 1 y 2. */
 export const AGENDA_PREINSCRIPTO_JAVA: Readonly<Record<number, readonly (readonly [string, readonly Fila[]])[]>> = {
   1: [
@@ -273,6 +290,23 @@ function docenteTitular(comision: number): Fila {
 }
 
 /** ControladorCursosGuarani.ofertaDe, con las claves en el orden del record OfertaCursosRespuesta. */
+/** Respuesta v1 de comision (ControladorCursosGuarani.comisionRespuesta): horarios y docentes opcionales. */
+export function comisionJavaRespuesta(c: ComisionJava, conHorarios: boolean, conDocentes: boolean): Fila {
+  return {
+    comision: c.id,
+    nombre: c.nombre,
+    catedra: `Catedra sintetica ${c.actividadCodigo}`,
+    modalidades: ['PRESENCIAL'],
+    instancias: ['2027-1C'],
+    turno: { id: 1, nombre: c.turno },
+    ubicacion: { id: 1, nombre: 'Sede sintetica' },
+    actividad: { codigo: c.actividadCodigo, nombre: c.actividad },
+    periodo_lectivo: { id: 1, nombre: '2027 C1' },
+    horarios: conHorarios ? [horarioDeTurno(c.turno)] : [],
+    docentes: conDocentes ? [docenteTitular(c.id)] : [],
+  };
+}
+
 export function ofertaDeJava(c: ComisionJava): Fila {
   return {
     propuesta: c.id + 900,

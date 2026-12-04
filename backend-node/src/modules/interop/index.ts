@@ -3,9 +3,9 @@
  * Solo datos sinteticos. Autenticacion requerida; la autorizacion por rol la aporta el modulo acceso
  * (mismo criterio que el Java: la cadena de seguridad exige sesion, el controlador no declara roles).
  *
- * Errores: cuerpo {"error", "detalle"} como el Java (entrada_invalida 400, no_encontrado 404, carga manual 403).
- * Pendiente de verificacion: validacion de @Valid de Spring (400 por defecto con su cuerpo) se reemplaza
- * por validacion manual con el mismo status; el cuerpo de esos 400 no se ha comparado contra el oraculo.
+ * Errores: cuerpo {"error", "detalle"} como el Java (entrada_invalida 400 por IllegalArgumentException,
+ * no_encontrado 404, carga manual 403). Las validaciones de forma (@Valid, @Pattern, @Min, JSON no legible)
+ * responden el cuerpo por defecto de Spring {timestamp,status,error,path}, comparado contra el oraculo.
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { ConnectablePool } from '../../platform/db/pool.js';
@@ -15,7 +15,7 @@ import { errorToResponse } from '../../platform/http/errors.js';
 import { consultaOrigen, type RegistroOrigen } from './adaptadores.js';
 import { crearAdaptadorSintetico } from './sintetico.js';
 import { FUENTES, TIPOS_POR_FUENTE, esFuente, esTipo, type FuenteOrigen, type TipoRegistro } from './dominio.js';
-import { InteropError, cuerpoError, interopError } from './errores.js';
+import { InteropError, cuerpoError, cuerpoSpring, errorValidacionSpring, interopError } from './errores.js';
 import {
   AgregadoService,
   IngestaService,
@@ -38,8 +38,15 @@ export interface InteropOpciones {
   readonly minimoGrupo?: number;
 }
 
+/** Validacion de forma (Bean Validation en Java): cuerpo por defecto de Spring. */
 function invalida(detalle: string): InteropError {
-  return interopError(400, 'entrada_invalida', detalle);
+  return errorValidacionSpring(detalle);
+}
+
+/** Path como lo reporta Spring: sin query string. */
+function rutaSinQuery(url: string): string {
+  const corte = url.indexOf('?');
+  return corte === -1 ? url : url.slice(0, corte);
 }
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {
@@ -69,7 +76,8 @@ function institucionValida(valor: unknown): string {
 
 /** Equivalente a FuenteOrigen.valueOf: codigo desconocido = 400. */
 function fuenteDe(codigo: string): FuenteOrigen {
-  if (!esFuente(codigo)) throw invalida(`fuente desconocida: ${codigo}`);
+  // IllegalArgumentException en el controlador Java: cuerpo {error,detalle}, no validacion de Spring.
+  if (!esFuente(codigo)) throw interopError(400, 'entrada_invalida', `fuente desconocida: ${codigo}`);
   return codigo;
 }
 
@@ -134,9 +142,15 @@ export default async function interopPlugin(app: FastifyInstance, opciones: Inte
     assertAuthenticated(principal(request));
   });
 
-  app.setErrorHandler((error: unknown, _request, reply: FastifyReply) => {
+  app.setErrorHandler((error: unknown, request, reply: FastifyReply) => {
     if (error instanceof InteropError) {
-      return reply.code(error.statusCode).type('application/json; charset=utf-8').send(cuerpoError(error));
+      const cuerpo = error.validacionSpring ? cuerpoSpring(error, rutaSinQuery(request.url)) : cuerpoError(error);
+      return reply.code(error.statusCode).type('application/json; charset=utf-8').send(cuerpo);
+    }
+    // JSON mal formado o tipo no legible: Spring responde su cuerpo por defecto (HttpMessageNotReadable).
+    if (typeof error === 'object' && error !== null && 'code' in error && String((error as { code: unknown }).code).startsWith('FST_ERR_CTP_')) {
+      const spring = errorValidacionSpring('cuerpo no legible');
+      return reply.code(400).type('application/json; charset=utf-8').send(cuerpoSpring(spring, rutaSinQuery(request.url)));
     }
     const respuesta = errorToResponse(error);
     for (const [nombre, valor] of Object.entries(respuesta.headers)) {

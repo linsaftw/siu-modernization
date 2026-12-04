@@ -14,7 +14,6 @@ import type { LimitadorTasa } from './limitador-tasa.js';
 import type { PrincipalAcceso } from '../../platform/auth/principal.js';
 import {
   AlmacenSesiones,
-  cabeceraSetCookieExpirada,
   cabeceraSetCookieSesion,
   leerCookie,
   NOMBRE_COOKIE_SESION,
@@ -106,7 +105,7 @@ const accesoPlugin: FastifyPluginAsync<AccesoOpciones> = async (app: FastifyInst
     const principal = requerirAutenticado(request.principal);
     await servicio.cerrarSesion(principal);
     almacen.cerrar(request.registroSesion?.id);
-    void reply.header('Set-Cookie', cabeceraSetCookieExpirada(segura));
+    // Como Java (invalidate del lado servidor): el oraculo no emite Set-Cookie al cerrar sesion.
     return reply.code(204).send();
   });
 

@@ -91,9 +91,8 @@ export const PREINSCRIPTOS: readonly Fila[] = [
   { usuario: 'demo.carla', id_preinscripcion: 'PRE-0002', tipo_documento: 1, numero_documento: '30000003', pais: 2 },
 ];
 
-export const CONVOCATORIAS: readonly Fila[] = [
-  { convocatoria: 4001, titulo: 'Convocatoria sintetica 2027' },
-];
+// Semilla del oraculo Java (ControladorInscripcionesGuarani.CONVOCATORIAS): 101..104, listado v1.
+export const CONVOCATORIAS: readonly Fila[] = [1, 2, 3, 4].map((i) => ({ convocatoria: 100 + i, titulo: `Convocatoria sintetica ${i}` }));
 
 export const DEFINICIONES_CONVOCATORIA: Readonly<Record<string, Fila>> = {
   // Semilla del oraculo Java (DatosSinteticosConvocatorias.DEFINICIONES), respuesta v1 de definicion.

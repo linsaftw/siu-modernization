@@ -4,12 +4,15 @@
  */
 import {
   ALUMNOS,
-  COMISIONES,
-  DOCENTES,
   MESAS_DOCENTE,
   PERSONAS,
   type Fila,
 } from './datos.js';
+import {
+  COMISIONES_DOCENTE_JAVA,
+  DOCENTES_JAVA,
+  responsabilidadDocenteJava,
+} from './datosOraculoR1.js';
 import {
   AGENDA_PERSONA_JAVA,
   CLAVES_AGENDA_JAVA,
@@ -23,16 +26,11 @@ import {
   problemaJava,
   registro,
 } from './datosOraculoG12.js';
-import { type HandlerCompat, type RespuestaCompat, filtrar, noEncontrado, OK, paginar } from './tipos.js';
+import { type HandlerCompat, type RespuestaCompat, filtrar, OK, paginar } from './tipos.js';
 
 const FILTRO_PERSONAS = {
   usuario: 'usuario',
   pais: 'pais_documento',
-  tipo_documento: 'tipo_documento',
-  numero_documento: 'numero_documento',
-} as const;
-
-const FILTRO_ALUMNOS = {
   tipo_documento: 'tipo_documento',
   numero_documento: 'numero_documento',
 } as const;
@@ -44,8 +42,10 @@ const FILTRO_DOCENTES = {
   nro_documento: 'nro_documento',
 } as const;
 
+/** Docente del oraculo por id entero (Java docentePorPath); cualquier otra cosa no existe. */
 function docente(id: string): Fila | undefined {
-  return DOCENTES.find((d) => String(d['docente']) === id);
+  const numero = enteroJava(id);
+  return numero === null ? undefined : DOCENTES_JAVA.find((d) => d['docente'] === numero);
 }
 
 /** GET /personas: con filtros usuario, pais, tipo_documento, numero_documento. */
@@ -109,35 +109,50 @@ export const datosPersonales: HandlerCompat = async (ctx) => {
   return OK([registro(CLAVES_PERSONA_JAVA, datosPersonalesJava(p))]);
 };
 
-/** GET /alumnos: filtros tipo_documento, numero_documento. */
-export const listarAlumnos: HandlerCompat = async (ctx) =>
-  OK(paginar(filtrar(ALUMNOS, ctx.query, FILTRO_ALUMNOS), ctx.query));
+/** GET /alumnos (ControladorGuaraniPersonas.alumnos): busqueda exacta por documento, un registro {email, telefono}. */
+export const listarAlumnos: HandlerCompat = async (ctx) => {
+  const instancia = '/guarani/rest/v1/alumnos';
+  const tipo = ctx.query['tipo_documento'];
+  const numero = ctx.query['numero_documento'];
+  if (tipo === undefined || numero === undefined) {
+    return problemaJava(400, CODIGO_PARAMETROS_JAVA, 'tipo_documento y numero_documento son obligatorios', instancia);
+  }
+  const tipoEntero = enteroJava(tipo);
+  if (tipoEntero === null) return problemaJava(400, CODIGO_PARAMETROS_JAVA, 'tipo_documento debe ser entero', instancia);
+  const alumno = ALUMNOS.find((a) => a['tipo_documento'] === tipoEntero && String(a['numero_documento']) === numero);
+  if (alumno === undefined) return problemaJava(404, CODIGO_NO_ENCONTRADO_JAVA, DETALLE_NO_EXISTE_JAVA, instancia);
+  return OK({ email: alumno['email'], telefono: alumno['telefono'] });
+};
 
-/** GET /docentes: filtros apellido, nombres, tipo_documento, nro_documento. */
+/** GET /docentes: filtros apellido, nombres, tipo_documento, nro_documento (DatosSinteticosPersonas.docentes). */
 export const listarDocentes: HandlerCompat = async (ctx) =>
-  OK(paginar(filtrar(DOCENTES, ctx.query, FILTRO_DOCENTES), ctx.query));
+  OK(paginar(filtrar(DOCENTES_JAVA, ctx.query, FILTRO_DOCENTES), ctx.query));
+
+/** 404 ProblemDetail del oraculo Java (ControladorGuaraniPersonas.noExiste) para un docente inexistente. */
+function docenteNoExiste(instancia: string): RespuestaCompat {
+  return problemaJava(404, CODIGO_NO_ENCONTRADO_JAVA, DETALLE_NO_EXISTE_JAVA, instancia);
+}
 
 /** GET /docentes/{id_docente}. */
 export const obtenerDocente: HandlerCompat = async (ctx) => {
-  const encontrado = docente(ctx.params['id_docente'] ?? '');
-  if (encontrado === undefined) throw noEncontrado('Docente');
+  const id = ctx.params['id_docente'] ?? '';
+  const encontrado = docente(id);
+  if (encontrado === undefined) return docenteNoExiste(`/guarani/rest/v1/docentes/${id}`);
   return OK(encontrado);
 };
 
-/** GET /docentes/{id_docente}/comisiones: comisiones donde figura el docente con su responsabilidad. */
+/** GET /docentes/{id_docente}/comisiones (ControladorGuaraniPersonas.docenteComisiones): responsabilidad y comision. */
 export const comisionesDeDocente: HandlerCompat = async (ctx) => {
   const id = ctx.params['id_docente'] ?? '';
-  if (docente(id) === undefined) throw noEncontrado('Docente');
-  const filas = COMISIONES.flatMap((c) => {
-    const asignaciones = (c['docentes'] as readonly Fila[]).filter((d) => String(d['docente']) === id);
-    return asignaciones.map((d) => ({ comision: c['comision'], nombre: c['nombre'], responsabilidad: d['responsabilidad'] }));
-  });
-  return OK(filas);
+  const encontrado = docente(id);
+  if (encontrado === undefined) return docenteNoExiste(`/guarani/rest/v1/docentes/${id}/comisiones`);
+  const salida = (COMISIONES_DOCENTE_JAVA[Number(encontrado['docente'])] ?? []).map(responsabilidadDocenteJava);
+  return OK(salida);
 };
 
 /** GET /docentes/{id_docente}/mesas. */
 export const mesasDeDocente: HandlerCompat = async (ctx) => {
   const id = ctx.params['id_docente'] ?? '';
-  if (docente(id) === undefined) throw noEncontrado('Docente');
+  if (docente(id) === undefined) return docenteNoExiste(`/guarani/rest/v1/docentes/${id}/mesas`);
   return OK(MESAS_DOCENTE[id] ?? []);
 };

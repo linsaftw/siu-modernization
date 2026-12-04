@@ -146,6 +146,9 @@ async function main() {
   await cd.end();
   fs.writeFileSync(path.join(EV, 'control-destructivo.json'), JSON.stringify(destr, null, 2));
 
+  // 2c. Copia pristina de la base vieja (antes de cualquier upgrade) para la ruta V1500.
+  await admin(`create database ${DB.v1500} template ${DB.old}`);
+
   // 3. Preflight (solo lectura) con tenant sintetico. Requiere psql en PATH (shim de docker en scratchpad).
   const env = {
     ...process.env,
@@ -225,8 +228,7 @@ async function main() {
   fs.writeFileSync(path.join(EV, 'rollback.json'), JSON.stringify(rb, null, 2));
   fs.writeFileSync(path.join(EV, 'restaurado-post.json'), JSON.stringify(restPost, null, 2));
 
-  // 8b. Ruta V1500 (backend-node/db/migrations) aplicada sobre la base vieja con datos (copia de old).
-  await admin(`create database ${DB.v1500} template ${DB.old}`);
+  // 8b. Ruta V1500 (backend-node/db/migrations) aplicada sobre la base vieja con datos (copia pristina, tomada antes del upgrade).
   const cv = await conn(DB.v1500);
   await cv.query('begin');
   await cv.query(fs.readFileSync(path.join(ROOT, 'backend-node/db/migrations/V1500__compat_guarani_stores.sql'), 'utf8'));

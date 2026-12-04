@@ -1,8 +1,11 @@
 # ADR 0017: upgrade de una DB existente con migraciones Flyway fuera de orden
 
-Estado: propuesta (2026-12-04). No ejecutada contra ninguna base real. La ruta de preservacion de
-filas araucano (seccion "Preservacion de filas araucano") esta validada en el PostgreSQL 17 de pruebas
-con SQL real. La prueba Java y el migrado Flyway completo no se corrieron (sin Maven en esta sesion).
+Estado: validada en PostgreSQL 17.11 de pruebas con datos sinteticos (2026-12-04). Harness
+`scripts/db/upgrade-qa-v601.mjs`, RUN_ID `upg601-r20261204164142`, veredicto `SIN_PERDIDA`, exit 0.
+Resultados: araucano 3/12/60/5 filas antes = despues = restaurado post = tras rollback U1501 = V1500 sobre
+vieja; control destructivo V601/V602 del repo deja 0 filas araucano; rollback viejo U602+U601 tambien
+deja 0. Evidencia y numeros en `docs/qa/UPGRADE-V601-2026-12-04.md`. Sin Java/Maven: la prueba Java y el
+migrado Flyway completo no se corrieron. Contra base real: no ejecutada.
 
 ## Contexto
 

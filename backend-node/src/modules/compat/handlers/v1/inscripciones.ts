@@ -6,20 +6,20 @@
  * PostgreSQL). Queda como GAP PARCIAL hasta que exista store persistente para convocatorias.
  */
 import {
-  ASPIRANTES,
   CONVOCATORIAS,
   DEFINICIONES_CONVOCATORIA,
   INSCRIPCIONES,
-  INSCRIPCIONES_MESAS,
   type Fila,
 } from './datos.js';
 import {
   AGENDA_PREINSCRIPTO_JAVA,
   INSCRIPCIONES_LISTA_JAVA,
+  INSCRIPCIONES_MESAS_JAVA,
   PREINSCRIPTOS_JAVA,
   enteroJava,
   problemaJava,
 } from './datosOraculoG12.js';
+import { ASPIRANTES_JAVA } from './datosOraculoR1.js';
 import {
   ErrorCompat,
   type HandlerCompat,
@@ -32,10 +32,6 @@ import {
 } from './tipos.js';
 
 const FILTRO_CONVOCATORIAS = { titulo: 'titulo' } as const;
-const FILTRO_INSCRIPCIONES_MESAS = {
-  nro_transaccion: 'nro_transaccion',
-  llamado_mesa: 'llamado_mesa',
-} as const;
 
 /** Campos modificables por PUT convocatorias (oraculo Java ControladorConvocatoriasGuarani.CAMPOS_PUT). */
 const CAMPOS_PUT: readonly string[] = [
@@ -74,8 +70,18 @@ export function crearHandlersInscripciones(overlay: OverlayConvocatorias): Reado
     );
   };
 
-  const listarInscripcionesMesas: HandlerCompat = async (ctx) =>
-    OK(paginar(filtrar(INSCRIPCIONES_MESAS, ctx.query, FILTRO_INSCRIPCIONES_MESAS), ctx.query));
+  /** ControladorInscripcionesGuarani.inscripcionesMesas: filtros llamado_mesa y nro_transaccion (igualdad exacta), sin paginar. */
+  const listarInscripcionesMesas: HandlerCompat = async (ctx) => {
+    const llamado = ctx.query['llamado_mesa'];
+    const nroTransaccion = ctx.query['nro_transaccion'];
+    return OK(
+      INSCRIPCIONES_MESAS_JAVA.filter(
+        (m) =>
+          (llamado === undefined || String(m['llamado_mesa']) === llamado) &&
+          (nroTransaccion === undefined || String(m['nro_transaccion']) === nroTransaccion),
+      ),
+    );
+  };
 
   /** ControladorInscripcionesGuarani.preinscriptos: filtro usuario exacto, sin paginar. */
   const listarPreinscriptos: HandlerCompat = async (ctx) => {
@@ -111,10 +117,19 @@ export function crearHandlersInscripciones(overlay: OverlayConvocatorias): Reado
     return OK([actual]);
   };
 
+  /** ControladorConvocatoriasGuarani.aspirantes v1: id entero; convocatorias del oraculo 1 y 2. */
   const aspirantesConvocatoria: HandlerCompat = async (ctx) => {
-    const id = ctx.params['id_convocatoria'] ?? '';
-    if (DEFINICIONES_CONVOCATORIA[id] === undefined) throw noEncontrado('Convocatoria');
-    return OK(ASPIRANTES[id] ?? []);
+    const crudo = ctx.params['id_convocatoria'] ?? '';
+    const instancia = `/guarani/rest/v1/convocatorias/${crudo}/aspirantes`;
+    const id = enteroJava(crudo);
+    if (id === null) {
+      return problemaJava(400, 'COMPAT_PARAMETROS_INVALIDOS', 'id_convocatoria debe ser entero', instancia);
+    }
+    const clave = String(id);
+    if (ASPIRANTES_JAVA[clave] === undefined) {
+      return problemaJava(404, 'COMPAT_NO_ENCONTRADO', 'El recurso no existe en la demo sintetica.', instancia);
+    }
+    return OK(ASPIRANTES_JAVA[clave]);
   };
 
   /** ControladorConvocatoriasGuarani.agendaPreinscripto: id entero; dias de DatosSinteticosConvocatorias.AGENDA. */
@@ -136,10 +151,17 @@ export function crearHandlersInscripciones(overlay: OverlayConvocatorias): Reado
     return OK(salida.map((t) => ({ ...t })));
   };
 
+  /** ControladorConvocatoriasGuarani.inscripcion: id entero (400 si no lo es), 404 ProblemDetail del oraculo si no existe. */
   const inscripcionPorId: HandlerCompat = async (ctx) => {
-    const id = ctx.params['id_inscripcion'] ?? '';
-    const encontrada = INSCRIPCIONES.find((i) => String(i['inscripcion']) === id);
-    if (encontrada === undefined) throw noEncontrado('Inscripcion');
+    const instancia = `/guarani/rest/v1/inscripciones/${ctx.params['id_inscripcion'] ?? ''}`;
+    const id = enteroJava(ctx.params['id_inscripcion'] ?? '');
+    if (id === null) {
+      return problemaJava(400, 'COMPAT_PARAMETROS_INVALIDOS', 'id_inscripcion debe ser entero', instancia);
+    }
+    const encontrada = INSCRIPCIONES.find((i) => i['inscripcion'] === id);
+    if (encontrada === undefined) {
+      return problemaJava(404, 'COMPAT_NO_ENCONTRADO', DETALLE_NO_EXISTE_DEMO, instancia);
+    }
     return OK(encontrada);
   };
 

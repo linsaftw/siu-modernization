@@ -47,6 +47,8 @@ export function desdeV1(h: HandlerCompat): Adaptado {
   return async (ctx, req, op) => {
     try {
       const r = await ejecutarV1(h, ctx, req);
+      // Los handlers v1 devuelven el 404 como respuesta (no lanzan): se traduce igual que un ErrorCompat.
+      if (r.status === 404) return errorDesdeV1(new ErrorCompat(404, 'COMPAT_NO_ENCONTRADO', ''), req);
       if (r.status !== 200) {
         return { status: 500, body: problemaV2(500, 'ERROR_INTERNO', `${op.metodo} ${op.ruta}: estado v1 no previsto`, req) };
       }
