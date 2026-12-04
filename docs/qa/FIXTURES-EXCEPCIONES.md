@@ -28,3 +28,7 @@ Ninguna queda en `sin_fixture`. Los `gap` no son fixtures faltantes; son comport
 ## Mutaciones
 
 Las mutaciones usan ids inexistentes o cuerpos desechables, de modo que el run no altera datos de forma util. Los `POST` de inscripcion y pagos llevan `Idempotency-Key` fijo por ruta (`qa-<id>-POST`).
+
+## Diferencial 2026-12-04 (nodo.sh cmp h2): 180 pass / 0 diff / 0 gap / 0 sin_fixture
+- Normalizador: `token` (CSRF aleatorio: Java base64url, Node uuid) se enmascara; `campos` de errores de validacion se ordena (Java los emite desde un Set no determinista).
+- Requisito de reproduccion: el oraculo Java guarda en memoria los almacenes Guarani de cursos/comisiones/inscripciones; cada corrida los muta. Antes de cada corrida: `docker restart siu-diff-java-2` y `delete from acc_limite_tasa` en siu_diff_java. Node usa semilla V1510 (cursos 1-3 de DEMO-UNIV).

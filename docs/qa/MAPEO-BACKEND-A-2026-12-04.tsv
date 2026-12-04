@@ -1,0 +1,99 @@
+origen	modulo	destino	estado	nota
+ReglasAccesoTest#politicaRechazaClavesCortasComunesYConNombreDeUsuario	acceso	backend-node/tests/acceso/reglas.test.ts > politicaRechazaClavesCortasComunesYConNombreDeUsuario	MIGRADA
+ReglasAccesoTest#politicaRechazaMasDe72BytesUtf8	acceso	backend-node/tests/acceso/reglas.test.ts > politicaRechazaMasDe72BytesUtf8	MIGRADA
+ReglasAccesoTest#politicaAceptaClaveDeDemo	acceso	backend-node/tests/acceso/reglas.test.ts > politicaAceptaClaveDeDemo	MIGRADA
+ReglasAccesoTest#tokenDeRecuperacionTiene256BitsEnBase64UrlYNoRepite	acceso	backend-node/tests/acceso/reglas.test.ts > tokenDeRecuperacionTiene256BitsEnBase64UrlYNoRepite	MIGRADA
+ReglasAccesoTest#sha256ConVectorConocido	acceso	backend-node/tests/acceso/reglas.test.ts > sha256ConVectorConocido	MIGRADA
+ReglasAccesoTest#hashFicticioNuncaCoincide	acceso	backend-node/tests/acceso/reglas.test.ts > hashFicticioNuncaCoincide	MIGRADA
+AccesoIntegracionTest#loginEmiteCookieEndurecidaYRegeneraIdentificadorDeSesion	acceso	backend-node/tests/acceso/login.test.ts > login emite cookie endurecida	MIGRADA
+AccesoIntegracionTest#credencialesIncorrectasYUsuarioInexistenteDanRespuestaIdentica	acceso	backend-node/tests/acceso/login.test.ts > credenciales incorrectas	MIGRADA
+AccesoIntegracionTest#mutacionSinTokenCsrfEsRechazada	acceso	backend-node/tests/acceso/login.test.ts > mutacion sin token CSRF	MIGRADA
+AccesoIntegracionTest#campoDeRolEnElCuerpoNoSeAsignaDesdeElCliente	acceso	backend-node/tests/acceso/login.test.ts > un campo rol en el cuerpo	MIGRADA
+AccesoIntegracionTest#autorizacionPorRolYTenancyEnServidor	acceso	backend-node/tests/acceso/sesion.test.ts > RBAC y tenant	NUEVA_EQUIVALENTE	unitario sin HTTP ni DB real
+AccesoIntegracionTest#rutaSinSesionDevuelve401	acceso	backend-node/tests/acceso/login.test.ts > rutas protegidas sin sesion responden 401	MIGRADA
+AccesoIntegracionTest#recuperacionNoEnumeraYTokenEsDeUnSoloUso	acceso	backend-node/tests/acceso/recuperacion.test.ts > token de un solo uso	MIGRADA
+AccesoIntegracionTest#tokenVencidoEsRechazado	acceso	backend-node/tests/acceso/recuperacion.test.ts > token vencido en la BD se rechaza	MIGRADA
+AccesoIntegracionTest#reseteoCierraSesionesPreviasDelUsuario	acceso	(pendiente) backend-node/tests/acceso/reseteo-sesiones.db.test.ts > reseteo cierra sesiones previas	FALTANTE
+AccesoIntegracionTest#logoutInvalidaLaSesionEnServidor	acceso	backend-node/tests/acceso/login.test.ts > logout invalida la sesion en servidor	MIGRADA
+AccesoIntegracionTest#auditoriaEsDeSoloInsercion	acceso	(pendiente) backend-node/tests/acceso/auditoria.db.test.ts > auditoria es de solo insercion	FALTANTE
+AccesoIntegracionTest#usuarioSinclaveDeDemoNoSePersisteEnClaro	acceso	backend-node/tests/acceso/semilla.test.ts > solo persiste el hash de la clave demo	MIGRADA
+AccesoLimiteTasaTest#limitadorCuentaVentanaFijaYRechazaTrasElMaximo	acceso	backend-node/tests/acceso/limite-tasa.db.test.ts > limitadorCuentaVentanaFijaYRechazaTrasElMaximo	MIGRADA
+AccesoLimiteTasaTest#loginPorUsuarioSeBloqueaConRetryAfterSinRevelarExistencia	acceso	(pendiente) backend-node/tests/acceso/login-tasa-usuario.test.ts	FALTANTE	login.test cubre limite por IP, no por usuario
+AccesoLimiteTasaTest#recuperacionPorUsuarioSeLimitaDespuesDelMaximo	acceso	backend-node/tests/acceso/recuperacion.test.ts > 429 con Retry-After despues del maximo por usuario	MIGRADA
+CatalogoDocenteComisionesIntegracionTest#docenteVeSoloSusComisionesConCamposDeOferta	catalogo	(pendiente) backend-node/tests/catalogo/docente-comisiones.db.test.ts	FALTANTE	sin ruta docente en tests Node
+CatalogoDocenteComisionesIntegracionTest#docenteSinComisionesRecibeListaVacia	catalogo	(pendiente) backend-node/tests/catalogo/docente-comisiones.db.test.ts	FALTANTE
+CatalogoDocenteComisionesIntegracionTest#rolNoDocenteRecibeProhibido	catalogo	(pendiente) backend-node/tests/catalogo/docente-comisiones.db.test.ts	FALTANTE
+CertificadoIntegrationTest#emiteYVerificaCertificadoConHashIntegro	catalogo	(pendiente) backend-node/tests/catalogo/certificados.db.test.ts	FALTANTE	compat cubre solo regla sintetica par/impar
+CertificadoIntegrationTest#soloAceptaLegajosSinteticos	catalogo	(pendiente) backend-node/tests/catalogo/certificados.db.test.ts	FALTANTE
+CertificadoIntegrationTest#verificacionDeCodigoInexistenteDaNoEncontrado	catalogo	(pendiente) backend-node/tests/catalogo/certificados.db.test.ts	FALTANTE
+CurriculaIntegrationTest#creaCarreraPlanMateriasYListaSinDuplicar	catalogo	(pendiente) backend-node/tests/catalogo/curricula.db.test.ts	FALTANTE	existe src/modules/catalogo/curricula.ts sin test
+CurriculaIntegrationTest#rechazaCicloDeCorrelatividades	catalogo	(pendiente) backend-node/tests/catalogo/curricula.db.test.ts	FALTANTE
+CurriculaIntegrationTest#rechazaCorrelativaEntrePlanesYAutorreferencia	catalogo	(pendiente) backend-node/tests/catalogo/curricula.db.test.ts	FALTANTE
+CurriculaIntegrationTest#evaluaCorrelatividadesRegularYAprobada	catalogo	(pendiente) backend-node/tests/catalogo/curricula.db.test.ts	FALTANTE
+CurriculaIntegrationTest#validaEntradasDeCarrera	catalogo	(pendiente) backend-node/tests/catalogo/curricula-dominio.test.ts	FALTANTE
+OfertaIntegrationTest#rechazaPeriodoConFechasInvertidas	catalogo	backend-node/tests/catalogo/dominio.test.ts > finInscripcion anterior a inicioInscripcion responde 400	MIGRADA
+OfertaIntegrationTest#validaComisionContraCuatrimestreHorasYDias	catalogo	backend-node/tests/catalogo/dominio.test.ts > comision: cuatrimestre, horas y dias	MIGRADA
+OfertaIntegrationTest#reservaYLiberaSinSobrepasarCupoNiBajarDeCero	catalogo	backend-node/tests/catalogo/oferta.db.test.ts > reserva y libera	MIGRADA	pasa
+OfertaIntegrationTest#concurrenciaNoSobrevendeCupos	catalogo	backend-node/tests/catalogo/oferta.db.test.ts > 60 peticiones concurrentes	MIGRADA	FALLA: too many clients en baseline
+SeedDemoIntegrationTest#cargaRecuentosEsperadosEIdempotente	catalogo	(pendiente) backend-node/tests/catalogo/semilla.db.test.ts	FALTANTE	semilla.test de acceso no cubre catalogo
+SeedDemoIntegrationTest#correlativasDelFixtureSeEvaluanComoEnLaRegla	catalogo	(pendiente) backend-node/tests/catalogo/semilla.db.test.ts	FALTANTE
+InscripcionApiTest#inscribirDevuelve201YLaRepeticionConLaMismaClaveSeMarcaComoReproducida	inscripcion	(pendiente) backend-node/tests/inscripcion/api.db.test.ts	FALTANTE
+InscripcionApiTest#sinIdempotencyKeyRespondeBadRequest	inscripcion	backend-node/tests/inscripcion/reglas.test.ts > POST sin Idempotency-Key responde 400	MIGRADA
+InscripcionApiTest#campoDeNegocioDelClienteSeIgnora	inscripcion	(pendiente) backend-node/tests/inscripcion/api.db.test.ts	FALTANTE
+InscripcionApiTest#sinCupoRespondeAceptadoConPosicionEnEspera	inscripcion	(pendiente) backend-node/tests/inscripcion/api.db.test.ts	FALTANTE
+InscripcionApiTest#mismaClaveConOtroCuerpoRespondeUnprocessableEntity	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts > mismaClaveConOtroCuerpoRespondeCon422SinEscribir	MIGRADA
+InscripcionApiTest#paginaSinTopeSeRechazaConBadRequest	inscripcion	backend-node/tests/inscripcion/reglas.test.ts > page fuera de rango responde 400	MIGRADA
+InscripcionApiTest#listaDeEsperaSeConsultaYSeDaDeBajaPorHttp	inscripcion	(pendiente) backend-node/tests/inscripcion/api.db.test.ts	FALTANTE
+InscripcionLoginRealIntegracionTest#alumnoAListaOfertasConLoginReal	inscripcion	(pendiente) backend-node/tests/inscripcion/login-real.db.test.ts	FALTANTE
+InscripcionLoginRealIntegracionTest#alumnoAInscribeConComprobanteYRepetirLaClaveNoDuplica	inscripcion	(pendiente) backend-node/tests/inscripcion/login-real.db.test.ts	FALTANTE
+InscripcionLoginRealIntegracionTest#alumnoBNoVeNiModificaDatosDeA	inscripcion	(pendiente) backend-node/tests/inscripcion/login-real.db.test.ts	FALTANTE
+InscripcionLoginRealIntegracionTest#rolNoAlumnoRecibe403AlLeerYAlInscribirse	inscripcion	(pendiente) backend-node/tests/inscripcion/login-real.db.test.ts	FALTANTE
+InscripcionLoginRealIntegracionTest#sinSesionRecibe401	inscripcion	backend-node/tests/inscripcion/reglas.test.ts > sin identidad de alumno responde 401	NUEVA_EQUIVALENTE	no con login real
+InscripcionConcurrenciaTest#cienPeticionesSobreUltimoCupoNuncaSobrevenden	inscripcion	backend-node/tests/inscripcion/concurrencia.db.test.ts > cienPeticionesSobreUltimoCupoNuncaSobrevenden	MIGRADA	FALLA: too many clients en baseline
+InscripcionConcurrenciaTest#cienHilosConLaMismaClaveDevuelvenUnaSolaSolicitud	inscripcion	backend-node/tests/inscripcion/concurrencia.db.test.ts > cienHilosConLaMismaClaveDevuelvenUnaSolaSolicitud	MIGRADA	FALLA: too many clients en baseline
+InscripcionConcurrenciaTest#liberarCupoPromueveAlPrimeroDeLaListaSinTocarElContador	inscripcion	backend-node/tests/inscripcion/concurrencia.db.test.ts > liberarCupoPromueveAlPrimeroDeLaListaSinTocarElContador	MIGRADA	FALLA: assertion 31 vs 55 en baseline
+InscripcionContratoTest#contratoDeclaraCaminosYCamposDeInscripcion	inscripcion	(pendiente) backend-node/tests/inscripcion/contrato.db.test.ts	FALTANTE
+InscripcionContratoTest#inscripcionConfirmadaRespondeLoQueDeclaraElContrato	inscripcion	(pendiente) backend-node/tests/inscripcion/contrato.db.test.ts	FALTANTE
+InscripcionContratoTest#sinCupoRespondeLoQueDeclaraElContrato202	inscripcion	(pendiente) backend-node/tests/inscripcion/contrato.db.test.ts	FALTANTE
+InscripcionContratoTest#ofertasYRecibosRespondenLoQueDeclaraElContrato	inscripcion	(pendiente) backend-node/tests/inscripcion/contrato.db.test.ts	FALTANTE
+InscripcionContratoTest#ofertaDeOtraCarreraRespondeProblemaDocumentado422	inscripcion	(pendiente) backend-node/tests/inscripcion/contrato.db.test.ts	FALTANTE
+InscripcionNumeroReciboTest#recibosConcurrentesTienenNumerosUnicosSinHuecos	inscripcion	(pendiente) backend-node/tests/inscripcion/recibo-numero.db.test.ts	FALTANTE	g03 cubre cupo, no numeracion
+InscripcionNumeroReciboTest#replayDevuelveElMismoNumeroDeRecibo	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts > mismaClaveYMismoCuerpoDevuelveElMismoResultadoSinDuplicar	NUEVA_EQUIVALENTE	no verifica numero de recibo
+InscripcionNumeroReciboTest#listaDeEsperaNoEmiteNumeroDeRecibo	inscripcion	(pendiente) backend-node/tests/inscripcion/recibo-numero.db.test.ts	FALTANTE
+InscripcionNumeroReciboTest#ofertaSeListaYSeInscribePorCarrera	inscripcion	(pendiente) backend-node/tests/inscripcion/recibo-numero.db.test.ts	FALTANTE
+InscripcionAuditoriaTest#auditoriaNoAdmiteUpdateDeleteNiTruncate	inscripcion	(pendiente) backend-node/tests/inscripcion/auditoria.db.test.ts	FALTANTE
+InscripcionAuditoriaTest#cupoOcupadoNoPuedeSuperarElTotalAunqueSeEscribaSQLDirecto	inscripcion	(pendiente) backend-node/tests/inscripcion/auditoria.db.test.ts	FALTANTE
+InscripcionCancelacionTest#cancelarLibraElCupoYPromueveAlPrimeroDeLaEspera	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
+InscripcionCancelacionTest#recibosDeInscripcionYAnulacionSonVerificables	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
+InscripcionCancelacionTest#cancelarYReactivarVuelveAOcuparElCupoSiHayLugar	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
+InscripcionCancelacionTest#reactivarSinCupoRespondeCupoAgotadoYNoCambiaNada	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
+InscripcionCancelacionTest#bajaFueraDePlazoSeRechazaSinCambios	inscripcion	backend-node/tests/inscripcion/reglas.test.ts > despues de bajaHasta responde fuera_de_plazo_baja (422)	NUEVA_EQUIVALENTE	solo funcion verificarPlazo
+InscripcionCancelacionTest#noSePuedeCancelarLaSolicitudDeOtroAlumno	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
+InscripcionCancelacionTest#bajaDeListaDeEsperaLiberaElTurno	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
+InscripcionCancelacionTest#requisitoNoCumplidoRechazaSinEscribirNada	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
+InscripcionCancelacionTest#requisitoCumplidoPermiteInscribir	inscripcion	(pendiente) backend-node/tests/inscripcion/cancelacion.db.test.ts	FALTANTE
+InscripcionIdempotenciaTest#mismaClaveYMismoCuerpoDevuelveElMismoResultadoSinDuplicar	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts	MIGRADA
+InscripcionIdempotenciaTest#mismaClaveConOtroCuerpoRespondeCon422SinEscribir	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts	MIGRADA
+InscripcionIdempotenciaTest#laMismaClaveEnOtroAlumnoEsUnaPeticionIndependiente	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts	MIGRADA
+InscripcionIdempotenciaTest#unaInscripcionActivaNoSeDuplicaConOtraClave	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts	MIGRADA
+InscripcionIdempotenciaTest#unaOfertaDeOtraInstitucionNoSeAlcanza	inscripcion	backend-node/tests/inscripcion/idempotencia.db.test.ts	MIGRADA
+PreinscripcionApiIntegracionTest#crearEsIdempotentePorPeriodoYPrograma	preinscripcion	backend-node/tests/preinscripcion/api.db.test.ts > crearEsIdempotentePorPeriodoYPrograma	MIGRADA
+PreinscripcionApiIntegracionTest#autosaveConVersionVieja_devuelveConflictoConVersionActual	preinscripcion	backend-node/tests/preinscripcion/api.db.test.ts	MIGRADA
+PreinscripcionApiIntegracionTest#camposDeDistintosPasosSeFusionanSinPerderse	preinscripcion	backend-node/tests/preinscripcion/api.db.test.ts	MIGRADA	FALLA baseline: GET detalle 400
+PreinscripcionApiIntegracionTest#formatoInvalidoSeRechazaYNoSeGuarda	preinscripcion	backend-node/tests/preinscripcion/api.db.test.ts	MIGRADA	FALLA baseline: 400 en vez de 422
+PreinscripcionApiIntegracionTest#reanudarDevuelveCamposPasosPendientesYVersion	preinscripcion	backend-node/tests/preinscripcion/api.db.test.ts	MIGRADA	FALLA baseline: lista vacia
+PreinscripcionApiIntegracionTest#enviarValidaCompletitudYDevuelveConfirmacionSinDobleEnvio	preinscripcion	backend-node/tests/preinscripcion/api.db.test.ts	MIGRADA
+PreinscripcionApiIntegracionTest#enviarIncompletoDevuelveErroresPorCampo	preinscripcion	backend-node/tests/preinscripcion/api.db.test.ts	MIGRADA
+PreinscripcionApiIntegracionTest#otroAspiranteNoPuedeLeerNiModificarElBorrador	preinscripcion	backend-node/tests/preinscripcion/api.db.test.ts	MIGRADA
+PreinscripcionApiIntegracionTest#sinSesionNoHayAcceso	preinscripcion	backend-node/tests/preinscripcion/api.db.test.ts	MIGRADA
+ReglasCamposTest#emailValidoPasaYEmailMalFormadoSeRechaza	preinscripcion	backend-node/tests/preinscripcion/reglas.test.ts > emailValidoPasaYEmailMalFormadoSeRechaza	MIGRADA
+ReglasCamposTest#documentoDependeDelTipoElegido	preinscripcion	backend-node/tests/preinscripcion/reglas.test.ts > documentoDependeDelTipoElegido	MIGRADA
+ReglasCamposTest#fechaDeNacimientoRespetaFormatoFuturoYEdadMinima	preinscripcion	backend-node/tests/preinscripcion/reglas.test.ts > fechaDeNacimientoRespetaFormatoFuturoYEdadMinima	MIGRADA
+ReglasCamposTest#codigoPostalAdmiteFormatoClasicoYNuevo	preinscripcion	backend-node/tests/preinscripcion/reglas.test.ts > codigoPostalAdmiteFormatoClasicoYNuevo	MIGRADA
+ReglasCamposTest#anioDeEgresoSecundarioTieneLimites	preinscripcion	backend-node/tests/preinscripcion/reglas.test.ts > anioDeEgresoSecundarioTieneLimites	MIGRADA
+ReglasCamposTest#institucionSecundariaEsObligatoriaSoloConTituloSecundario	preinscripcion	backend-node/tests/preinscripcion/reglas.test.ts > institucionSecundariaEsObligatoriaSoloConTituloSecundario	MIGRADA
+ReglasCamposTest#declaracionFalsaPuedeGuardarseEnBorradorPeroImpideEnviar	preinscripcion	backend-node/tests/preinscripcion/reglas.test.ts > declaracionFalsaPuedeGuardarseEnBorradorPeroImpideEnviar	MIGRADA
+ReglasCamposTest#valorNullEnBooleanoSeRechazaYEnTextoSeLimpia	preinscripcion	backend-node/tests/preinscripcion/reglas.test.ts > valorNullEnBooleanoSeRechazaYEnTextoSeLimpia	MIGRADA
+ReglasCamposTest#claveDesconocidaEnUnPasoSeRechazaSinGuardarNada	preinscripcion	backend-node/tests/preinscripcion/reglas.test.ts > claveDesconocidaEnUnPasoSeRechazaSinGuardarNada	MIGRADA
+ReglasCamposTest#cambioDeTipoDocumentoRevalidaElNumeroYubicaElErrorEnElNumero	preinscripcion	backend-node/tests/preinscripcion/reglas.test.ts > cambioDeTipoDocumentoRevalidaElNumeroYubicaElErrorEnElNumero	MIGRADA
+ReglasCamposTest#textoNormalizadoSeRecortaYDocumentoSeEnMayusculas	preinscripcion	backend-node/tests/preinscripcion/reglas.test.ts > textoNormalizadoSeRecortaYDocumentoSeEnMayusculas	MIGRADA

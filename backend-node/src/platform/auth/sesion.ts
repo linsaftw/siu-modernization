@@ -118,12 +118,13 @@ export function cabeceraSetCookieExpirada(segura: boolean): string {
 }
 
 function atributosCookie(valor: string, segura: boolean, extra = ''): string {
-  const partes = [valor, 'Path=/', 'HttpOnly', 'SameSite=Strict'];
-  if (extra !== '') {
-    partes.push(extra);
-  }
+  const partes = [valor, 'Path=/'];
   if (segura) {
     partes.push('Secure');
+  }
+  partes.push('HttpOnly', 'SameSite=Strict');
+  if (extra !== '') {
+    partes.push(extra);
   }
   return partes.join('; ');
 }

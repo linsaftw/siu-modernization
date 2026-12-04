@@ -71,10 +71,18 @@ function idComisionRuta(ctx: ContextoCompat): number {
   return id;
 }
 
+const PLATAFORMAS: Record<number, string> = { 1: 'Plataforma sintetica A', 2: 'Plataforma sintetica B' };
+
+function objetoPlataforma(valor: unknown): unknown {
+  if (typeof valor !== 'number') return valor ?? null;
+  const nombre = PLATAFORMAS[valor];
+  return nombre === undefined ? valor : { id: valor, nombre };
+}
+
 function vistaCurso(c: CursoCompat): Fila {
   return {
     id_curso: Number(c.id),
-    plataforma: c.datos['plataforma'] ?? null,
+    plataforma: objetoPlataforma(c.datos['plataforma']),
     id_curso_externo: c.datos['id_curso_externo'] ?? null,
     comisiones: comisionesDe(c).map((x) => x.comision),
   };
@@ -95,8 +103,9 @@ const FILTRO_CURSOS = { plataforma: 'plataforma' } as const;
 /** GET /cursos. */
 export const listarCursos: HandlerCompat = async (ctx) => {
   const filas = await ctx.transaccion((tx) => cursos.listar(tx, ctx.tenantId));
-  const vistas = filas.map(vistaCurso);
-  return OK(paginar(filtrar(vistas, ctx.query, FILTRO_CURSOS), ctx.query));
+  const crudas = filas.map((c) => ({ ...vistaCurso(c), plataforma: c.datos['plataforma'] ?? null }));
+  const filtradas = filtrar(crudas, ctx.query, FILTRO_CURSOS).map((v) => ({ ...v, plataforma: objetoPlataforma(v['plataforma']) }));
+  return OK(paginar(filtradas, ctx.query));
 };
 
 /** POST /cursos: id asignado como maximo numerico + 1 dentro de la transaccion. */

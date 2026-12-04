@@ -1,0 +1,84 @@
+origen	modulo	destino	estado
+notas/ValorNotaTest#aceptaComaYPuntoComoSeparadorDecimal	notas	backend-node/tests/notas/valorNota.test.ts > aceptaComaYPuntoComoSeparadorDecimal	MIGRADA
+notas/ValorNotaTest#devuelveSiempreLosDecimalesDeLaEscala	notas	backend-node/tests/notas/valorNota.test.ts > devuelveSiempreLosDecimalesDeLaEscala	MIGRADA
+notas/ValorNotaTest#rechazaMasDecimalesQueLaEscala	notas	backend-node/tests/notas/valorNota.test.ts > rechazaMasDecimalesQueLaEscala	MIGRADA
+notas/ValorNotaTest#rechazaFueraDeRangoONegativos	notas	backend-node/tests/notas/valorNota.test.ts > rechazaFueraDeRangoONegativos	MIGRADA
+notas/ValorNotaTest#rechazaFormatosAmbiguosOCientificos	notas	backend-node/tests/notas/valorNota.test.ts > rechazaFormatosAmbiguosOCientificos	MIGRADA
+notas/ValorNotaTest#rechazaVacio	notas	backend-node/tests/notas/valorNota.test.ts > rechazaVacio	MIGRADA
+notas/ValorNotaTest#formateaConComaOPunto	notas	backend-node/tests/notas/valorNota.test.ts > formateaConComaOPunto	MIGRADA
+notas/ExportadorCsvTest#neutralizaFormulasConApostrofeYCitaLasComillas	notas	backend-node/tests/notas/exportadorCsv.test.ts > neutralizaFormulasConApostrofeYCitaLasComillas	MIGRADA
+notas/ExportadorCsvTest#cubreTodosLosPrefijosPeligrosos	notas	backend-node/tests/notas/exportadorCsv.test.ts > cubreTodosLosPrefijosPeligrosos	MIGRADA
+notas/ExportadorCsvTest#usaComaComoSeparadorSinComillasInnecesarias	notas	backend-node/tests/notas/exportadorCsv.test.ts > usaComaComoSeparadorSinComillasInnecesarias	MIGRADA
+notas/ExportadorCsvTest#citaCeldasConSeparadorYSaltosDeLinea	notas	backend-node/tests/notas/exportadorCsv.test.ts > citaCeldasConSeparadorYSaltosDeLinea	MIGRADA
+notas/NotasFlujoIntegracionTest#flujoCompletoCargaCierreExportacionEHistorial	notas	backend-node/tests/notas/flujo.db.test.ts > flujoCompletoCargaCierreExportacionEHistorial	MIGRADA
+notas/NotasFlujoIntegracionTest#escalaInvalidaSeRechaza	notas	backend-node/tests/notas/flujo.db.test.ts > escalaInvalidaSeRechaza	MIGRADA
+notas/NotasFlujoIntegracionTest#otroTenantRecibeNoEncontradoYNadaCambia	notas	backend-node/tests/notas/flujo.db.test.ts > otroTenantRecibeNoEncontradoYNadaCambia	MIGRADA
+notas/NotasFlujoIntegracionTest#rolesSinPermisoReciben403	notas	backend-node/tests/notas/flujo.db.test.ts > rolesSinPermisoReciben403	MIGRADA
+notas/NotasFlujoIntegracionTest#correccionAuditadaYReaperturaQuedanEnHistorial	notas	backend-node/tests/notas/flujo.db.test.ts > correccionAuditadaYReaperturaQuedanEnHistorial	MIGRADA
+notas/NotasFlujoIntegracionTest#historialEsInmutableEnLaBaseDeDatos	notas	backend-node/tests/notas/flujo.db.test.ts > historialEsInmutableEnLaBaseDeDatos	MIGRADA
+notas/NotasFlujoIntegracionTest#cargasConcurrentesSobreUnActaSeSerializan	notas	backend-node/tests/notas/flujo.db.test.ts > cargasConcurrentesSobreUnActaSeSerializan	MIGRADA
+notas/NotasFlujoIntegracionTest#exportacionNeutralizaInyeccionDeFormulas	notas	backend-node/tests/notas/flujo.db.test.ts > exportacionNeutralizaInyeccionDeFormulas	MIGRADA
+notas/NotasFlujoIntegracionTest#decimalInvalidoEnExportacionSeRechaza	notas	backend-node/tests/notas/flujo.db.test.ts > decimalInvalidoEnExportacionSeRechaza	MIGRADA
+notas/NotasActaComisionIntegracionTest#actaPorComisionRespetaRolYAsignacionYExponeSeudonimos	notas	backend-node/tests/notas/comision.db.test.ts > actaPorComisionRespetaRolYAsignacionYExponeSeudonimos	MIGRADA
+pagos/PagosIntegracionTest#crearOrdenEsIdempotenteYRechazaReusoDeLaClave	pagos	backend-node/tests/pagos/pagos.db.test.ts > flujo orden -> pago firmado -> documento -> conciliacion, con replay idempotente	NUEVA_EQUIVALENTE
+pagos/PagosIntegracionTest#crearOrdenRechazaMonedaNoPermitidaYMontoFueraDeRango	pagos	(sin destino)	FALTANTE
+pagos/PagosIntegracionTest#webhookConFirmaInvalidaNoEscribeNada	pagos	backend-node/tests/pagos/pagos.db.test.ts > webhook: firma invalida, timestamp fuera de ventana y monto distinto	NUEVA_EQUIVALENTE
+pagos/PagosIntegracionTest#webhookFueraDeVentanaDeTiempoEsRechazado	pagos	backend-node/tests/pagos/pagos.db.test.ts > webhook: firma invalida, timestamp fuera de ventana y monto distinto	NUEVA_EQUIVALENTE
+pagos/PagosIntegracionTest#pagoExitosoAcreditaConAsientoBalanceadoYDocumentoVerificable	pagos	backend-node/tests/pagos/pagos.db.test.ts > flujo orden -> pago firmado -> documento -> conciliacion, con replay idempotente	NUEVA_EQUIVALENTE
+pagos/PagosIntegracionTest#montoAlteradoEnWebhookSeRechazaSinAcreditar	pagos	backend-node/tests/pagos/pagos.db.test.ts > webhook: firma invalida, timestamp fuera de ventana y monto distinto	NUEVA_EQUIVALENTE
+pagos/PagosIntegracionTest#eventosConcurrentesDelMismoPagoAcreditanUnaSolaVez	pagos	(sin destino)	FALTANTE
+pagos/PagosIntegracionTest#pagoFallidoRechazaLaOrdenPendiente	pagos	(sin destino)	FALTANTE
+pagos/PagosIntegracionTest#referenciaDesconocidaDevuelveNotFound	pagos	(sin destino)	FALTANTE
+pagos/PagosIntegracionTest#ordenAjenaNoSeVeNiSeEnumera	pagos	backend-node/tests/pagos/pagos.db.test.ts > control de acceso: orden ajena 404, conciliacion y sandbox solo admin, sin sesion 401	NUEVA_EQUIVALENTE
+pagos/PagosIntegracionTest#documentoAlteradoEnBaseNoSeEntregaComoValido	pagos	(sin destino)	FALTANTE
+pagos/PagosIntegracionTest#conciliacionSoloParaAdministracionYCuadra	pagos	backend-node/tests/pagos/pagos.db.test.ts > control de acceso: orden ajena 404, conciliacion y sandbox solo admin, sin sesion 401	NUEVA_EQUIVALENTE
+pagos/PagosIntegracionTest#sembradoDemoEsIdempotente	pagos	(sin destino)	FALTANTE
+pagos/dominio/FirmaWebhookSandboxTest#firmaValidaDentroDeVentanaSeAcepta	pagos	backend-node/tests/pagos/firma.test.ts > firma valida dentro de la ventana	NUEVA_EQUIVALENTE
+pagos/dominio/FirmaWebhookSandboxTest#cuerpoAlteradoOSecretoDistintoSeRechazan	pagos	backend-node/tests/pagos/firma.test.ts > cambiar un solo byte del cuerpo invalida la firma	NUEVA_EQUIVALENTE
+pagos/dominio/FirmaWebhookSandboxTest#timestampFueraDeVentanaOSinPrefijoSeRechazan	pagos	backend-node/tests/pagos/firma.test.ts > rechaza replay fuera de ventana aunque la firma sea correcta	NUEVA_EQUIVALENTE
+pagos/dominio/FirmaWebhookSandboxTest#validacionDelEventoRechazaCamposFueraDeFormato	pagos	backend-node/tests/pagos/firma.test.ts > rechaza tipo, referencia, moneda y event_id invalidos	NUEVA_EQUIVALENTE
+pagos/PagosSandboxLecturasIntegracionTest#administradorVeSoloOperacionesDeSuInstitucion	pagos	(sin destino)	FALTANTE
+pagos/PagosSandboxLecturasIntegracionTest#operacionesDeOtraInstitucionNoSeMezclan	pagos	(sin destino)	FALTANTE
+pagos/PagosSandboxLecturasIntegracionTest#analistaVeAsientoRealDeSuInstitucionConMontoEnCentavos	pagos	(sin destino)	FALTANTE
+pagos/PagosSandboxLecturasIntegracionTest#institucionSinAsientosRecibeListaVacia	pagos	(sin destino)	FALTANTE
+pagos/PagosSandboxLecturasIntegracionTest#sesionSinInstitucionNoLeeDatos	pagos	(sin destino)	FALTANTE
+pagos/PagosSandboxLecturasIntegracionTest#alumnoNoPuedeLeerElSandboxAdministrativo	pagos	(sin destino)	FALTANTE
+pagos/PagosSinInstitucionIntegracionTest#adminSinTenantRecibeProhibidoEnOperaciones	pagos	(sin destino)	FALTANTE
+pagos/PagosSinInstitucionIntegracionTest#analistaSinTenantRecibeProhibidoEnAsientos	pagos	(sin destino)	FALTANTE
+simulador/SimuladorIntegracionTest#flujoCompletoPersisteCorridaYLaRecalculaConHashDistinto	simulador	(sin destino)	FALTANTE
+simulador/SimuladorIntegracionTest#rechazaDatosInvalidosDuplicadosYReferenciasInexistentes	simulador	backend-node/tests/simulador/calculadora.test.ts > rechaza semanas fuera de rango y comisiones duplicadas (parcial, sin DB)	NUEVA_EQUIVALENTE
+simulador/SimuladorIntegracionTest#listadoFiltraPorInstitucionYPeriodo	simulador	(sin destino)	FALTANTE
+simulador/CalculadoraSimulacionTest#separaContratadasReportadasYAsignadasYCalculaCobertura	simulador	backend-node/tests/simulador/calculadora.test.ts > reproduce horas, cupos, banda de costo y violaciones del escenario de referencia	NUEVA_EQUIVALENTE
+simulador/CalculadoraSimulacionTest#marcaSinCupoSinDocenteYRestriccionesSinDecidirPersonas	simulador	backend-node/tests/simulador/calculadora.test.ts > marca comisiones insuficientes aunque la materia no tenga comisiones cargadas	NUEVA_EQUIVALENTE
+simulador/CalculadoraSimulacionTest#incertidumbreEsBandaSimetricaSobreHorasYCosto	simulador	backend-node/tests/simulador/calculadora.test.ts > calcula la banda simetrica sobre el valor base	NUEVA_EQUIVALENTE
+simulador/CalculadoraSimulacionTest#sobreCupoAltoUsaCotaSuperiorDeAlumnos	simulador	(sin destino)	FALTANTE
+simulador/CalculadoraSimulacionTest#coberturaNuloSinDemanda	simulador	backend-node/tests/simulador/calculadora.test.ts > deja porcentajes null cuando no hay demanda y no inventa 100 %	NUEVA_EQUIVALENTE
+simulador/CalculadoraSimulacionTest#asignadoSuperaContratadoGeneraBanderaSinRecomendacion	simulador	(sin destino)	FALTANTE
+simulador/CalculadoraSimulacionTest#hashEsEstableIndependienteDelOrdenYDelNombre	simulador	backend-node/tests/simulador/calculadora.test.ts > es hex SHA-256 de 64 caracteres y no depende de ids ni del orden de llegada	NUEVA_EQUIVALENTE
+simulador/CalculadoraSimulacionTest#rechazaEntradasInvalidas	simulador	backend-node/tests/simulador/calculadora.test.ts > rechaza un docente inexistente con 400	NUEVA_EQUIVALENTE
+simulador/CalculadoraSimulacionTest#datosSinteticosSemilla2027CumplenInvariantes	simulador	(sin destino)	FALTANTE
+tablero/TableroUnitTest#grupoConMenosDeKPersonasNoPublicaMetricas	tablero	backend-node/tests/tablero/supresion.test.ts > suprime por poblacion menor que k y deja visible el resto	NUEVA_EQUIVALENTE
+tablero/TableroUnitTest#grupoEnElUmbralSePublica	tablero	(sin destino)	FALTANTE
+tablero/TableroUnitTest#kNoPuedeBajarDeCinco	tablero	backend-node/tests/tablero/supresion.test.ts > rechaza k por debajo del minimo normativo y claves duplicadas	NUEVA_EQUIVALENTE
+tablero/TableroUnitTest#ratioNuloConDenominadorCeroYCuatroDecimales	tablero	(sin destino)	FALTANTE
+tablero/TableroUnitTest#csvEscapaComasComillasYNeutralizaFormulas	tablero	backend-node/tests/tablero/supresion.test.ts > escribe suprimidos vacios, decimales con escala y entrecomilla comas	NUEVA_EQUIVALENTE
+tablero/TableroIntegracionTest#sembradoEsIdempotente	tablero	(sin destino)	FALTANTE
+tablero/TableroIntegracionTest#ofertaCoincideConLaBaseYSuprimeGruposDeMenosDeCincoPersonas	tablero	(sin destino)	FALTANTE
+tablero/TableroIntegracionTest#institucionesNoSeCruzan	tablero	(sin destino)	FALTANTE
+tablero/TableroIntegracionTest#retencionYCoberturaDevuelvenMetricasConsistentes	tablero	(sin destino)	FALTANTE
+tablero/TableroIntegracionTest#exportCsvTraeEncabezadoDiccionarioYSupresionVacia	tablero	(sin destino)	FALTANTE
+tablero/TableroIntegracionTest#rolDocenteNoLeeAgregados	tablero	(sin destino)	FALTANTE
+tablero/TableroIntegracionTest#validacionRechazaPeriodoAusenteYFiltrosNoAplicables	tablero	backend-node/tests/tablero/supresion.test.ts > oferta exige periodo / rechaza filtros que no aplican al indicador	NUEVA_EQUIVALENTE
+tablero/TableroIntegracionTest#diccionarioPublicaKMinimoYCampos	tablero	(sin destino)	FALTANTE
+tablero/TableroIntegracionTest#parametroInstitucionAjenaSeRechazaConProhibido	tablero	(sin destino)	FALTANTE
+tablero/TableroIntegracionTest#rolAlumnoNoLeeIndicadores	tablero	(sin destino)	FALTANTE
+tablero/TableroIntegracionTest#rolAlumnoNoLeeAgregadosNiExportaCsv	tablero	(sin destino)	FALTANTE
+tablero/TableroIntegracionTest#rolDocenteNoLeeAgregadosNiExportaCsv	tablero	(sin destino)	FALTANTE
+tablero/TableroAgregadosIntegracionTest#publicaGruposConPoblacionDeAlMenosKYSuprimeLosChicos	tablero	backend-node/tests/tablero/supresion.test.ts > suprime por poblacion menor que k y deja visible el resto	NUEVA_EQUIVALENTE
+tablero/TableroAgregadosIntegracionTest#institucionIgualALaDeSesionSeAceptaYNoCambiaElResultado	tablero	(sin destino)	FALTANTE
+tablero/TableroAgregadosIntegracionTest#institucionAjenaRespondeProhibidoSinCifras	tablero	(sin destino)	FALTANTE
+tablero/TableroAgregadosIntegracionTest#filtraPorCarreraYNuncaCruzaInstituciones	tablero	(sin destino)	FALTANTE
+tablero/TableroAgregadosIntegracionTest#periodoEsObligatorioYLosParametrosSeValidan	tablero	backend-node/tests/tablero/supresion.test.ts > oferta exige periodo	NUEVA_EQUIVALENTE
+tablero/TableroAgregadosIntegracionTest#analistaSinInstitucionEnLaSesionRecibeProhibido	tablero	(sin destino)	FALTANTE
+tablero/TableroAgregadosIntegracionTest#institucionDeSesionInexistenteRecibeProhibido	tablero	(sin destino)	FALTANTE
+tablero/TableroAgregadosIntegracionTest#rolSinLecturaRecibeProhibido	tablero	(sin destino)	FALTANTE

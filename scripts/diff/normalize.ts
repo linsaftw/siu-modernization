@@ -48,7 +48,11 @@ export function normalizarCuerpo(valor: unknown, camino: readonly string[] = [])
 }
 
 function normalizarCampo(clave: string, v: unknown, camino: readonly string[]): unknown {
+  // `campos` de errores de validacion: Java los emite desde un Set (orden no determinista).
+  if (clave === 'campos' && Array.isArray(v) && v.every((x) => typeof x === 'string')) return [...(v as string[])].sort();
   if (typeof v === 'string') {
+    // Token CSRF aleatorio (Java: base64url largo; Node: uuid): solo cuenta que exista con forma de token.
+    if (clave === 'token') return enmascararToken(v);
     if (CAMPOS_NO_DETERMINISTAS.has(clave)) {
       if (clave === 'numeroRecibo') {
         return RE_RECIBO.test(v) ? MARCADOR_NUMERO_RECIBO : v;

@@ -139,11 +139,11 @@ export function validarEscala(cuerpo: unknown): EscalaSolicitud {
   if (maximo === null) {
     campos.push('maximo');
   }
-  if (decimales === null || decimales < 0 || decimales > 2) {
-    campos.push('decimales');
-  }
   if (notaAprobacion === null) {
     campos.push('notaAprobacion');
+  }
+  if (decimales === null || decimales < 0 || decimales > 2) {
+    campos.push('decimales');
   }
   if (campos.length > 0 || nombre === null || minimo === null || maximo === null || notaAprobacion === null
     || decimales === null) {
