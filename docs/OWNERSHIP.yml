@@ -1,0 +1,75 @@
+# Propiedad de rutas por slot (plan B1 V1, seccion 4).
+# Regla: un slot solo escribe en sus paths. Lo ajeno se pide por docs/swarm/*-requests.md
+# y lo integra el slot 50. Rutas relativas a la raiz del repo.
+# Los paths de Java (backend/) quedan congelados como oraculo: ningun slot 06-45 lo edita.
+# Slots 01-05 (preflight) y 46-50 (QA/infra/integracion) se listan para trazabilidad.
+
+version: 1
+baseline_java: backend/
+node_root: backend-node/
+toba_runtime_root: toba-runtime/
+slots:
+  "01": { area: "repos-git-snapshot", paths: ["docs/swarm/units/01-*"] }
+  "02": { area: "inventario-baseline", paths: ["docs/inventory/", "docs/node/baseline/"] }
+  "03": { area: "legal-provenance", paths: ["LICENSE", "NOTICE", "docs/LICENSES.md", "docs/sources.yml", "docs/legal/"] }
+  "04": { area: "contracts-ownership-adr", paths: ["docs/OWNERSHIP.yml", "docs/CONTRACTS.md", "docs/adr/0016-backend-node-typescript.md", "docs/node/ROUTES.md", "docs/node/routes.tsv", "docs/node/PLAN.json"] }
+  "05": { area: "doctor-recursos-ledger", paths: ["scripts/doctor/", "scripts/factory/ledger/", "docs/swarm/doctor.md"] }
+  "06": { area: "node-platform-config-health", paths: ["backend-node/src/platform/config/", "backend-node/src/platform/http/", "backend-node/src/platform/observability/", "backend-node/src/platform/boot/"] }
+  "07": { area: "db-pool-tx-migrator", paths: ["backend-node/src/platform/db/", "backend-node/db/migrator/", "backend-node/db/profiles/"] }
+  "08": { area: "acceso-login-sesion", paths: ["backend-node/src/modules/acceso/sesion/", "backend-node/src/modules/acceso/recuperacion/", "backend-node/src/modules/acceso/rutas.ts"] }
+  "09": { area: "tenant-rbac-middleware", paths: ["backend-node/src/platform/auth/", "backend-node/src/platform/tenant/"] }
+  "10": { area: "catalogo", paths: ["backend-node/src/modules/catalogo/"] }
+  "11": { area: "preinscripcion", paths: ["backend-node/src/modules/preinscripcion/"] }
+  "12": { area: "inscripcion", paths: ["backend-node/src/modules/inscripcion/"] }
+  "13": { area: "notas", paths: ["backend-node/src/modules/notas/"] }
+  "14": { area: "araucano", paths: ["backend-node/src/modules/araucano/"] }
+  "15": { area: "interop-reportes", paths: ["backend-node/src/modules/interop/"] }
+  "16": { area: "tablero-supresion", paths: ["backend-node/src/modules/tablero/"] }
+  "17": { area: "simulador", paths: ["backend-node/src/modules/simulador/"] }
+  "18": { area: "pagos-sandbox-firma", paths: ["backend-node/src/modules/pagos/"] }
+  "19": { area: "tickets-ia", paths: ["backend-node/src/modules/tickets/"] }
+  "20": { area: "guarani-v1", paths: ["backend-node/src/modules/compat/v1/"] }
+  "21": { area: "guarani-v2", paths: ["backend-node/src/modules/compat/v2/"] }
+  "22": { area: "compat-stores-auth", paths: ["backend-node/src/modules/compat/store/", "backend-node/src/modules/compat/auth/"] }
+  "23": { area: "frontend-shell-acceso", paths: ["frontend/src/features/acceso/", "frontend/src/app/shell/"] }
+  "24": { area: "frontend-alumno", paths: ["frontend/src/features/alumno/"] }
+  "25": { area: "frontend-docente-admin-tablero", paths: ["frontend/src/features/docente/", "frontend/src/features/admin/", "frontend/src/features/tablero/"] }
+  "26": { area: "toba-core-simbolos", paths: ["toba-runtime/core/"] }
+  "27": { area: "toba-metadata-persistencia", paths: ["toba-runtime/metadata/", "toba-runtime/persistence/"] }
+  "28": { area: "toba-seguridad-firma-bridge", paths: ["toba-runtime/security/", "toba-runtime/bridge/"] }
+  "29": { area: "toba-cli-install", paths: ["toba-runtime/cli/"] }
+  "30": { area: "toba-ui-assets", paths: ["toba-runtime/ui/"] }
+  "31": { area: "toba-rest-protocolo", paths: ["toba-runtime/rest/"] }
+  "32": { area: "toba-diferencial-baseline", paths: ["toba-runtime/diff/", "toba-runtime/baseline-php/"] }
+  "33": { area: "planning-pdi-fuentes", paths: ["backend-node/src/modules/planning/pdi/", "backend-node/src/modules/planning/fuentes/"] }
+  "34": { area: "planning-csv-cohortes", paths: ["backend-node/src/modules/planning/csv/", "backend-node/src/modules/planning/calculo/"] }
+  "35": { area: "planning-informes-review", paths: ["backend-node/src/modules/planning/informes/", "backend-node/src/modules/planning/review/"] }
+  "36": { area: "planning-medicion", paths: ["backend-node/src/modules/planning/medicion/"] }
+  "37": { area: "frontend-planning", paths: ["frontend/src/features/planning/"] }
+  "38": { area: "knowledge-ingesta-doi", paths: ["backend-node/src/modules/knowledge/ingesta/"] }
+  "39": { area: "knowledge-ediciones-citas", paths: ["backend-node/src/modules/knowledge/ediciones/", "backend-node/src/modules/knowledge/citas/"] }
+  "40": { area: "knowledge-memoria-acl", paths: ["backend-node/src/modules/knowledge/memoria/", "backend-node/src/modules/knowledge/acl/"] }
+  "41": { area: "knowledge-provider-budget", paths: ["backend-node/src/modules/knowledge/provider/", "backend-node/src/modules/knowledge/jobs/"] }
+  "42": { area: "frontend-knowledge", paths: ["frontend/src/features/knowledge/"] }
+  "43": { area: "factory-dag-ownership-ledger", paths: ["scripts/factory/dag/", "scripts/factory/planner/", "scripts/factory/metrics/"] }
+  "44": { area: "factory-runner-seguridad-evidencia", paths: ["scripts/factory/runner/", "scripts/factory/evidence/", "scripts/factory/security/"] }
+  "45": { area: "factory-panel-ci-docs", paths: ["factory-panel/", "scripts/factory/hooks/"] }
+  "46": { area: "qa-a-contratos-diferenciales", paths: ["tests/contracts/", "tests/differential/"] }
+  "47": { area: "qa-b-c-d-gates", paths: ["tests/planning/", "tests/knowledge/", "tests/factory/"] }
+  "48": { area: "infra-compose-suites-bench", paths: ["docker-compose.node.yml", "scripts/dev.sh", "scripts/bench/", "e2e/node/"] }
+  "49": { area: "auditoria-release-sbom", paths: ["docs/SECURITY.md", "docs/COMPATIBILITY.md", "docs/BENCHMARKS.md", "docs/EVIDENCE.md", "docs/sbom/", "scripts/release/"] }
+  "50": { area: "integracion-workspace", paths: ["package.json", "package-lock.json", "tsconfig.base.json", "docs/PROJECT_STATE.md"] }
+
+# Compartidos sin owner unico (solo slot 50 o coordinador escribe):
+# docs/CONTRACTS.md pertenece al slot 04 para la reserva de rangos; tras el freeze pasa a slot 50.
+shared_locked:
+  - "docs/CONTRACTS.md"
+  - "package.json"
+  - "package-lock.json"
+  - "tsconfig.base.json"
+  - "docs/PROJECT_STATE.md"
+  - "docker-compose.node.yml"
+  - "scripts/dev.sh"
+  - "backend/**"
+  - "frontend/package-lock.json"
+  - "pom.xml"

@@ -19,3 +19,13 @@
 ## Flujo de desarrollo (obligatorio para agentes)
 - Todo test pesado pasa por `scripts/dev.sh <backend|frontend|e2e|toba|all>`: un solo repo, `flock` unico (`.artifacts/heavy.lock`), guarda de disco (MIN_GB=12, aborta sin borrar datos ajenos), logs rotados (KEEP_LOGS=3). `T=Clase` corre un solo test.
 - Prohibido escribir fuera del repo o de `.artifacts/`; prohibido `docker volume|container prune`, `docker kill/rm` ajenos. Limpieza propia: `scripts/dev.sh clean`.
+
+## Reserva de rangos de migracion B1 V1 (slot 04, 2026-12-04)
+- Ultima migracion existente: `V1100` (tickets). Rangos 1101-1199 siguen libres y no se reservan aqui.
+- `1200-1299` planning (modulo B, PDI, cohortes, informes, medicion). Owner slots 33-36.
+- `1300-1399` knowledge (modulo C, fuentes, ediciones, memoria, ACL, jobs). Owner slots 38-41.
+- `1400-1499` factory (modulo D). No usa DB por defecto: si aparece una migracion, se reserva aqui. Owner slots 43-44.
+- `1500-1599` forward-fixes de upgrade (correcciones por encima del high-watermark, p. ej. V204/V402/V601/V602 segun `docs/DELIVERY.md`). Nunca renumerar ni editar migraciones aplicadas. Owner slot 07 con aprobacion del coordinador.
+- Migraciones Node: mismo SQL unico y mismos rangos; el migrador Node (slot 07) debe leer el historial Flyway existente sin reset ni `outOfOrder` global.
+- Propiedad de paths por slot: `docs/OWNERSHIP.yml`. Plan de slots: `docs/node/PLAN.json`. Inventario de rutas Java: `docs/node/ROUTES.md`.
+- Backend Node: ver `docs/adr/0016-backend-node-typescript.md` (propuesta, sin digest de imagen verificado).
