@@ -1,0 +1,11 @@
+# Root build context is used by deploy/frontend.Dockerfile (web image).
+.git
+.github
+.artifacts/
+.env
+**/node_modules
+**/target
+**/dist
+benchmarks/
+docs/
+backend/

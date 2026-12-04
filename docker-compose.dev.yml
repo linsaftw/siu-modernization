@@ -1,0 +1,13 @@
+# Development override: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d --build`
+# Exposes PostgreSQL on loopback for IDE/psql access and uses the dev Spring profile.
+# Never used by `make demo` (prod-like) unless DEMO_COMPOSE_FILES is set accordingly.
+
+services:
+  db:
+    ports:
+      - "127.0.0.1:${DEMO_DB_PORT:-55432}:5432"
+
+  app:
+    environment:
+      SPRING_PROFILES_ACTIVE: ${DEMO_PROFILE:-dev}
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: when-authorized
