@@ -5,35 +5,35 @@ java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	catalogoDeTituloE
 java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	institucionAjenaEnElParametroResponde403	NUEVA_EQUIVALENTE	backend-node/tests/araucano/aislamiento-login-real.db.test.ts
 java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	institucionPropiaEnElParametroEsAceptada	NUEVA_EQUIVALENTE	backend-node/tests/araucano/aislamiento-login-real.db.test.ts
 java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	rolCruzadoRecibeProhibidoConCodigoDeRol	NUEVA_EQUIVALENTE	backend-node/tests/araucano/aislamiento-login-real.db.test.ts
-java	interop/InteropPostgresTest.java	sinteticoTodosLosRegistrosTerminanEnUnEstado	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
-java	interop/InteropPostgresTest.java	mismoContenidoEsIdempotente	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
-java	interop/InteropPostgresTest.java	conflictoDeduplicacionYDuplicadoExactoQuedanEnCuarentenaOLinaje	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
-java	interop/InteropPostgresTest.java	reprocesoDeCuarentenaEsIdempotenteSinCambioDeReglas	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
-java	interop/InteropPostgresTest.java	loteConTipoNoAdmitidoOLineaRepetidaSeRechaza	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
-java	interop/InteropPostgresTest.java	ingestasConcurrentesDelMismoLoteCreanUnaSolaVez	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
-java	araucano/AraucanoIntegrationTest.java	catalogoUpsertEsIdempotente	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/api.test.ts|api.db.test.ts
-java	araucano/AraucanoIntegrationTest.java	catalogoRechazaCodigoInvalidoConAccion	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/api.test.ts|api.db.test.ts
-java	araucano/AraucanoIntegrationTest.java	sinteticoEsIdempotenteYReiniciable	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/api.test.ts|api.db.test.ts
-java	araucano/AraucanoIntegrationTest.java	exportacionEsIdempotenteYArchivo0ExcluyeAlumnosSinOferta	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/api.test.ts|api.db.test.ts
-java	araucano/AraucanoIntegrationTest.java	validacionDevuelveErroresAccionablesYNoPersisteNada	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/api.test.ts|api.db.test.ts
-java	araucano/AraucanoIntegrationTest.java	codificacionRechazaCaracteresNoRepresentablesYUtf8LosAcepta	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/api.test.ts|api.db.test.ts
-java	araucano/AraucanoIntegrationTest.java	periodoFueraDeRangoEsError400Accionable	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/api.test.ts|api.db.test.ts
-java	araucano/AraucanoIntegrationTest.java	analistaLeePeroNoExportaNiSiembra	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/api.test.ts|api.db.test.ts
-java	araucano/AraucanoIntegrationTest.java	institucionSolicitadaQueNoCoincideConLaSesionEsProhibida	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/api.test.ts|api.db.test.ts
-java	interop/InteropApiTest.java	fuentesListaLasCincoSinConectorReal	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
-java	interop/InteropApiTest.java	sinteticoCreaLoteYAgregadoNoSuprimeGruposGrandes	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
-java	interop/InteropApiTest.java	grupoPequenoSeSuprimeEnElAgregado	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
-java	interop/InteropApiTest.java	cargaManualConCuarentenaYReproceso	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
-java	interop/InteropApiTest.java	loteInexistenteDevuelveNoEncontrado	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
-java	araucano/AraucanoUnitTest.java	periodoVaDeAbrilAMarzoDelAnioSiguiente	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
-java	araucano/AraucanoUnitTest.java	periodoFueraDeRangoFalla	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
-java	araucano/AraucanoUnitTest.java	sinLayoutVerificadoNoSeExporta	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
-java	araucano/AraucanoUnitTest.java	codificacionDesconocidaSeRechaza	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
-java	araucano/AraucanoUnitTest.java	archivoNoSoportadoSeRechaza	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
-java	araucano/AraucanoUnitTest.java	validacionMarcaCatalogoInexistenteYSeparadorEnElValor	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
-java	araucano/AraucanoUnitTest.java	fechaFueraDePeriodoSeMarca	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
-java	araucano/AraucanoUnitTest.java	codificacionIso88591RechazaCaracteresFueraDeSuRepertorio	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
-java	araucano/AraucanoUnitTest.java	sintesisDeterministaMismoResultadoEnCadaCorrida	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
+java	interop/InteropPostgresTest.java	sinteticoTodosLosRegistrosTerminanEnUnEstado	NUEVA_EQUIVALENTE	backend-node/tests/interop/api.db.test.ts
+java	interop/InteropPostgresTest.java	mismoContenidoEsIdempotente	NUEVA_EQUIVALENTE	backend-node/tests/interop/api.db.test.ts
+java	interop/InteropPostgresTest.java	conflictoDeduplicacionYDuplicadoExactoQuedanEnCuarentenaOLinaje	NUEVA_EQUIVALENTE	backend-node/tests/interop/api.db.test.ts
+java	interop/InteropPostgresTest.java	reprocesoDeCuarentenaEsIdempotenteSinCambioDeReglas	NUEVA_EQUIVALENTE	backend-node/tests/interop/api.db.test.ts
+java	interop/InteropPostgresTest.java	loteConTipoNoAdmitidoOLineaRepetidaSeRechaza	NUEVA_EQUIVALENTE	backend-node/tests/interop/api.db.test.ts
+java	interop/InteropPostgresTest.java	ingestasConcurrentesDelMismoLoteCreanUnaSolaVez	NUEVA_EQUIVALENTE	backend-node/tests/interop/api.db.test.ts
+java	araucano/AraucanoIntegrationTest.java	catalogoUpsertEsIdempotente	NUEVA_EQUIVALENTE	backend-node/tests/araucano/paridad-java.db.test.ts > catalogoUpsertEsIdempotente
+java	araucano/AraucanoIntegrationTest.java	catalogoRechazaCodigoInvalidoConAccion	NUEVA_EQUIVALENTE	backend-node/tests/araucano/api.test.ts > codigo de catalogo con guion responde 400 ARAU-400-CODIGO
+java	araucano/AraucanoIntegrationTest.java	sinteticoEsIdempotenteYReiniciable	NUEVA_EQUIVALENTE	backend-node/tests/araucano/api.db.test.ts > siembra idempotente, exporta, valida hash y borra solo lo sintetico
+java	araucano/AraucanoIntegrationTest.java	exportacionEsIdempotenteYArchivo0ExcluyeAlumnosSinOferta	NUEVA_EQUIVALENTE	backend-node/tests/araucano/paridad-java.db.test.ts > exportacionEsIdempotenteYArchivo0ExcluyeAlumnosSinOferta
+java	araucano/AraucanoIntegrationTest.java	validacionDevuelveErroresAccionablesYNoPersisteNada	MIGRADA	backend-node/tests/araucano/dominio.test.ts > validacionDevuelveErroresAccionablesYNoPersisteNada
+java	araucano/AraucanoIntegrationTest.java	codificacionRechazaCaracteresNoRepresentablesYUtf8LosAcepta	NUEVA_EQUIVALENTE	backend-node/tests/araucano/exportacion.test.ts > ISO-8859-1 rechaza caracteres fuera de su repertorio con CARACTER_NO_CODIFICABLE; UTF-8 termina cada linea con CRLF
+java	araucano/AraucanoIntegrationTest.java	periodoFueraDeRangoEsError400Accionable	MIGRADA	backend-node/tests/araucano/dominio.test.ts > periodoFueraDeRangoEsError400Accionable
+java	araucano/AraucanoIntegrationTest.java	analistaLeePeroNoExportaNiSiembra	NUEVA_EQUIVALENTE	backend-node/tests/araucano/api.test.ts > el analista no puede sembrar ni borrar (403 ARAU-403-ROL); api.db.test.ts > el analista lee la exportacion y no puede generarla
+java	araucano/AraucanoIntegrationTest.java	institucionSolicitadaQueNoCoincideConLaSesionEsProhibida	MIGRADA	backend-node/tests/araucano/dominio.test.ts > institucionSolicitadaQueNoCoincideConLaSesionEsProhibida (403)
+java	interop/InteropApiTest.java	fuentesListaLasCincoSinConectorReal	NUEVA_EQUIVALENTE	backend-node/tests/interop/api.db.test.ts
+java	interop/InteropApiTest.java	sinteticoCreaLoteYAgregadoNoSuprimeGruposGrandes	NUEVA_EQUIVALENTE	backend-node/tests/interop/api.db.test.ts
+java	interop/InteropApiTest.java	grupoPequenoSeSuprimeEnElAgregado	NUEVA_EQUIVALENTE	backend-node/tests/interop/api.db.test.ts
+java	interop/InteropApiTest.java	cargaManualConCuarentenaYReproceso	NUEVA_EQUIVALENTE	backend-node/tests/interop/api.db.test.ts
+java	interop/InteropApiTest.java	loteInexistenteDevuelveNoEncontrado	NUEVA_EQUIVALENTE	backend-node/tests/interop/api.db.test.ts
+java	araucano/AraucanoUnitTest.java	periodoVaDeAbrilAMarzoDelAnioSiguiente	MIGRADA	backend-node/tests/araucano/dominio.test.ts > periodoVaDeAbrilAMarzoDelAnioSiguiente
+java	araucano/AraucanoUnitTest.java	periodoFueraDeRangoFalla	MIGRADA	backend-node/tests/araucano/dominio.test.ts > periodoFueraDeRangoEsError400Accionable
+java	araucano/AraucanoUnitTest.java	sinLayoutVerificadoNoSeExporta	MIGRADA	backend-node/tests/araucano/dominio.test.ts > sinLayoutVerificadoNoSeExporta: el layout provisional bloquea el export oficial (409)
+java	araucano/AraucanoUnitTest.java	codificacionDesconocidaSeRechaza	MIGRADA	backend-node/tests/araucano/dominio.test.ts > codificacionDesconocidaSeRechaza
+java	araucano/AraucanoUnitTest.java	archivoNoSoportadoSeRechaza	MIGRADA	backend-node/tests/araucano/dominio.test.ts > soporta exactamente los archivos 0, 1, 2, 3 y 13 (archivoNoSoportadoSeRechaza)
+java	araucano/AraucanoUnitTest.java	validacionMarcaCatalogoInexistenteYSeparadorEnElValor	NUEVA_EQUIVALENTE	backend-node/tests/araucano/exportacion.test.ts > detecta separador en un dato de actividad; detecta codigo de titulo inexistente y fecha fuera del periodo
+java	araucano/AraucanoUnitTest.java	fechaFueraDePeriodoSeMarca	NUEVA_EQUIVALENTE	backend-node/tests/araucano/exportacion.test.ts > detecta codigo de titulo inexistente y fecha fuera del periodo
+java	araucano/AraucanoUnitTest.java	codificacionIso88591RechazaCaracteresFueraDeSuRepertorio	MIGRADA	backend-node/tests/araucano/dominio.test.ts > codificacionIso88591RechazaCaracteresFueraDeSuRepertorio (y UTF-8 los acepta)
+java	araucano/AraucanoUnitTest.java	sintesisDeterministaMismoResultadoEnCadaCorrida	NUEVA_EQUIVALENTE	backend-node/tests/araucano/fuenteSintetica.test.ts > es determinista: mismo periodo produce las mismas filas en el mismo orden
 java	soporte/RolesYTenantLoginRealIntegracionTest.java	catalogoDocenteVeSoloSusComisionesConLoginReal	NUEVA_EQUIVALENTE	backend-node/tests/catalogo/roles-docente.db.test.ts > catalogoDocenteVeSoloSusComisionesConLoginReal
 java	soporte/RolesYTenantLoginRealIntegracionTest.java	catalogoRolCruzadoRecibeProhibido	NUEVA_EQUIVALENTE	backend-node/tests/catalogo/roles-docente.db.test.ts > catalogoRolCruzadoRecibeProhibido
 java	soporte/RolesYTenantLoginRealIntegracionTest.java	notasDocenteSinAsignacionRecibeProhibidoSinDatos	NUEVA_EQUIVALENTE	backend-node/tests/notas/rolesTenant.db.test.ts > notasDocenteSinAsignacionRecibeProhibidoSinDatos
@@ -45,35 +45,35 @@ java	soporte/RolesYTenantLoginRealIntegracionTest.java	tableroAgregadosSuprimeGr
 java	soporte/RolesYTenantLoginRealIntegracionTest.java	tableroRolCruzadoRecibeProhibido	NUEVA_EQUIVALENTE	backend-node/tests/tablero/rolesTenant.db.test.ts > tableroRolCruzadoRecibeProhibido
 java	soporte/RolesYTenantLoginRealIntegracionTest.java	tableroAgregadosNoCruzaTenantsConLoginReal	NUEVA_EQUIVALENTE	backend-node/tests/tablero/rolesTenant.db.test.ts > tableroAgregadosNoCruzaTenantsConLoginReal
 java	soporte/RolesYTenantLoginRealIntegracionTest.java	sinSesionNoHayDatos	NUEVA_EQUIVALENTE	backend-node/tests/soporte/sin-sesion.db.test.ts > sinSesionNoHayDatos
-java	interop/ReglasCalidadTest.java	alumnoValidoNoTieneMotivo	cubierto-por-nombre-de-archivo	backend-node/tests/interop/reglas.test.ts
-java	interop/ReglasCalidadTest.java	campoRequeridoFaltanteSeMarca	cubierto-por-nombre-de-archivo	backend-node/tests/interop/reglas.test.ts
-java	interop/ReglasCalidadTest.java	formatoYRangoSeValidan	cubierto-por-nombre-de-archivo	backend-node/tests/interop/reglas.test.ts
-java	interop/ReglasCalidadTest.java	claveCanonicaNormalizaDocumentoYDependeDeInstitucion	cubierto-por-nombre-de-archivo	backend-node/tests/interop/reglas.test.ts
-java	interop/ReglasCalidadTest.java	huellaDeRegistroCambiaConElContenido	cubierto-por-nombre-de-archivo	backend-node/tests/interop/reglas.test.ts
-java	interop/ReglasCalidadTest.java	fuentesSoloAdmitenSusTipos	cubierto-por-nombre-de-archivo	backend-node/tests/interop/reglas.test.ts
-java	interop/ReglasCalidadTest.java	adaptadorSinteticoEsDeterministicoYNumeraLineas	cubierto-por-nombre-de-archivo	backend-node/tests/interop/reglas.test.ts
+java	interop/ReglasCalidadTest.java	alumnoValidoNoTieneMotivo	MIGRADA	backend-node/tests/interop/reglas.test.ts > alumnoValidoNoTieneMotivo
+java	interop/ReglasCalidadTest.java	campoRequeridoFaltanteSeMarca	MIGRADA	backend-node/tests/interop/reglas.test.ts > campoRequeridoFaltanteSeMarca
+java	interop/ReglasCalidadTest.java	formatoYRangoSeValidan	MIGRADA	backend-node/tests/interop/reglas.test.ts > formatoYRangoSeValidan
+java	interop/ReglasCalidadTest.java	claveCanonicaNormalizaDocumentoYDependeDeInstitucion	MIGRADA	backend-node/tests/interop/reglas.test.ts > claveCanonicaNormalizaDocumentoYDependeDeInstitucion
+java	interop/ReglasCalidadTest.java	huellaDeRegistroCambiaConElContenido	MIGRADA	backend-node/tests/interop/reglas.test.ts > huellaDeRegistroCambiaConElContenido
+java	interop/ReglasCalidadTest.java	fuentesSoloAdmitenSusTipos	MIGRADA	backend-node/tests/interop/reglas.test.ts > fuentesSoloAdmitenSusTipos
+java	interop/ReglasCalidadTest.java	adaptadorSinteticoEsDeterministicoYNumeraLineas	MIGRADA	backend-node/tests/interop/sintetico.test.ts > adaptadorSinteticoEsDeterministicoYNumeraLineas
 java	BackendApplicationTests.java	contextLoads	NO_APLICA	Spring-especifico (contexto Spring / Actuator): Node expone GET /api/demo/v1/health, probado en backend-node/tests/platform/errors.test.ts; sin metricas Actuator por decision de arquitectura ultraligera
 java	adaptadores/GuaraniContratoCompatIntegracionTest.java	laTablaGeneradaCoincideConLosDosSpecs	NUEVA_EQUIVALENTE	backend-node/tests/compat/contrato-operaciones.db.test.ts > laTablaGeneradaCoincideConLosDosSpecs
 java	adaptadores/GuaraniContratoCompatIntegracionTest.java	todaLaOperacionDelSpecResponde200ParaImplementadasYSinoResponde501	NUEVA_EQUIVALENTE	backend-node/tests/compat/contrato-operaciones.db.test.ts > todaLaOperacionDelSpecResponde200ParaImplementadasYSinoResponde501
 java	adaptadores/GuaraniContratoCompatIntegracionTest.java	elAdaptadorNoExponeRutasFueraDelSpec	NUEVA_EQUIVALENTE	backend-node/tests/compat/contrato-operaciones.db.test.ts > elAdaptadorNoExponeRutasFueraDelSpec
 java	infra/ActuatorExposureIntegracionTest.java	readinessAndLivenessProbesAreUp	NO_APLICA	Spring-especifico (contexto Spring / Actuator): Node expone GET /api/demo/v1/health, probado en backend-node/tests/platform/errors.test.ts; sin metricas Actuator por decision de arquitectura ultraligera
 java	infra/ActuatorExposureIntegracionTest.java	metricsEndpointIsExposed	NO_APLICA	Spring-especifico (contexto Spring / Actuator): Node expone GET /api/demo/v1/health, probado en backend-node/tests/platform/errors.test.ts; sin metricas Actuator por decision de arquitectura ultraligera
-java	tickets/TicketPipelineIntegracionTest.java	fullPipelineReachesDraftWithRedThenGreenEvidence	cubierto-por-nombre-de-archivo	backend-node/tests/tickets/servicio.test.ts|plugin.test.ts|catalogo.test.ts
-java	tickets/TicketPipelineIntegracionTest.java	createIsIdempotentForSameKeyAndRejectsDifferentPayload	cubierto-por-nombre-de-archivo	backend-node/tests/tickets/servicio.test.ts|plugin.test.ts|catalogo.test.ts
-java	tickets/TicketPipelineIntegracionTest.java	unknownCheckOrModuleIsRejectedBeforeRunning	cubierto-por-nombre-de-archivo	backend-node/tests/tickets/servicio.test.ts|plugin.test.ts|catalogo.test.ts
-java	tickets/TicketPipelineIntegracionTest.java	nonReproducibleSymptomFailsAtReproduceAndStopsRun	cubierto-por-nombre-de-archivo	backend-node/tests/tickets/servicio.test.ts|plugin.test.ts|catalogo.test.ts
-java	tickets/TicketPipelineIntegracionTest.java	concurrentAdvanceWithExpectedStatusRunsTriageOnce	cubierto-por-nombre-de-archivo	backend-node/tests/tickets/servicio.test.ts|plugin.test.ts|catalogo.test.ts
-java	tickets/TicketPipelineIntegracionTest.java	humanDecisionIsOnlyAllowedOnDraftAndApprovalIsTerminal	cubierto-por-nombre-de-archivo	backend-node/tests/tickets/servicio.test.ts|plugin.test.ts|catalogo.test.ts
-java	tickets/TicketPipelineIntegracionTest.java	publicTicketIsTriagedWithoutExternalActionsAndCanBeRejected	cubierto-por-nombre-de-archivo	backend-node/tests/tickets/servicio.test.ts|plugin.test.ts|catalogo.test.ts
+java	tickets/TicketPipelineIntegracionTest.java	fullPipelineReachesDraftWithRedThenGreenEvidence	NUEVA_EQUIVALENTE	backend-node/tests/tickets/servicio.test.ts > recorre las seis etapas y llega a PR_DRAFTED con evidencia roja y verde
+java	tickets/TicketPipelineIntegracionTest.java	createIsIdempotentForSameKeyAndRejectsDifferentPayload	NUEVA_EQUIVALENTE	backend-node/tests/tickets/servicio.test.ts > crear es idempotente para la misma clave y rechaza otro contenido con 409
+java	tickets/TicketPipelineIntegracionTest.java	unknownCheckOrModuleIsRejectedBeforeRunning	NUEVA_EQUIVALENTE	backend-node/tests/tickets/servicio.test.ts > rechaza modulo fuera de alcance y chequeo desconocido antes de crear nada
+java	tickets/TicketPipelineIntegracionTest.java	nonReproducibleSymptomFailsAtReproduceAndStopsRun	NUEVA_EQUIVALENTE	backend-node/tests/tickets/servicio.test.ts > un sintoma que no se reproduce falla en REPRODUCE y corta el run
+java	tickets/TicketPipelineIntegracionTest.java	concurrentAdvanceWithExpectedStatusRunsTriageOnce	NUEVA_EQUIVALENTE	backend-node/tests/tickets/servicio.test.ts > avances concurrentes con expectedStatus NEW ejecutan la triage una sola vez
+java	tickets/TicketPipelineIntegracionTest.java	humanDecisionIsOnlyAllowedOnDraftAndApprovalIsTerminal	NUEVA_EQUIVALENTE	backend-node/tests/tickets/servicio.test.ts > la decision solo se acepta en PR_DRAFTED y APPROVED es terminal
+java	tickets/TicketPipelineIntegracionTest.java	publicTicketIsTriagedWithoutExternalActionsAndCanBeRejected	NUEVA_EQUIVALENTE	backend-node/tests/tickets/servicio.test.ts > un ticket PUBLIC se triagea sin acciones externas y puede rechazarse
 java	adaptadores/GuaraniCertificadosContratoIntegracionTest.java	ambosSpecsDeclaranLaOperacionConEsquemaCumpleCondiciones	NUEVA_EQUIVALENTE	backend-node/tests/compat/equivalencias-adaptadores.db.test.ts > ambosSpecsDeclaranLaOperacionConEsquemaCumpleCondiciones
-java	adaptadores/GuaraniCertificadosContratoIntegracionTest.java	v1YV2RespondenConLaMismaFormaSintetica	NUEVA_EQUIVALENTE > backend-node/tests/compat/equivalencias-adaptadores.db.test.ts
-java	adaptadores/GuaraniCertificadosContratoIntegracionTest.java	idsNoNumericosOCeroRespondenNotFoundNuncaGap501NiError500	NUEVA_EQUIVALENTE > backend-node/tests/compat/equivalencias-adaptadores.db.test.ts
-java	adaptadores/GuaraniCertificadosContratoIntegracionTest.java	alumnosPasivosYaNoEsGapYExigeLosFiltrosDelSpec	NUEVA_EQUIVALENTE > backend-node/tests/compat/equivalencias-adaptadores.db.test.ts
+java	adaptadores/GuaraniCertificadosContratoIntegracionTest.java	v1YV2RespondenConLaMismaFormaSintetica	NUEVA_EQUIVALENTE	backend-node/tests/compat/equivalencias-adaptadores.db.test.ts
+java	adaptadores/GuaraniCertificadosContratoIntegracionTest.java	idsNoNumericosOCeroRespondenNotFoundNuncaGap501NiError500	NUEVA_EQUIVALENTE	backend-node/tests/compat/equivalencias-adaptadores.db.test.ts
+java	adaptadores/GuaraniCertificadosContratoIntegracionTest.java	alumnosPasivosYaNoEsGapYExigeLosFiltrosDelSpec	NUEVA_EQUIVALENTE	backend-node/tests/compat/equivalencias-adaptadores.db.test.ts
 java	adaptadores/GuaraniCursosContratoIntegracionTest.java	v1CubreElGrupoConEstadosYFormaDelSpec	NUEVA_EQUIVALENTE	backend-node/tests/compat/equivalencias-adaptadores.db.test.ts (comision 101 y oferta-cursos vigente=0 alineados con Java; verificado contra el oraculo)
 java	adaptadores/GuaraniCursosContratoIntegracionTest.java	v2CubreElGrupoConEstadosYFormaDelSpec	NUEVA_EQUIVALENTE	backend-node/tests/compat/equivalencias-adaptadores.db.test.ts (comision 101 y oferta-cursos vigente=0 alineados con Java; verificado contra el oraculo)
-java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	lecturaSinCredencialesResponde401ConWwwAuthenticate	NUEVA_EQUIVALENTE > backend-node/tests/compat/seguridad.db.test.ts
-java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	lecturaConCredencialesIncorrectasResponde401	NUEVA_EQUIVALENTE > backend-node/tests/compat/seguridad.db.test.ts
-java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	escrituraSinCredencialesResponde401SinCsrfNiSesion	NUEVA_EQUIVALENTE > backend-node/tests/compat/seguridad.db.test.ts
+java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	lecturaSinCredencialesResponde401ConWwwAuthenticate	NUEVA_EQUIVALENTE	backend-node/tests/compat/seguridad.db.test.ts
+java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	lecturaConCredencialesIncorrectasResponde401	NUEVA_EQUIVALENTE	backend-node/tests/compat/seguridad.db.test.ts
+java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	escrituraSinCredencialesResponde401SinCsrfNiSesion	NUEVA_EQUIVALENTE	backend-node/tests/compat/seguridad.db.test.ts
 java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	escrituraConCredencialesIncorrectasResponde401	NUEVA_EQUIVALENTE	backend-node/tests/compat/seguridad.db.test.ts > escrituraConCredencialesIncorrectasResponde401
 java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	statusSinCredencialesSigueRespondiendo200	NUEVA_EQUIVALENTE	backend-node/tests/compat/seguridad.db.test.ts > statusSinCredencialesSigueRespondiendo200
 java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	lecturaConCredencialesCorrectasLlegaAlControlador	NUEVA_EQUIVALENTE	backend-node/tests/compat/seguridad.db.test.ts > lecturaConCredencialesCorrectasLlegaAlControlador
