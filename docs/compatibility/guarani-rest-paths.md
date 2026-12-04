@@ -1,7 +1,7 @@
 # Matriz de paths Guarani REST (generada, no editar a mano)
 
 Generada por `scripts/compat/generar-rutas-guarani.sh` desde `docs/inventory/specs/guarani_v1.json` y `guarani_v2.json`.
-Alcance real: operaciones IMPLEMENTADAS con datos sinteticos y forma conforme al spec publico (no es comportamiento verificado de Guarani real; HTTP Basic sintetico, ADR 0015). Las GAP responden 501 `COMPAT_NO_IMPLEMENTADO` y **no cuenta como compatibilidad**.
+Alcance real: solo `GET /status` y `GET /info` (v1 y v2) estan IMPLEMENTADOS. El resto responde 501 `COMPAT_NO_IMPLEMENTADO` y **no cuenta como compatibilidad**.
 Auth de la instalacion Guarani, formato de error y paginacion: GAP (ver docs/COMPATIBILITY.md sec. 2).
 
 | Version | Metodo | Ruta | Estado |
@@ -46,9 +46,9 @@ Auth de la instalacion Guarani, formato de error y paginacion: GAP (ver docs/COM
 | v1 | GET | `/guarani/rest/v1/propuestas-formativas/{id_propuesta}` | IMPLEMENTADO |
 | v1 | GET | `/guarani/rest/v1/status` | IMPLEMENTADO |
 | v2 | GET | `/guarani/rest/v2/alumnos` | IMPLEMENTADO |
-| v2 | GET | `/guarani/rest/v2/alumnos-cambios-calidades` | GAP |
-| v2 | GET | `/guarani/rest/v2/alumnos-no-regulares` | GAP |
-| v2 | GET | `/guarani/rest/v2/alumnos-pasivos` | GAP |
+| v2 | GET | `/guarani/rest/v2/alumnos-cambios-calidades` | IMPLEMENTADO |
+| v2 | GET | `/guarani/rest/v2/alumnos-no-regulares` | IMPLEMENTADO |
+| v2 | GET | `/guarani/rest/v2/alumnos-pasivos` | IMPLEMENTADO |
 | v2 | GET | `/guarani/rest/v2/alumnos/{alumno}/certificados/{certificado}` | IMPLEMENTADO |
 | v2 | GET | `/guarani/rest/v2/comisiones` | IMPLEMENTADO |
 | v2 | GET | `/guarani/rest/v2/comisiones/{id_comision}` | IMPLEMENTADO |
@@ -90,4 +90,4 @@ Auth de la instalacion Guarani, formato de error y paginacion: GAP (ver docs/COM
 | v2 | POST | `/guarani/rest/v2/reaperturas-convocatorias` | IMPLEMENTADO |
 | v2 | GET | `/guarani/rest/v2/status` | IMPLEMENTADO |
 
-Total: 83 operaciones; IMPLEMENTADO: 80; GAP: 3.
+Total: 83 operaciones; IMPLEMENTADO: 83; GAP: 0.

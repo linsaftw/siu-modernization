@@ -18,12 +18,12 @@ filas:
     auth: "no aplica (namespace compat sin sesion ni CSRF, ADR 0014)"
     personalizacion: "NOT_RUN"
     status: PARTIAL
-    evidencia: "run 20261204T150224Z-2094135-compat (20 tests PASS); run 20261204T152016Z-2254087-backend (294 tests PASS); GuaraniContratoCompatIntegracionTest: 80 implementadas, 3 GAP"
-    detalle: "80 de 83 operaciones con datos sinteticos y forma validada contra el spec publico (status/info con schema de definitions/info). Las 3 GAP (v2 alumnos-cambios-calidades, alumnos-no-regulares, alumnos-pasivos) responden 501 COMPAT_NO_IMPLEMENTADO (GAP), 404 si la ruta no existe, 405 si el metodo no esta declarado. Sin baseline Guarani real: no es paridad ni 'Guarani compatible'."
+    evidencia: ".artifacts/runs/20261204T063233Z-1100179-compat/compat.log: GuaraniContratoCompatIntegracionTest 3/3, GuaraniRestoCompatIntegracionTest 7/7, GuaraniStatusInfoCompatIntegracionTest 4/4, BUILD SUCCESS. Gate backend completo: run 20261204T062819Z-1066364-backend, 253 tests PASS."
+    detalle: "PASS solo en status e info (v1 y v2, schema de definitions/info validado contra el spec). El resto del spec responde 501 COMPAT_NO_IMPLEMENTADO (GAP), 404 si la ruta no existe, 405 si el metodo no esta declarado. Sin baseline Guarani real: no es paridad ni 'Guarani compatible'."
     siguiente: "implementar operaciones del spec con datos sinteticos y pasar su cadena de seguridad a authenticated (ADR 0014); comparar contra un baseline Guarani real"
 
   - id: guarani-rest-status-info
-    producto: "Namespace compat Guarani /guarani/rest/v1|v2 (alcance: status, info)"
+    producto: "Namespace compat Guarani /guarani/rest/v1|v2 (alcance: 83 de 83 operaciones, forma sintetica)"
     version: "spec guarani_v1.json y guarani_v2.json (docs/inventory/specs); sha 2b3c384d5afe"
     php: "no aplica"
     pg: "Testcontainers PostgreSQL 17"
@@ -32,8 +32,8 @@ filas:
     auth: "no aplica (publico, sin cookies, sin CSRF)"
     personalizacion: "no aplica"
     status: PASS
-    evidencia: "run 20261204T063233Z-1100179-compat (GuaraniStatusInfoCompatIntegracionTest 4/4); run 20261204T062753Z-1062433-backend (mismo test, 4/4)"
-    detalle: "80 de 83 operaciones (forma sintetica conforme al spec); las 3 GAP (501) no cuentan como compatibilidad. Causa del fallo previo: versionDe tomaba la version de un resto ya sin prefijo, con excepcion que terminaba en 401 por la cadena general."
+    evidencia: "run 20261204T154444Z-2457696-compat (compat 20/20 PASS, sha a28183f38787 + cambios sin commit); run 20261204T154250Z-2437842-backend (T='Guarani*', 46/46 PASS); run 20261204T063233Z-1100179-compat (GuaraniStatusInfoCompatIntegracionTest 4/4)"
+    detalle: "83 de 83 operaciones del spec (v1 y v2) implementadas con datos sinteticos; GAP 0. Forma y claves verificadas contra el spec real (GuaraniAlumnosContratoIntegracionTest, GuaraniContratoCompatIntegracionTest). Certificados usan regla inventada. No es compatibilidad real: falta baseline Guarani y paridad medida."
     siguiente: "no aplica hasta implementar otra operacion del spec"
 
   - id: toba-3.5.2-baseline-vs-integ

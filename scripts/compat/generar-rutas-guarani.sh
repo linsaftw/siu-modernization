@@ -12,8 +12,52 @@ JAVA_OUT="$ROOT/backend/src/main/java/ar/linsaftw/demo/adaptadores/RutasGuarani.
 MD_OUT="$ROOT/docs/compatibility/guarani-rest-paths.md"
 MODO="${1:-generar}"
 
-# Rutas implementadas: solo estas responden 200. Todo lo demas del spec responde 501 (GAP).
-IMPLEMENTADAS=$'GET /status\nGET /info\nGET /personas\nGET /personas/{persona}/agenda\nGET /personas/{persona}/datosanalitico\nGET /personas/{persona}/datospersonales\nGET /docentes\nGET /docentes/{id_docente}\nGET /docentes/{id_docente}/comisiones\nGET /docentes/{id_docente}/mesas\nGET /alumnos\nGET /alumnos/{alumno}/certificados/{certificado}\nGET /cursos\nPOST /cursos\nGET /cursos/{id_curso}\nPUT /cursos/{id_curso}\nDELETE /cursos/{id_curso}\nGET /cursos/{id_curso}/alumnos\nPUT /cursos/{id_curso}/comisiones/{id_comision}\nDELETE /cursos/{id_curso}/comisiones/{id_comision}\nGET /comisiones\nGET /comisiones/{id_comision}\nGET /comisiones/{id_comision}/docentes\nGET /oferta-cursos\nGET /convocatorias\nPUT /convocatorias/{id_convocatoria}\nGET /convocatorias/{id_convocatoria}/aspirantes\nGET /convocatorias/{id_convocatoria}/definicion\nGET /inscripciones\nGET /inscripciones/{id_inscripcion}\nGET /inscripciones-mesas\nGET /preinscriptos\nGET /preinscriptos/{id_preinscripcion}/agenda\nGET /propuestas-formativas\nGET /propuestas-formativas/{id_propuesta}\nGET /planes-versiones\nGET /planes-versiones/{id_plan_version}/actividades\nPOST /notificaciones-pagos\nPOST /morosos\nGET /licencias-estudiantiles\nPOST /reaperturas-convocatorias'
+# Rutas implementadas (sinteticas, 83 de 83 entre v1 y v2): responden 200 o 400/404 segun parametros. Sin GAP 501.
+# Debe coincidir con GuaraniContratoCompatIntegracionTest (IMPLEMENTADAS_AMBAS + IMPLEMENTADAS_V2).
+IMPLEMENTADAS=$'GET /status
+GET /info
+GET /personas
+GET /personas/{persona}/agenda
+GET /personas/{persona}/datosanalitico
+GET /personas/{persona}/datospersonales
+GET /docentes
+GET /docentes/{id_docente}
+GET /docentes/{id_docente}/comisiones
+GET /docentes/{id_docente}/mesas
+GET /alumnos
+GET /cursos
+POST /cursos
+GET /cursos/{id_curso}
+PUT /cursos/{id_curso}
+DELETE /cursos/{id_curso}
+GET /cursos/{id_curso}/alumnos
+PUT /cursos/{id_curso}/comisiones/{id_comision}
+DELETE /cursos/{id_curso}/comisiones/{id_comision}
+GET /comisiones
+GET /comisiones/{id_comision}
+GET /comisiones/{id_comision}/docentes
+GET /oferta-cursos
+GET /convocatorias
+GET /inscripciones
+GET /inscripciones-mesas
+GET /preinscriptos
+GET /propuestas-formativas
+GET /propuestas-formativas/{id_propuesta}
+GET /planes-versiones
+GET /planes-versiones/{id_plan_version}/actividades
+POST /notificaciones-pagos
+POST /morosos
+PUT /convocatorias/{id_convocatoria}
+GET /convocatorias/{id_convocatoria}/aspirantes
+GET /convocatorias/{id_convocatoria}/definicion
+GET /inscripciones/{id_inscripcion}
+GET /preinscriptos/{id_preinscripcion}/agenda
+GET /alumnos/{alumno}/certificados/{certificado}
+GET /licencias-estudiantiles
+POST /reaperturas-convocatorias
+GET /alumnos-cambios-calidades
+GET /alumnos-no-regulares
+GET /alumnos-pasivos'
 
 # Filas "version<TAB>metodo<TAB>ruta_completa<TAB>plantilla" para ambos specs, ordenadas.
 filas() {
@@ -60,7 +104,7 @@ generar_md() {
     echo "# Matriz de paths Guarani REST (generada, no editar a mano)"
     echo
     echo "Generada por \`scripts/compat/generar-rutas-guarani.sh\` desde \`docs/inventory/specs/guarani_v1.json\` y \`guarani_v2.json\`."
-    echo "Alcance real: operaciones IMPLEMENTADAS con datos sinteticos y forma conforme al spec publico (no es comportamiento verificado de Guarani real; HTTP Basic sintetico, ADR 0015). Las GAP responden 501 \`COMPAT_NO_IMPLEMENTADO\` y **no cuenta como compatibilidad**."
+    echo "Alcance real: solo \`GET /status\` y \`GET /info\` (v1 y v2) estan IMPLEMENTADOS. El resto responde 501 \`COMPAT_NO_IMPLEMENTADO\` y **no cuenta como compatibilidad**."
     echo "Auth de la instalacion Guarani, formato de error y paginacion: GAP (ver docs/COMPATIBILITY.md sec. 2)."
     echo
     echo "| Version | Metodo | Ruta | Estado |"

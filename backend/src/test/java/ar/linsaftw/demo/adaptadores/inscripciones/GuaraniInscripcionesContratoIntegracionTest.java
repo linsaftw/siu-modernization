@@ -78,11 +78,12 @@ class GuaraniInscripcionesContratoIntegracionTest {
     }
 
     @Test
-    void operacionesDelGrupoSinImplementarSigueEn501() throws Exception {
+    void rutaCercanaAOperacionDelSpecResponde404() throws Exception {
+        // Antes: probe 501 sobre /alumnos-pasivos (ya implementado en el grupo alumnos). Ruta inexistente: 404.
         HttpResponse<String> r = enviar(HttpClient.newHttpClient(),
-                "GET", "/guarani/rest/v2/alumnos-pasivos");
-        assertEquals(501, r.statusCode());
-        assertEquals("COMPAT_NO_IMPLEMENTADO", JSON.readTree(r.body()).get("codigo").asString());
+                "GET", "/guarani/rest/v2/alumnos-pasivos-no-existe");
+        assertEquals(404, r.statusCode());
+        assertEquals("COMPAT_RUTA_NO_EXISTE", JSON.readTree(r.body()).get("codigo").asString());
     }
 
     private void verificarItem(String clave, JsonNode propiedades, JsonNode item) {
