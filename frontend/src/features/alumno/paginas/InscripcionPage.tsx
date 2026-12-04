@@ -305,6 +305,11 @@ export default function InscripcionPage() {
               )}
             </FormField>
           </AsyncState>
+          {carreraId && carreras ? (
+            <p className="carrera-elegida">
+              Carrera elegida: {carreras.find((c) => String(c.id) === String(carreraId))?.nombre}
+            </p>
+          ) : null}
 
           <AsyncState
             estado={estadoOferta}

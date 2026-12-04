@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { axeWcag22Aa, CLAVE_DEMO, CUENTA, capturar, sinDesbordeHorizontal, vigilarErrores } from './support'
+import { axeWcag22Aa, CLAVE_DEMO, capturar, cuentaAlumnoPara, sinDesbordeHorizontal, vigilarErrores } from './support'
 
 // G02 inscripcion de punta a punta: login real de alumno.a, oferta del backend, inscripcion con
 // Idempotency-Key y comprobante visible en la UI. Datos 100% sinteticos (INST-SINT-A).
@@ -8,25 +8,25 @@ const API = '/api/demo/v1'
 // El catalogo demo tiene dos carreras (TDS y LCD) y solo TDS tiene ofertas sembradas: la oferta se filtra por carrera.
 const CARRERA_CON_OFERTAS = 'Tecnicatura Demo en Desarrollo de Software'
 
-async function iniciarSesionAlumno(page: Page): Promise<void> {
+async function iniciarSesionAlumno(page: Page, usuario: string): Promise<void> {
   const csrf = await page.request.get(`${API}/acceso/csrf`)
   expect(csrf.ok(), `csrf HTTP ${csrf.status()}`).toBeTruthy()
   const token = (await csrf.json()) as { nombreCabecera: string; token: string }
   const login = await page.request.post(`${API}/acceso/sesiones`, {
     headers: { 'Content-Type': 'application/json', [token.nombreCabecera]: token.token },
-    data: { usuario: CUENTA.alumno, clave: CLAVE_DEMO },
+    data: { usuario, clave: CLAVE_DEMO },
   })
   expect(login.ok(), `login alumno HTTP ${login.status()}`).toBeTruthy()
 }
 
 test.describe('G02 inscripcion con sesion real', () => {
-  // La inscripcion muta la base: una sola ejecucion por BD, en un viewport.
+  // La inscripcion muta la base: cada viewport usa su propia cuenta de alumno (cuentaAlumnoPara).
   test.describe.configure({ mode: 'serial' })
 
   // Solo lectura: se ejecuta en los tres viewports (accesibilidad y sin desborde horizontal).
   test('pantalla de inscripcion sin violaciones WCAG 2.2 AA ni desborde en cada viewport', async ({ page }, testInfo) => {
     const errores = vigilarErrores(page)
-    await iniciarSesionAlumno(page)
+    await iniciarSesionAlumno(page, cuentaAlumnoPara(testInfo))
     await page.goto('/inscripcion')
     await expect(page.getByRole('heading', { level: 1, name: /inscripci/i })).toBeVisible()
     await page.getByLabel('Carrera', { exact: true }).selectOption({ label: CARRERA_CON_OFERTAS })
@@ -41,9 +41,9 @@ test.describe('G02 inscripcion con sesion real', () => {
   })
 
   // Solo lectura: Escape cierra el dialogo sin enviar nada y el foco vuelve al boton de la oferta.
-  test('dialogo de confirmacion: Escape cancela sin inscribir y devuelve el foco', async ({ page }) => {
+  test('dialogo de confirmacion: Escape cancela sin inscribir y devuelve el foco', async ({ page }, testInfo) => {
     const errores = vigilarErrores(page)
-    await iniciarSesionAlumno(page)
+    await iniciarSesionAlumno(page, cuentaAlumnoPara(testInfo))
     await page.goto('/inscripcion')
     await page.getByLabel('Carrera', { exact: true }).selectOption({ label: CARRERA_CON_OFERTAS })
     const boton = page.getByRole('button', { name: /^Inscribirme en |^Anotarme en lista de espera/ }).first()
@@ -60,9 +60,8 @@ test.describe('G02 inscripcion con sesion real', () => {
   })
 
   test('alumno se inscribe en una oferta y ve materia y recibo en el comprobante', async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== 'escritorio-1440', 'G02 inscripcion: una sola ejecucion por BD (escritorio-1440)')
     const errores = vigilarErrores(page)
-    await iniciarSesionAlumno(page)
+    await iniciarSesionAlumno(page, cuentaAlumnoPara(testInfo))
     await page.goto('/inscripcion')
     await expect(page.getByRole('heading', { level: 1, name: /inscripci/i })).toBeVisible()
 

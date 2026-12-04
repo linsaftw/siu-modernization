@@ -479,6 +479,31 @@
   }
 }
 
+/* Campos de alumno a ancho completo: el select de carrera y la tabla de comisiones no quedan en columnas angostas en movil. */
+.alumno-pagina .ui-field,
+.alumno-pagina .ui-panel,
+.alumno-pagina .ui-table-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.alumno-pagina .ui-field__input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--alumno-toque);
+  text-overflow: ellipsis;
+}
+
+/* Carrera elegida completa, en texto que si puede saltar de linea (el select nativo corta el nombre largo). */
+.carrera-elegida {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--alumno-texto-suave);
+  font-size: 0.95rem;
+}
+
 /* Inscripcion: los encabezados se cortan dentro de la palabra por overflow-wrap:anywhere de ui-table;
    aqui solo se permite el salto entre palabras (sin tocar el componente compartido DataTable). */
 .inscripcion-pagina .ui-table th {

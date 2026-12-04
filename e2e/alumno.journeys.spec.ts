@@ -82,6 +82,17 @@ test('G04 respuesta uniforme: pedido de enlace muestra el mismo aviso exista o n
   await expect(page.getByRole('heading', { level: 1, name: /revis|enviad|correo/i })).toBeVisible()
 })
 
+// Recuperacion real contra el backend (sin mock): la respuesta es uniforme y no revela si la cuenta existe.
+test('G04 recuperacion real: pedido de enlace para cuenta inexistente responde el aviso uniforme', async ({ page }, testInfo) => {
+  const errores = vigilarErrores(page)
+  await page.goto('/recuperar-acceso')
+  await page.getByLabel(/documento|usuario|correo|identificador/i).first().fill('no-existe.zz')
+  await page.getByRole('button', { name: /enviar|pedir|recuperar/i }).first().click()
+  await expect(page.getByRole('heading', { name: 'Enlace enviado' })).toBeVisible()
+  await capturar(page, testInfo, 'alumno-recuperar-real')
+  expect(errores).toEqual([])
+})
+
 test('G05 teclado: el enlace "Saltar al contenido" es el primer foco y lleva al contenido', async ({ page }) => {
   await page.goto('/')
   await page.keyboard.press('Tab')

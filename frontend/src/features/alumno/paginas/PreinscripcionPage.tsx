@@ -306,6 +306,8 @@ export default function PreinscripcionPage() {
     )
   }
 
+  const nombreCarreraElegida = carreras?.find((c) => String(c.id) === String(datos.carreraId))?.nombre
+
   const texto = (campo: CampoCadena, etiqueta: string, extra: InputHTMLAttributes<HTMLInputElement> = {}, ayuda?: string) => (
     <FormField etiqueta={etiqueta} ayuda={ayuda} error={errores[campo]}>
       {(c) => (
@@ -403,6 +405,7 @@ export default function PreinscripcionPage() {
                   </>,
                   { required: true },
                 )}
+                {nombreCarreraElegida ? <p className="carrera-elegida">Carrera elegida: {nombreCarreraElegida}</p> : null}
                 {texto('apellido', 'Apellido', { autoComplete: 'family-name', required: true })}
                 {texto('nombre', 'Nombre', { autoComplete: 'given-name', required: true })}
                 {seleccion(

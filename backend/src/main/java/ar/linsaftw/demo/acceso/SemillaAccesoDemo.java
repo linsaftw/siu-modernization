@@ -26,7 +26,11 @@ class SemillaAccesoDemo implements ApplicationRunner {
             new UsuarioSemilla("admin.a", "Administracion sintetica A", Rol.ADMIN, "INST-SINT-A"),
             new UsuarioSemilla("analista.a", "Analista sintetico A", Rol.ANALISTA, "INST-SINT-A"),
             new UsuarioSemilla("alumno.b", "Alumno sintetico B", Rol.ALUMNO, "INST-SINT-B"),
-            new UsuarioSemilla("admin.b", "Administracion sintetica B", Rol.ADMIN, "INST-SINT-B"));
+            new UsuarioSemilla("admin.b", "Administracion sintetica B", Rol.ADMIN, "INST-SINT-B"),
+            // Cuentas propias por viewport de e2e: G01/G02 mutan datos del alumno (borrador, inscripcion),
+            // asi que cada proyecto Playwright usa su propia cuenta y corre en paralelo sin skips.
+            new UsuarioSemilla("alumno.a.movil360", "Alumna sintetica A movil 360", Rol.ALUMNO, "INST-SINT-A"),
+            new UsuarioSemilla("alumno.a.tablet768", "Alumna sintetica A tablet 768", Rol.ALUMNO, "INST-SINT-A"));
 
     private final JdbcClient jdbc;
     private final RepositorioAcceso repositorio;
