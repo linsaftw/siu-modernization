@@ -314,3 +314,11 @@ Limites conocidos: el E2E no es idempotente (G01/G02 dejan estado en alumnos; li
 
 ## axe 360/768/1440
 Cubierto por el E2E 231/231 sobre 88ccad8f170d (proyectos movil-360, tablet-768, escritorio-1440; incluye `ui-axe-20261204.spec.ts`, `tablero.spec.ts` axe y `docente-admin.a11y.spec.ts`). Entre 88ccad8 y HEAD no cambia `backend-node/src` ni `frontend/src` (solo docs y scripts). Detalle por pagina: `docs/qa/E2E-AXE-2026-12-04.md`.
+
+## Lote final definitivo (SHA 565dd341cf89, 2026-12-04)
+- `make verify-batch RUN_ID=final5-565dd34`: tsc 0; Vitest backend-node 0 (107 archivos, 799 tests); Vitest frontend 0 (20 archivos, 225); diferencial 0 con 180 pass / 0 diff / 0 gap (report.json sha256 53c9f776b2f3205a...). Veredicto PASS. E2E 231/231 sobre 88ccad8 (sin cambios de src entre ambos).
+- Demo frontend: `.artifacts/demo-20261204/inicio-1440.png` (leido): "Campus Abierto Demo", aviso de datos sinteticos, 12 pantallas enlazadas, navegacion. Nit: el contenido esta sangrado respecto del encabezado.
+- Entorno de Node segun gate (causa de 4 corridas fallidas previas: final-6e4925a, final2, final4, E2E sin banderas):
+  - Diferencial: Node por defecto, SIN `ARAUCANO_*` ni `LOGIN_MAX_*` (el oraculo Java los tiene desactivados); DB limpia (`nodo.sh down` + `up`), Java reiniciado y `delete from acc_limite_tasa`.
+  - E2E: Node CON `LOGIN_MAX_IP/USUARIO` altos y `ARAUCANO_SINTETICO_HABILITADO=true`, `ARAUCANO_EXPORT_PERMITIR_LAYOUT_PROVISIONAL=true`, y `scripts/e2e/limpiar-alumnos-e2e.sh` antes.
+  - Vitest en lote: `--maxWorkers=4` (PG compartido con 100 conexiones).
