@@ -1,0 +1,480 @@
+/* Estilos del módulo alumno. Todo está acotado a .alumno-pagina para no pisar el shell.
+   Puntos de quiebre: base 360 px (móvil), 768 px (tablet), 1440 px (escritorio amplio). */
+
+.alumno-pagina {
+  --alumno-fondo: #f6f7f9;
+  --alumno-tarjeta: #ffffff;
+  --alumno-texto: #1d2330;
+  --alumno-texto-suave: #4a5366; /* 7.4:1 sobre blanco */
+  --alumno-acento: #1f4e8c; /* 8.5:1 sobre blanco */
+  --alumno-acento-texto: #ffffff;
+  --alumno-borde: #6b7385; /* 4.9:1 sobre blanco, borde de controles (1.4.11) */
+  --alumno-ok: #1b6b3a;
+  --alumno-error: #a11d2b; /* 6.6:1 sobre blanco */
+  --alumno-aviso-info: #e8f0fb;
+  --alumno-aviso-exito: #e7f4ec;
+  --alumno-aviso-alerta: #fbeaec;
+  --alumno-foco: #0b5fd6;
+  --alumno-radio: 10px;
+  --alumno-toque: 44px;
+
+  box-sizing: border-box;
+  min-height: 100dvh;
+  padding: 16px;
+  background: var(--alumno-fondo);
+  color: var(--alumno-texto);
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.alumno-pagina *,
+.alumno-pagina *::before,
+.alumno-pagina *::after {
+  box-sizing: border-box;
+}
+
+.alumno-pagina :focus-visible {
+  outline: 3px solid var(--alumno-foco);
+  outline-offset: 2px;
+}
+
+.alumno-pagina h1,
+.alumno-pagina h2,
+.alumno-pagina h3 {
+  margin: 0;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.alumno-pagina h1 {
+  font-size: 1.5rem;
+}
+
+.alumno-pagina h2 {
+  font-size: 1.2rem;
+}
+
+.alumno-encabezado {
+  display: grid;
+  gap: 4px;
+}
+
+.alumno-encabezado__marca {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--alumno-texto-suave);
+  letter-spacing: 0.02em;
+}
+
+.alumno-encabezado__ayuda {
+  margin: 0;
+  color: var(--alumno-texto-suave);
+}
+
+.tarjeta {
+  background: var(--alumno-tarjeta);
+  border: 1px solid #d5d9e2;
+  border-radius: var(--alumno-radio);
+  padding: 16px;
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.formulario__titulo {
+  margin: 0;
+}
+
+/* Campos */
+.campo {
+  display: grid;
+  gap: 6px;
+}
+
+.campo__etiqueta {
+  font-weight: 600;
+}
+
+.campo__oblig {
+  font-weight: 400;
+  color: var(--alumno-texto-suave);
+}
+
+.campo__ayuda {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--alumno-texto-suave);
+}
+
+.campo__input {
+  width: 100%;
+  min-height: var(--alumno-toque);
+  padding: 8px 12px;
+  font: inherit;
+  color: var(--alumno-texto);
+  background: #fff;
+  border: 2px solid var(--alumno-borde);
+  border-radius: 8px;
+}
+
+.campo__input[aria-invalid='true'] {
+  border-color: var(--alumno-error);
+  border-width: 2px;
+}
+
+.campo__error {
+  margin: 0;
+  font-weight: 600;
+  color: var(--alumno-error);
+}
+
+/* Botones */
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--alumno-toque);
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--alumno-acento-texto);
+  background: var(--alumno-acento);
+  border: 2px solid var(--alumno-acento);
+  border-radius: 8px;
+  cursor: pointer;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+
+.boton:hover {
+  filter: brightness(1.08);
+}
+
+.boton:disabled,
+.boton[aria-disabled='true'] {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.boton--secundario {
+  color: var(--alumno-acento);
+  background: #fff;
+}
+
+.boton--peligro {
+  background: var(--alumno-error);
+  border-color: var(--alumno-error);
+}
+
+.boton--compacto {
+  min-height: var(--alumno-toque);
+  padding: 8px 12px;
+  font-size: 0.95rem;
+}
+
+.boton--chip {
+  min-height: var(--alumno-toque);
+  padding: 6px 14px;
+  color: var(--alumno-texto);
+  background: #fff;
+  border: 2px solid var(--alumno-borde);
+}
+
+.boton--activo {
+  color: var(--alumno-acento-texto);
+  background: var(--alumno-acento);
+  border-color: var(--alumno-acento);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+/* Pasos */
+.pasos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.pasos__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--alumno-texto-suave);
+}
+
+.pasos__item--actual {
+  color: var(--alumno-texto);
+  font-weight: 700;
+}
+
+.pasos__numero {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  flex: none;
+  font-weight: 700;
+}
+
+.pasos__item--actual .pasos__numero {
+  background: var(--alumno-acento);
+  color: #fff;
+  border-color: var(--alumno-acento);
+}
+
+/* Avisos y errores */
+.aviso,
+.resumen-errores {
+  padding: 12px 16px;
+  border-radius: var(--alumno-radio);
+  border: 1px solid transparent;
+}
+
+.aviso--info {
+  background: var(--alumno-aviso-info);
+}
+
+.aviso--exito {
+  background: var(--alumno-aviso-exito);
+  color: var(--alumno-ok);
+}
+
+.aviso--alerta,
+.resumen-errores {
+  background: var(--alumno-aviso-alerta);
+  border-color: var(--alumno-error);
+  color: var(--alumno-texto);
+}
+
+.resumen-errores__titulo {
+  font-size: 1.05rem;
+  color: var(--alumno-error);
+  margin-bottom: 6px;
+}
+
+.resumen-errores ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.resumen-errores a {
+  color: var(--alumno-error);
+  font-weight: 600;
+}
+
+.estado-guardado {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--alumno-texto-suave);
+  min-height: 1.2em;
+}
+
+.texto-suave {
+  color: var(--alumno-texto-suave);
+}
+
+/* Recibo y resumen */
+.recibo,
+.resumen-datos dl {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.recibo dt,
+.resumen-datos dt {
+  font-weight: 600;
+  color: var(--alumno-texto-suave);
+}
+
+.recibo dd,
+.resumen-datos dd {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+
+.resumen-datos h3 {
+  font-size: 1rem;
+}
+
+.requisitos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  font-size: 0.95rem;
+}
+
+.requisitos__ok {
+  color: var(--alumno-ok);
+}
+
+.requisitos__pendiente {
+  color: var(--alumno-texto-suave);
+}
+
+.requisitos__ok::before {
+  content: '✓ ';
+  font-weight: 700;
+  color: var(--alumno-ok);
+}
+
+.requisitos__pendiente::before {
+  content: '○ ';
+  color: var(--alumno-texto-suave);
+}
+
+/* Tablas: en móvil se desplazan horizontalmente dentro de su región con foco. */
+.tabla-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border-radius: 8px;
+}
+
+.tabla {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.tabla th,
+.tabla td {
+  padding: 10px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid #d5d9e2;
+}
+
+.tabla thead th {
+  font-size: 0.85rem;
+  color: var(--alumno-texto-suave);
+  border-bottom-width: 2px;
+}
+
+.celda-numero {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.nota {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.notas-cabecera {
+  display: grid;
+  gap: 12px;
+}
+
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.confirmacion {
+  display: grid;
+  gap: 8px;
+}
+
+.confirmacion p {
+  margin: 0;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.sr-only:focus-visible {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+  overflow: visible;
+  margin: 0;
+}
+
+/* Tablet y escritorio: más aire, dos columnas donde ayuda. */
+@media (min-width: 768px) {
+  .alumno-pagina {
+    padding: 24px;
+  }
+
+  .alumno-pagina h1 {
+    font-size: 1.75rem;
+  }
+
+  .tarjeta {
+    padding: 24px;
+  }
+
+  .notas-cabecera {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .recibo,
+  .resumen-datos dl {
+    grid-template-columns: max-content 1fr;
+  }
+
+  .pasos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1440px) {
+  .alumno-pagina {
+    max-width: 1200px;
+    padding: 32px;
+  }
+
+  .alumno-pagina h1 {
+    font-size: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .alumno-pagina *,
+  .alumno-pagina *::before,
+  .alumno-pagina *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .campo__input,
+  .boton {
+    border: 2px solid ButtonText;
+  }
+}
