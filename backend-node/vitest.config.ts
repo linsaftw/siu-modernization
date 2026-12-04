@@ -8,5 +8,6 @@ export default defineConfig({
     restoreMocks: true,
     clearMocks: true,
     reporters: ['default'],
+    globalSetup: ['tests/soporte/globalSetup.ts'],
   },
 });

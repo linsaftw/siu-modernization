@@ -20,7 +20,7 @@ up() {
     return 0
   fi
   local estado
-  estado="$(docker inspect -f '{{.State.Status}}' "$NOMBRE" 2>/dev/null || echo ausente)"
+  if estado="$(docker inspect -f "{{.State.Status}}" "$NOMBRE" 2>/dev/null)" && [[ -n "$estado" ]]; then :; else estado=ausente; fi
   case "$estado" in
     running) echo "$NOMBRE ya corre" ;;
     ausente)
@@ -49,6 +49,7 @@ case "${1:-}" in
   up) up ;;
   run)
     shift
+    export NOMBRE PUERTO USUARIO CLAVE IMAGEN
     exec flock "$LOCK" bash -c "$(declare -f up admin_url); up && SIU_TEST_DB_ADMIN_URL=\"\$(admin_url)\" \"\$@\"" _ "$@"
     ;;
   *) echo "uso: $0 up | run CMD..." >&2; exit 2 ;;
