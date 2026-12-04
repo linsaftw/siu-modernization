@@ -16,7 +16,7 @@ Estado de los tests: todo lo marcado `NOT_RUN` no se ejecuto en esta pasada.
 | D-01 | Denial of service | Carrera sobre cupos y sobrecupo | Bloqueo de fila en PostgreSQL en la reserva (commit `7853a9f`) | Prueba de concurrencia de cupos | NOT_RUN |
 | D-02 | Denial of service | Reintentos duplicados saturan la operacion | Idempotencia por clave | Pruebas de reintento | NOT_RUN |
 | E-01 | Elevation of privilege | Catch-all de seguridad en modulo ajeno que anula `acceso` | Prohibido por regla de cadena de filtros (commit `fdfd673`, ADR 0013) | Revision de cadena de filtros | NOT_RUN |
-| E-02 | Elevation of privilege | Bypass de permisos por modificacion de hooks | Hook `guard.sh` bloquea comandos peligrosos; sin bypass en `.claude/settings.json` | `test-guard`, `test-hooks` (scripts DX) | PASS en pasada DX previa, no re-ejecutado |
+| E-02 | Elevation of privilege | Bypass de permisos por modificacion de hooks | Hook `guard.sh` bloquea comandos peligrosos; sin bypass en `.claude/settings.json` | `scripts/test-guard.sh` | PASS re-ejecutado 2026-12-04: `scripts/test-guard.sh` 18/18 (12 bloqueos exit 2, 5 permitidos, entrada no JSON bloquea) |
 
 ## Modulos knowledge, ARK AI y compat Basic (backend-node, revision de codigo 2026-12-04)
 
