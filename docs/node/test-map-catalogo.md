@@ -16,9 +16,16 @@ Estado: slice 1 (oferta). Parcial. Ver "Pendiente" al final. No hay ejecucion ve
 
 Nota: la aserción `ok.cupoDisponible == 10` del test Java de comision valida el DTO del servicio; en Vitest se cubre en la prueba de DB de reserva (cupo 2), no en la de validacion pura. Pendiente agregar la asercion exacta de 10 en oferta.db.test.ts.
 
+## Slice 2 (curricula): codigo portado, tests NO portados
+
+Codigo: `curricula.ts` (rutas + servicio), `curricula-dominio.ts` (validaciones @Valid, ciclos, evaluacion de cursada),
+`curricula-repositorio.ts` (SQL parametrizado). Portado de CurriculaController.java (9 rutas) y CurriculaService.java.
+Sin verificar: no se corrio tsc ni Vitest. CurriculaIntegrationTest.java (195 lineas) NO tiene equivalente Vitest todavia.
+Diferencia conocida: `evaluarCursada` omite (en vez de NPE) una arista cuyo requiere no este en el plan; no ocurre con datos validos.
+
 ## Pendiente (no portado en este slice)
 
-- CurriculaIntegrationTest (195 lineas) y CurriculaController/Service: carreras, planes, materias, correlatividades, evaluacion-cursada.
+- CurriculaIntegrationTest (195 lineas): pendiente de portar a Vitest (las aserciones estan en el Java; el codigo ya existe).
 - CertificadoIntegrationTest (97 lineas) y CertificadoController/Service: verificacion de certificado.
 - CatalogoDocenteComisionesIntegracionTest (74 lineas): GET /catalogo/docentes/me/comisiones. El handler esta portado en index.ts, pero el test no.
 - SeedDemoIntegrationTest (82 lineas) y CatalogoSeeder: no portado.
