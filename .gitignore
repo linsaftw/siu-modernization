@@ -4,7 +4,9 @@ node_modules/
 target/
 frontend/node_modules/
 frontend/dist/
-.claude/
+.claude/worktrees/
+.claude/settings.local.json
+.claude/*.local.*
 .env
 .env.*
 !.env.example

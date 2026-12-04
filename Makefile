@@ -1,38 +1,98 @@
-export JAVA_HOME ?= $(HOME)/.sdkman/candidates/java/current
+export JAVA_HOME ?= $(HOME)/.sdkman/candidates/java/25.0.5.1+2-tem
 COMPOSE ?= docker compose
 DEMO_COMPOSE_FILES ?=
 export DEMO_COMPOSE_FILES
 
+# Toda la logica vive en scripts/dev.sh; este Makefile solo nombra los comandos.
+DEV := scripts/dev.sh
+RUN ?=
+ARGS ?=
+
 .DEFAULT_GOAL := help
-.PHONY: help env verify demo benchmark reset-demo seed compose-config
+.PHONY: help doctor bootstrap env status status-json changed quick verify verify-backend verify-frontend verify-e2e \
+        compat baseline benchmark checkpoint logs demo demo-down seed compose-config reset-demo
 
 help:
-	@echo "make demo          start db + backend + web (prod-like), then seed (idempotent)"
-	@echo "make verify        backend mvn verify (incl. Testcontainers), frontend build + tests, compose config check"
-	@echo "make benchmark     k6 G03 last-seat benchmark against a running stack"
-	@echo "make reset-demo CONFIRM=yes   delete the demo DB volume (fixture only) and rebuild"
+	@echo "make doctor            herramientas, JDK 25, disco, lock, estado del repo"
+	@echo "make bootstrap         .env sintetico + npm ci del frontend (con lock)"
+	@echo "make status            rama, SHA, dirty y gates por SHA (PASS/FAIL/STALE/DIRTY/NONE)"
+	@echo "make status-json       lo mismo en JSON"
+	@echo "make changed           archivos cambiados por area (ARGS='--base master')"
+	@echo "make quick             tests DX en bash + estado (rapido, sin build)"
+	@echo "make verify            backend + frontend + e2e, cada uno con reporte; falla si alguno no pasa"
+	@echo "make verify-backend    mvnw verify (T=Clase para un test)"
+	@echo "make verify-frontend   npm ci, tsc, vite build, vitest con reporte JSON"
+	@echo "make verify-e2e        stack demo propio del run + Playwright con JUnit"
+	@echo "make compat            pruebas de compatibilidad Toba (*Compat*, *Toba*); 0 tests = FAIL"
+	@echo "make baseline          baseline Toba (V=3.5.2|3.4.3); sin JUnit = FAIL hasta cablear"
+	@echo "make benchmark         k6 G03 contra un stack ya corriendo (solo exit code)"
+	@echo "make checkpoint        guarda el estado en .artifacts/checkpoints/"
+	@echo "make logs [RUN=<id>]   ultimas corridas con exit real, o detalle de una"
+	@echo "make demo              stack demo (db + backend + web) y seed idempotente"
+	@echo "make demo-down         baja el stack demo sin borrar volumenes"
+	@echo "make reset-demo CONFIRM=yes   borra el volumen demo y reconstruye (destructivo)"
+
+doctor:
+	@$(DEV) doctor
+
+bootstrap: env
+	@$(DEV) bootstrap
 
 # Creates .env with synthetic demo values if missing. Never overwrites an existing .env.
 env:
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example (synthetic demo values)")
 
+status:
+	@$(DEV) status
+
+status-json:
+	@$(DEV) status --json
+
+changed:
+	@$(DEV) changed $(ARGS)
+
+quick:
+	@$(DEV) quick
+
 compose-config: env
 	@$(COMPOSE) -f docker-compose.yml config -q && echo "compose config: ok"
 
 verify: env compose-config
-	cd backend && ./mvnw -B verify
-	cd frontend && npm ci && npm run build && npm test --if-present
+	@$(DEV) verify
+
+verify-backend:
+	@$(DEV) verify-backend
+
+verify-frontend:
+	@$(DEV) verify-frontend
+
+verify-e2e: env
+	@$(DEV) verify-e2e
+
+compat:
+	@$(DEV) compat
+
+baseline:
+	@$(DEV) toba
+
+benchmark:
+	@$(DEV) benchmark
+
+checkpoint:
+	@$(DEV) checkpoint
+
+logs:
+	@$(DEV) logs $(RUN)
 
 demo: env
-	$(COMPOSE) up -d --build --wait --wait-timeout 300
-	$(MAKE) --no-print-directory seed
-	@echo "demo: web http://$$($(COMPOSE) port web 8080) | api http://$$($(COMPOSE) port app 8080)"
+	@$(DEV) demo
+	@echo "demo: web http://localhost:$${DEMO_WEB_PORT:-8088} | api http://localhost:$${DEMO_APP_PORT:-8080}"
+
+demo-down:
+	@$(DEV) demo-down
 
 seed: env
 	scripts/seed-demo.sh
-
-benchmark:
-	scripts/benchmark.sh
 
 # Destructive: removes the project volume siu-demo-db. Requires an explicit CONFIRM=yes.
 reset-demo: env
