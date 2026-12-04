@@ -45,7 +45,7 @@ class GuaraniRestoCompatIntegracionTest {
 
     @Test
     void escrituraDelSpecSinImplementarResponde501SinExigirCsrfNiSesion() throws Exception {
-        Respuesta r = cliente().enviar("POST", "/guarani/rest/v2/cursos", "{}", null, null);
+        Respuesta r = cliente().enviar("POST", "/guarani/rest/v2/morosos", "{}", null, null);
         assertEquals(501, r.estado(), "no debe ser 403 por CSRF ni 401 por sesion");
         assertEquals("COMPAT_NO_IMPLEMENTADO", new ObjectMapper().readTree(r.cuerpo()).get("codigo").asString());
     }
