@@ -7,17 +7,17 @@ const notasPlugin = async (app, opciones) => {
     const servicio = new ServicioNotas(opciones.pool);
     app.setErrorHandler((error, request, reply) => {
         if (error instanceof NotasError) {
-            return enviarProblema(reply, problemaDe(error));
+            return enviarProblema(reply, problemaDe(error, rutaDe(request)));
         }
         if (esViolacionDeIntegridad(error)) {
-            return enviarProblema(reply, problemaDe(errorDuplicadoConcurrente()));
+            return enviarProblema(reply, problemaDe(errorDuplicadoConcurrente(), rutaDe(request)));
         }
         const estado = estadoDeFastify(error);
         if (estado !== undefined && estado >= 400 && estado < 500) {
-            return enviarProblema(reply, problemaDe(errorSolicitudInvalida()));
+            return enviarProblema(reply, problemaDe(errorSolicitudInvalida(), rutaDe(request)));
         }
         request.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'unhandled error');
-        return enviarProblema(reply, problemaInterno());
+        return enviarProblema(reply, problemaInterno(rutaDe(request)));
     });
     function actor(request) {
         return actorDesde(opciones.resolveSesion(request));
@@ -76,12 +76,12 @@ const notasPlugin = async (app, opciones) => {
     app.get(`${BASE_NOTAS}/actas/:actaId/exportacion`, async (request, reply) => {
         // Java negocia Accept antes de validar parametros: Accept sin text/csv ni */* responde 406 JSON plano.
         if (!aceptaCsv(request.headers.accept)) {
-            return reply.code(406).type('application/json').send({
+            return reply.code(406).header('content-type', 'application/json').send(Buffer.from(JSON.stringify({
                 timestamp: new Date().toISOString(),
                 status: 406,
                 error: 'Not Acceptable',
                 path: request.url.split('?')[0],
-            });
+            })));
         }
         const actaId = uuidDeRuta(paramo(request, 'actaId'));
         const q = request.query;
@@ -137,6 +137,10 @@ function esViolacionDeIntegridad(error) {
     }
     const codigo = error.code;
     return typeof codigo === 'string' && codigo.startsWith('23');
+}
+/** Path de la solicitud sin query string: valor de `instance` en ProblemDetail (como Spring). */
+function rutaDe(request) {
+    return request.url.split('?')[0] ?? request.url;
 }
 function enviarProblema(reply, cuerpo) {
     return reply.code(cuerpo.status).type(CONTENT_TYPE_PROBLEM).send(cuerpo);

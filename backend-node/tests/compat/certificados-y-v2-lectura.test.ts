@@ -16,7 +16,7 @@ function ctx(): ContextoV2 {
   return { tenantId: 'demo', tx: TX, propuestas: propuestasVacias };
 }
 function sol(params: Record<string, string> = {}, query: Record<string, string | undefined> = {}): SolicitudV2 {
-  return { params, query, body: null };
+  return { ruta: '/guarani/rest/v2/test', params, query, body: null };
 }
 function v2(ruta: string) {
   const h = HANDLERS_V2.find((x) => x.op.ruta === ruta && x.op.metodo === 'GET');
@@ -53,7 +53,7 @@ describe('v2 lectura: alumnos, licencias y reusos v1', () => {
   it('alumnos-pasivos exige fecha_desde y fecha_hasta (400 COMPAT_PARAMETROS_INVALIDOS)', async () => {
     const r = await v2('/guarani/rest/v2/alumnos-pasivos').ejecutar(ctx(), sol());
     expect(r.status).toBe(400);
-    expect((r as { body?: unknown }).body).toMatchObject({ title: 'COMPAT_PARAMETROS_INVALIDOS', status: 400 });
+    expect((r as { body?: unknown }).body).toMatchObject({ codigo: 'COMPAT_PARAMETROS_INVALIDOS', status: 400 });
   });
 
   it('desde posterior a hasta es 400; fechas validas filtran y devuelven lista', async () => {

@@ -33,7 +33,7 @@ function construir(op: OperacionCompat): HandlerV2 {
     op,
     estado: 'gap',
     nota: motivo,
-    ejecutar: async () => noImplementado(op, motivo),
+    ejecutar: async (_ctx, req) => noImplementado(op, motivo, req),
   };
 }
 

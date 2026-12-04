@@ -35,18 +35,14 @@ export const pagosError = {
 export const CONTENT_TYPE_PROBLEM = 'application/problem+json';
 
 export interface PagosProblem {
-  readonly type: 'about:blank';
   readonly title: string;
   readonly status: number;
   readonly detail: string;
   readonly codigo: string;
+  readonly instance: string;
 }
 
-export function problemaDePagos(error: PagosError): PagosProblem {
-  return { type: 'about:blank', title: error.codigo, status: error.estado, detail: error.message, codigo: error.codigo };
-}
-
-/** 400 de validacion de Spring sin codigo de negocio (MethodArgumentNotValid, tipos, JSON mal formado). */
-export function problemaValidacion(): { type: 'about:blank'; title: string; status: 400; detail: string } {
-  return { type: 'about:blank', title: 'Bad Request', status: 400, detail: 'Invalid request content.' };
+/** ProblemDetail de Spring: sin type (about:blank se omite), con instance y la propiedad codigo. */
+export function problemaDePagos(error: PagosError, instance: string): PagosProblem {
+  return { title: error.codigo, status: error.estado, detail: error.message, codigo: error.codigo, instance };
 }

@@ -13,7 +13,7 @@ import { ServicioPagos } from './servicio.js';
 import { aCentavos, aCentavosBig, numeroJsonCrudo } from './dinero.js';
 import { errorDeValidacionEvento, parsearEvento } from './evento.js';
 import { parsearTimestamp, verificarWebhook, CABECERA_FIRMA, CABECERA_TIMESTAMP } from './firma.js';
-import { PagosError, pagosError, problemaDePagos, problemaValidacion, CONTENT_TYPE_PROBLEM } from './errores.js';
+import { PagosError, pagosError, problemaDePagos, CONTENT_TYPE_PROBLEM } from './errores.js';
 export const BASE_PAGOS = '/api/demo/v1/pagos';
 export const PREFIJO_WEBHOOKS = `${BASE_PAGOS}/webhooks/`;
 const CABECERA_IDEMPOTENCIA = 'idempotency-key';
@@ -110,11 +110,11 @@ const pagosPlugin = async (app, opciones) => {
     });
     app.setErrorHandler((error, request, reply) => {
         if (error instanceof PagosError) {
-            return enviarProblema(reply, error);
+            return enviarProblema(reply, error, rutaDe(request));
         }
         const estado = error.statusCode;
         if (typeof estado === 'number' && estado >= 400 && estado < 500) {
-            return reply.code(400).type(CONTENT_TYPE_PROBLEM).send(problemaValidacion());
+            return respuestaValidacion(request, reply);
         }
         request.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'unhandled error');
         return reply.code(500).type(CONTENT_TYPE_PROBLEM).send({
@@ -122,8 +122,8 @@ const pagosPlugin = async (app, opciones) => {
             detail: 'An unexpected error occurred', codigo: 'INTERNAL',
         });
     });
-    function enviarProblema(reply, error) {
-        return reply.code(error.estado).type(CONTENT_TYPE_PROBLEM).send(problemaDePagos(error));
+    function enviarProblema(reply, error, instance) {
+        return reply.code(error.estado).type(CONTENT_TYPE_PROBLEM).send(problemaDePagos(error, instance));
     }
     function principal(request) {
         return opciones.resolvePrincipal(request);
@@ -149,7 +149,7 @@ const pagosPlugin = async (app, opciones) => {
             throw pagosError.cabeceraRequerida('Idempotency-Key');
         const solicitud = validarSolicitudOrden(leerJson(request));
         if (solicitud === undefined)
-            return reply.code(400).type(CONTENT_TYPE_PROBLEM).send(problemaValidacion());
+            return respuestaValidacion(request, reply);
         if (!RE_IDEMPOTENCY_KEY.test(clave)) {
             throw pagosError.payloadInvalido('Idempotency-Key invalida (8 a 64 caracteres: A-Z a-z 0-9 . _ : -)');
         }
@@ -163,7 +163,7 @@ const pagosPlugin = async (app, opciones) => {
             return reply.code(401).send();
         const { id } = request.params;
         if (!RE_UUID.test(id))
-            return reply.code(400).type(CONTENT_TYPE_PROBLEM).send(problemaValidacion());
+            return respuestaValidacion(request, reply);
         const orden = await servicio.obtenerOrden(id);
         if (orden === undefined || !puedeVer(quien, orden.pagadorRef))
             throw pagosError.ordenNoEncontrada();
@@ -176,7 +176,7 @@ const pagosPlugin = async (app, opciones) => {
             return reply.code(401).send();
         const { id } = request.params;
         if (!RE_UUID.test(id))
-            return reply.code(400).type(CONTENT_TYPE_PROBLEM).send(problemaValidacion());
+            return respuestaValidacion(request, reply);
         const orden = await servicio.obtenerOrden(id);
         if (orden === undefined || !puedeVer(quien, orden.pagadorRef))
             throw pagosError.ordenNoEncontrada();
@@ -200,7 +200,7 @@ const pagosPlugin = async (app, opciones) => {
         const desde = q['desde'];
         const hasta = q['hasta'];
         if (typeof desde !== 'string' || !esFechaValida(desde) || typeof hasta !== 'string' || !esFechaValida(hasta)) {
-            return reply.code(400).type(CONTENT_TYPE_PROBLEM).send(problemaValidacion());
+            return respuestaValidacion(request, reply);
         }
         if (!puedeAdministrar(quien))
             return reply.code(403).send();
@@ -275,4 +275,15 @@ function esFechaValida(texto) {
     return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === texto;
 }
 export default pagosPlugin;
+/** Ruta sin query string: Spring la reporta como instance (ProblemDetail) y path (error por defecto). */
+function rutaDe(request) {
+    const corte = request.url.indexOf('?');
+    return corte >= 0 ? request.url.slice(0, corte) : request.url;
+}
+/** 400 sin codigo de negocio: cuerpo por defecto de Spring Boot (application/json), como en Java. */
+function respuestaValidacion(request, reply) {
+    return reply.code(400).type('application/json').send({
+        timestamp: new Date().toISOString(), status: 400, error: 'Bad Request', path: rutaDe(request),
+    });
+}
 //# sourceMappingURL=index.js.map

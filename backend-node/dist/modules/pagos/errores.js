@@ -24,11 +24,8 @@ export const pagosError = {
     cabeceraRequerida: (nombre) => new PagosError(400, 'CABECERA_REQUERIDA', `Falta la cabecera ${nombre}`),
 };
 export const CONTENT_TYPE_PROBLEM = 'application/problem+json';
-export function problemaDePagos(error) {
-    return { type: 'about:blank', title: error.codigo, status: error.estado, detail: error.message, codigo: error.codigo };
-}
-/** 400 de validacion de Spring sin codigo de negocio (MethodArgumentNotValid, tipos, JSON mal formado). */
-export function problemaValidacion() {
-    return { type: 'about:blank', title: 'Bad Request', status: 400, detail: 'Invalid request content.' };
+/** ProblemDetail de Spring: sin type (about:blank se omite), con instance y la propiedad codigo. */
+export function problemaDePagos(error, instance) {
+    return { title: error.codigo, status: error.estado, detail: error.message, codigo: error.codigo, instance };
 }
 //# sourceMappingURL=errores.js.map

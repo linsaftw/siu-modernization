@@ -10,6 +10,10 @@ const araucanoPlugin = async (app, opciones) => {
     });
     app.setErrorHandler((error, request, reply) => {
         if (error instanceof AraucanoError) {
+            // Sin sesion: Spring Security responde 401 sin cuerpo y sin Content-Type (como el oraculo).
+            if (error.estado === 401 && error.respuesta().codigo === 'NO_AUTENTICADO') {
+                return reply.code(401).send();
+            }
             return enviarError(reply, error.estado, error.respuesta());
         }
         const estado = estadoFastify(error);

@@ -91,7 +91,7 @@ const compatPlugin = async (app, opciones) => {
             if (h2 === undefined) {
                 return problema(reply, 501, 'COMPAT_NO_IMPLEMENTADO', 'Operacion v2 sin handler; no cuenta como compatible');
             }
-            const respuesta = await withTransaction(opciones.pool, (tx) => h2.ejecutar({ tenantId: opciones.tenantId, tx, propuestas }, { params: extraerParametros(op.ruta, ruta), query: consultaDe(request.query), body: request.body }));
+            const respuesta = await withTransaction(opciones.pool, (tx) => h2.ejecutar({ tenantId: opciones.tenantId, tx, propuestas }, { ruta, params: extraerParametros(op.ruta, ruta), query: consultaDe(request.query), body: request.body }));
             if (!('body' in respuesta) || respuesta.body === null) {
                 return reply.code(respuesta.status).send();
             }

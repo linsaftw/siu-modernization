@@ -17,11 +17,17 @@ const FRASES: Readonly<Record<number, string>> = {
   500: 'Internal Server Error',
 };
 
+/**
+ * Forma exacta de ProblemDetail de Spring (orden de claves del baseline Java):
+ * detail, instance (path de la solicitud), status, title, type (omitido si es about:blank),
+ * despues las propiedades: codigo y campos.
+ */
 export interface ProblemaNotas {
-  readonly type: string;
-  readonly title: string;
-  readonly status: number;
   readonly detail: string;
+  readonly instance: string;
+  readonly status: number;
+  readonly title: string;
+  readonly type?: string;
   readonly codigo: string;
   readonly campos?: readonly string[];
 }
@@ -62,26 +68,28 @@ export function errorDuplicadoConcurrente(): NotasError {
     'El recurso ya existe: otro pedido lo creo a la vez.');
 }
 
-export function problemaDe(error: NotasError): ProblemaNotas {
+/** `instance` es el path de la solicitud (Spring lo completa con la URI sin query string). */
+export function problemaDe(error: NotasError, instance: string): ProblemaNotas {
   const generico = error.codigo === 'DUPLICADO_CONCURRENTE' || error.codigo === 'VALIDACION'
     || error.codigo === 'SOLICITUD_INVALIDA';
   const base = {
-    type: generico ? 'about:blank' : `urn:demo:notas:${error.codigo.toLowerCase().replace(/_/g, '-')}`,
-    title: FRASES[error.estado] ?? 'Error',
-    status: error.estado,
     detail: error.message,
+    instance,
+    status: error.estado,
+    title: FRASES[error.estado] ?? 'Error',
+    ...(generico ? {} : { type: `urn:demo:notas:${error.codigo.toLowerCase().replace(/_/g, '-')}` }),
     codigo: error.codigo,
   };
   return error.campos === undefined ? base : { ...base, campos: error.campos };
 }
 
 /** Problema generico 500 sin codigo de negocio (como el handler por defecto de Spring). */
-export function problemaInterno(): ProblemaNotas {
+export function problemaInterno(instance: string): ProblemaNotas {
   return {
-    type: 'about:blank',
-    title: FRASES[500] ?? 'Internal Server Error',
-    status: 500,
     detail: 'An unexpected error occurred',
+    instance,
+    status: 500,
+    title: FRASES[500] ?? 'Internal Server Error',
     codigo: 'INTERNAL_SERVER_ERROR',
   };
 }

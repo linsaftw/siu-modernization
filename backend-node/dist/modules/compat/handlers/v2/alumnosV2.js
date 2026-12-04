@@ -3,7 +3,7 @@
  * DatosSinteticosAlumnos; licencias de ControladorInscripcionesGuarani). Datos SINTETICOS y deterministas.
  * Forma: docs/inventory/specs/guarani_v2.json. No son alumnos ni movimientos reales.
  */
-import { toProblemDetail } from '../../../../platform/http/errors.js';
+import { problemaV2 } from './compartido-v2.js';
 const CAMBIOS_CALIDADES = [
     { persona: 1, propuesta: 101, propuesta_nombre_abreviado: 'TSP-SINT', plan: 1001, plan_cobrable: 'S', nro_transaccion: 5001, historial: [
             { fecha: '2027-02-03 10:00:00', calidad: 'Activo', motivo_calidad: 1, motivo_calidad_nombre: 'Alta Alumno', motivo_calidad_descripcion: 'Alta del alumno en la propuesta' },
@@ -104,19 +104,18 @@ const cambiosCriterio = (f, h) => enRango(f, String(h['fecha'])) && motivoOk(f, 
 const noRegularesCriterio = (f, h) => enRango(f, String(h['fecha_perdida_regularidad'])) || enRango(f, String(h['fecha_readmision']));
 const pasivosCriterio = (f, h) => (enRango(f, String(h['fecha_pasivo'])) || enRango(f, String(h['fecha_activo']))) && motivoOk(f, h);
 /** Error de parametros: 400 con codigo COMPAT_PARAMETROS_INVALIDOS, como el oraculo Java. */
-function invalido(op, e) {
+function invalido(req, e) {
     if (!(e instanceof ParametroInvalido))
         throw e;
-    const cuerpo = toProblemDetail(400, 'COMPAT_PARAMETROS_INVALIDOS', `${op.ruta}: ${e.message}`);
-    return { status: 400, body: cuerpo };
+    return { status: 400, body: problemaV2(400, 'COMPAT_PARAMETROS_INVALIDOS', e.message, req) };
 }
 function lista(lista, criterio, conMotivo) {
-    return async (_ctx, req, op) => {
+    return async (_ctx, req) => {
         try {
             return { status: 200, body: filtrarLista(lista, filtros(req.query, conMotivo), criterio) };
         }
         catch (e) {
-            return invalido(op, e);
+            return invalido(req, e);
         }
     };
 }

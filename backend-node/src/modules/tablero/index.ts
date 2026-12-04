@@ -6,7 +6,7 @@
  */
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { assertAuthenticated, type Principal } from '../../platform/auth/index.js';
-import { AppError, errorToResponse } from '../../platform/http/errors.js';
+import { AppError, cuerpoSpringDefault, errorToResponse } from '../../platform/http/errors.js';
 import { diccionarioCompleto, camposDe } from './diccionario.js';
 import { resolverIndicador, validarFiltros, type CodigoIndicador } from './dominio.js';
 import { agregadosRetencion, consultarIndicador, exportarCsv, type ParametrosTablero } from './servicio.js';
@@ -80,12 +80,19 @@ export default async function tableroPlugin(app: FastifyInstance, opciones: Tabl
     return actual;
   }
 
-  app.setErrorHandler((error: unknown, _request, reply: FastifyReply) => {
-    const respuesta = errorToResponse(error);
+  app.setErrorHandler((error: unknown, request, reply: FastifyReply) => {
+    // El oraculo Java lanza ResponseStatusException: Spring responde su cuerpo por defecto
+    // (timestamp, status, error, path) con application/json, sin el mensaje.
+    const ruta = request.url.split('?')[0] ?? request.url;
+    const respuesta = errorToResponse(error, { ruta });
     for (const [nombre, valor] of Object.entries(respuesta.headers)) {
       void reply.header(nombre, valor);
     }
-    return reply.code(respuesta.statusCode).type('application/json; charset=utf-8').send(respuesta.body);
+    const cuerpo =
+      respuesta.body !== undefined && respuesta.statusCode >= 400 && respuesta.statusCode < 500 && 'codigo' in respuesta.body
+        ? cuerpoSpringDefault(respuesta.statusCode, ruta)
+        : respuesta.body;
+    return reply.code(respuesta.statusCode).type('application/json; charset=utf-8').send(cuerpo);
   });
 
   app.get(`${TABLERO_PREFIJO}/diccionario`, async (request) => {

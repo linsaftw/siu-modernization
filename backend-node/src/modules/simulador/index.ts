@@ -12,8 +12,8 @@
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type { ConnectablePool } from '../../platform/db/pool.js';
 import {
-  CONTENT_TYPE_PROBLEM, SimuladorError, conflicto, noAutenticado, problemaDe, problemaInterno, solicitudInvalida,
-  type ProblemaSimulador,
+  CONTENT_TYPE_JSON, CONTENT_TYPE_PROBLEM, SimuladorError, conflicto, cuerpoSpringDefault, noAutenticado,
+  problemaDe, problemaInterno, solicitudInvalida,
 } from './errores.js';
 import {
   leerSolicitudAsignacion, leerSolicitudComision, leerSolicitudDocente, leerSolicitudEscenario,
@@ -38,18 +38,19 @@ const simuladorPlugin: FastifyPluginAsync<SimuladorOpciones> = async (app: Fasti
   const servicio = new SimuladorServicio(opciones.pool);
 
   app.setErrorHandler((error: unknown, request, reply) => {
+    const ruta = rutaDe(request);
     if (error instanceof SimuladorError) {
-      return enviarProblema(reply, problemaDe(error));
+      return enviarError(reply, error, ruta);
     }
     if (esViolacionDeIntegridad(error)) {
-      return enviarProblema(reply, problemaDe(conflicto()));
+      return enviarError(reply, conflicto(), ruta);
     }
     const estado = estadoDeFastify(error);
     if (estado !== undefined && estado >= 400 && estado < 500) {
-      return enviarProblema(reply, problemaDe(solicitudInvalida()));
+      return enviarError(reply, solicitudInvalida(), ruta);
     }
     request.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'unhandled error');
-    return enviarProblema(reply, problemaInterno());
+    return reply.code(500).type(CONTENT_TYPE_PROBLEM).send(problemaInterno(ruta));
   });
 
   function exigirSesion(request: FastifyRequest): void {
@@ -163,6 +164,22 @@ function esViolacionDeIntegridad(error: unknown): boolean {
   return typeof codigo === 'string' && codigo.startsWith('23');
 }
 
-function enviarProblema(reply: FastifyReply, cuerpo: ProblemaSimulador): FastifyReply {
-  return reply.code(cuerpo.status).type(CONTENT_TYPE_PROBLEM).send(cuerpo);
+/** Ruta sin query string: Spring la reporta como instance (ProblemDetail) y path (error por defecto). */
+function rutaDe(request: FastifyRequest): string {
+  const crudo = request.url;
+  const corte = crudo.indexOf('?');
+  return corte >= 0 ? crudo.slice(0, corte) : crudo;
+}
+
+function enviarError(reply: FastifyReply, error: SimuladorError, ruta: string): FastifyReply {
+  // Sin sesion, Java responde el entry point de seguridad: 401 vacio, sin content-type.
+  if (error.estado === 401) {
+    return reply.code(401).send();
+  }
+  if (error.forma === 'spring') {
+    const timestamp = new Date().toISOString();
+    return reply.code(error.estado).type(CONTENT_TYPE_JSON)
+      .send(cuerpoSpringDefault(error, ruta, timestamp));
+  }
+  return reply.code(error.estado).type(CONTENT_TYPE_PROBLEM).send(problemaDe(error, ruta));
 }

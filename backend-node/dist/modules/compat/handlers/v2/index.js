@@ -31,7 +31,7 @@ function construir(op) {
         op,
         estado: 'gap',
         nota: motivo,
-        ejecutar: async () => noImplementado(op, motivo),
+        ejecutar: async (_ctx, req) => noImplementado(op, motivo, req),
     };
 }
 /** Un handler por operacion v2 de operaciones.ts (44). Orden estable: el de operaciones.ts. */

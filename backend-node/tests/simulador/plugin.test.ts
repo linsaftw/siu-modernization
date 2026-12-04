@@ -30,19 +30,20 @@ async function construir(): Promise<FastifyInstance> {
 }
 
 describe('plugin simulador', () => {
-  it('responde 401 problem+json sin sesion', async () => {
+  it('responde 401 vacio sin sesion', async () => {
     const app = await construir();
     try {
       const res = await app.inject({ method: 'GET', url: `${BASE_SIMULADOR}/escenarios` });
       expect(res.statusCode).toBe(401);
-      expect(res.headers['content-type']).toContain('application/problem+json');
-      expect(res.json()).toMatchObject({ status: 401, type: 'about:blank' });
+      // Como Java: el entry point de seguridad responde 401 vacio, sin content-type ni cuerpo.
+      expect(res.headers['content-type']).toBeUndefined();
+      expect(res.body).toBe('');
     } finally {
       await app.close();
     }
   });
 
-  it('responde 400 con campos cuando el cuerpo no cumple las validaciones', async () => {
+  it('responde 400 con cuerpo por defecto de Spring cuando el cuerpo no cumple las validaciones', async () => {
     const app = await construir();
     try {
       const res = await app.inject({
@@ -50,10 +51,12 @@ describe('plugin simulador', () => {
         headers: { 'x-sesion-test': 'si' }, payload: {},
       });
       expect(res.statusCode).toBe(400);
+      // Cuerpo por defecto de Spring (MethodArgumentNotValidException): application/json, sin campos.
+      expect(res.headers['content-type']).toContain('application/json');
       expect(res.json()).toMatchObject({
-        status: 400,
-        campos: ['institucion', 'periodo', 'nombre', 'semanasDictado', 'costoHoraReferencia'],
+        status: 400, error: 'Bad Request', path: `${BASE_SIMULADOR}/escenarios`,
       });
+      expect(res.json()).not.toHaveProperty('campos');
     } finally {
       await app.close();
     }

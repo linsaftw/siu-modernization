@@ -1,4 +1,4 @@
-import { CONTENT_TYPE_PROBLEM, PreinscripcionError, errorValidacion, conflictoDeIntegridad, noAutenticada, noEncontrada, problemaDe, } from './errores.js';
+import { CONTENT_TYPE_JSON, CONTENT_TYPE_PROBLEM, cuerpoPorDefecto, errorPorDefecto, PreinscripcionError, errorValidacion, conflictoDeIntegridad, noAutenticada, noEncontrada, problemaDe, } from './errores.js';
 import { ServicioPreinscripcion } from './servicio.js';
 import { ReglasCampos, pasoDesdeClave } from './reglas.js';
 export const BASE_PREINSCRIPCION = '/api/demo/v1/preinscripcion/borradores';
@@ -11,17 +11,17 @@ const preinscripcionPlugin = async (app, opciones) => {
     const servicio = new ServicioPreinscripcion(opciones.pool, reglas, ahora);
     app.setErrorHandler((error, request, reply) => {
         if (error instanceof PreinscripcionError) {
-            return enviarProblema(reply, error);
+            return enviarProblema(reply, request, error);
         }
         if (isIntegridad(error)) {
-            return enviarProblema(reply, conflictoDeIntegridad());
+            return enviarProblema(reply, request, conflictoDeIntegridad());
         }
         const estado = statusDeFastify(error);
         if (estado !== undefined && estado >= 400 && estado < 500) {
-            return enviarProblema(reply, errorValidacion());
+            return enviarProblema(reply, request, errorPorDefecto(estado));
         }
         request.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'unhandled error');
-        return enviarProblema(reply, new PreinscripcionError(500, 'Internal Server Error', 'An unexpected error occurred'));
+        return enviarProblema(reply, request, errorPorDefecto(500));
     });
     function titular(request) {
         const quien = opciones.resolveTitular(request);
@@ -141,7 +141,12 @@ function statusDeFastify(error) {
     }
     return undefined;
 }
-function enviarProblema(reply, error) {
-    return reply.code(error.estado).type(CONTENT_TYPE_PROBLEM).send(problemaDe(error));
+function enviarProblema(reply, request, error) {
+    const path = request.url.split('?')[0] ?? request.url;
+    if (error.porDefecto) {
+        // Spring responde application/json sin charset: se envia el texto con la cabecera exacta.
+        return reply.code(error.estado).header('content-type', CONTENT_TYPE_JSON).send(Buffer.from(JSON.stringify(cuerpoPorDefecto(error, path))));
+    }
+    return reply.code(error.estado).type(CONTENT_TYPE_PROBLEM).send(problemaDe(error, path));
 }
 //# sourceMappingURL=index.js.map

@@ -13,6 +13,8 @@ import type { PropuestasStore } from '../../store/propuestasStore.js';
 export type EstadoHandlerV2 = 'real' | 'parcial' | 'gap';
 
 export interface SolicitudV2 {
+  /** Ruta real sin query (campo `instance` de los errores, como en el oraculo). */
+  readonly ruta: string;
   readonly params: Readonly<Record<string, string>>;
   readonly query: Readonly<Record<string, string | undefined>>;
   readonly body: unknown;
@@ -26,8 +28,8 @@ export interface ContextoV2 {
 
 export type RespuestaV2 =
   | { readonly status: 200; readonly body: unknown }
-  | { readonly status: 204 }
-  | { readonly status: 400 | 403 | 404 | 405 | 500 | 501; readonly body: unknown };
+  | { readonly status: 201 | 204 }
+  | { readonly status: 400 | 403 | 404 | 405 | 409 | 412 | 500 | 501; readonly body: unknown };
 
 export interface HandlerV2 {
   readonly op: OperacionCompat;

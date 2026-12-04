@@ -3,7 +3,7 @@
  * DatosSinteticosAlumnos; licencias de ControladorInscripcionesGuarani). Datos SINTETICOS y deterministas.
  * Forma: docs/inventory/specs/guarani_v2.json. No son alumnos ni movimientos reales.
  */
-import { toProblemDetail } from '../../../../platform/http/errors.js';
+import { problemaV2 } from './compartido-v2.js';
 import type { OperacionCompat } from '../../operaciones.js';
 import type { RespuestaV2, SolicitudV2 } from './tipos.js';
 import type { ContextoV2 } from './tipos.js';
@@ -132,10 +132,9 @@ const pasivosCriterio: Criterio = (f, h) =>
   (enRango(f, String(h['fecha_pasivo'])) || enRango(f, String(h['fecha_activo']))) && motivoOk(f, h);
 
 /** Error de parametros: 400 con codigo COMPAT_PARAMETROS_INVALIDOS, como el oraculo Java. */
-function invalido(op: OperacionCompat, e: unknown): RespuestaV2 {
+function invalido(req: SolicitudV2, e: unknown): RespuestaV2 {
   if (!(e instanceof ParametroInvalido)) throw e;
-  const cuerpo = toProblemDetail(400, 'COMPAT_PARAMETROS_INVALIDOS', `${op.ruta}: ${e.message}`);
-  return { status: 400, body: cuerpo };
+  return { status: 400, body: problemaV2(400, 'COMPAT_PARAMETROS_INVALIDOS', e.message, req) };
 }
 
 function lista(
@@ -143,11 +142,11 @@ function lista(
   criterio: Criterio,
   conMotivo: boolean,
 ): (ctx: ContextoV2, req: SolicitudV2, op: OperacionCompat) => Promise<RespuestaV2> {
-  return async (_ctx, req, op) => {
+  return async (_ctx, req) => {
     try {
       return { status: 200, body: filtrarLista(lista, filtros(req.query, conMotivo), criterio) };
     } catch (e) {
-      return invalido(op, e);
+      return invalido(req, e);
     }
   };
 }

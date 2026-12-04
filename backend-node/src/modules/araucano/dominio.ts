@@ -221,8 +221,10 @@ export function exigirLayoutAutorizado(layoutAutorizado: boolean): void {
     throw new AraucanoError(
       409,
       CODIGOS_ERROR.LAYOUT_NO_VERIFICADO,
-      'El layout real de Araucano no está verificado; no se genera archivo oficial.',
-      'Obtener el layout autorizado por la institución antes de exportar.',
+      'El layout de los archivos 0, 1, 2, 3 y 13 no está verificado contra el manual vigente de SIU-Araucano',
+      'Aportar el manual o una muestra autorizada de la versión vigente (ver docs/swarm/araucano-requests.md). ' +
+        'Para demo sintética local, activar araucano.export.permitir-layout-provisional=true: ' +
+        'la salida es PROVISIONAL-V0 y no es apta para Araucano real.',
     );
   }
 }

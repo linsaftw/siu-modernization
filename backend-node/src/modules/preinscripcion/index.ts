@@ -12,7 +12,10 @@
 import type { FastifyInstance, FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify';
 import type { ConnectablePool } from '../../platform/db/pool.js';
 import {
+  CONTENT_TYPE_JSON,
   CONTENT_TYPE_PROBLEM,
+  cuerpoPorDefecto,
+  errorPorDefecto,
   PreinscripcionError,
   errorValidacion,
   conflictoDeIntegridad,
@@ -44,17 +47,17 @@ const preinscripcionPlugin: FastifyPluginAsync<PreinscripcionOpciones> = async (
 
   app.setErrorHandler((error: unknown, request, reply) => {
     if (error instanceof PreinscripcionError) {
-      return enviarProblema(reply, error);
+      return enviarProblema(reply, request, error);
     }
     if (isIntegridad(error)) {
-      return enviarProblema(reply, conflictoDeIntegridad());
+      return enviarProblema(reply, request, conflictoDeIntegridad());
     }
     const estado = statusDeFastify(error);
     if (estado !== undefined && estado >= 400 && estado < 500) {
-      return enviarProblema(reply, errorValidacion());
+      return enviarProblema(reply, request, errorPorDefecto(estado));
     }
     request.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'unhandled error');
-    return enviarProblema(reply, new PreinscripcionError(500, 'Internal Server Error', 'An unexpected error occurred'));
+    return enviarProblema(reply, request, errorPorDefecto(500));
   });
 
   function titular(request: FastifyRequest): string {
@@ -196,6 +199,11 @@ function statusDeFastify(error: unknown): number | undefined {
   return undefined;
 }
 
-function enviarProblema(reply: FastifyReply, error: PreinscripcionError) {
-  return reply.code(error.estado).type(CONTENT_TYPE_PROBLEM).send(problemaDe(error));
+function enviarProblema(reply: FastifyReply, request: FastifyRequest, error: PreinscripcionError) {
+  const path = request.url.split('?')[0] ?? request.url;
+  if (error.porDefecto) {
+    // Spring responde application/json sin charset: se envia el texto con la cabecera exacta.
+    return reply.code(error.estado).header('content-type', CONTENT_TYPE_JSON).send(Buffer.from(JSON.stringify(cuerpoPorDefecto(error, path))));
+  }
+  return reply.code(error.estado).type(CONTENT_TYPE_PROBLEM).send(problemaDe(error, path));
 }

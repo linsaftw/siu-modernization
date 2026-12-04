@@ -4,7 +4,7 @@
  * Un int primitivo ausente vale 0 (como en Java); por eso semanasDictado y cupoMaximo fallan si faltan.
  */
 import { Dec } from './decimal.js';
-import { solicitudInvalida, validacion } from './errores.js';
+import { solicitudInvalida, uuidInvalido, validacion } from './errores.js';
 import {
   TIPOS_RESTRICCION, type SolicitudAsignacion, type SolicitudComision, type SolicitudDocente,
   type SolicitudEscenario, type SolicitudRestriccion, type TipoRestriccion,
@@ -182,10 +182,10 @@ export function leerSolicitudRestriccion(body: unknown): SolicitudRestriccion {
   return { tipo, materia, valor: confirmado(valor) };
 }
 
-/** UUID de ruta. Invalido = 400 (como MethodArgumentTypeMismatch en Spring). */
+/** UUID de ruta. Invalido = 400 con detail de UUID.fromString (como MethodArgumentTypeMismatch en Spring). */
 export function uuidDeRuta(valor: string): string {
   if (!PATRON_UUID.test(valor)) {
-    throw solicitudInvalida();
+    throw uuidInvalido(valor);
   }
   return valor;
 }

@@ -1,4 +1,4 @@
-import { InscripcionError, CONTENT_TYPE_PROBLEM, cabecerasDe, errorValidacion, problemaDe } from './errores.js';
+import { CONTENT_TYPE_JSON, CONTENT_TYPE_PROBLEM, InscripcionError, cabecerasDe, cuerpoPorDefecto, errorPorDefecto, errorValidacion, problemaDe, } from './errores.js';
 import { ServicioInscripcion } from './servicio.js';
 import { formatoIsoInstant } from './recibo.js';
 export const BASE_INSCRIPCION = '/api/demo/v1/inscripcion';
@@ -19,14 +19,14 @@ const inscripcionPlugin = async (app, opciones) => {
     const servicio = new ServicioInscripcion(opciones.pool);
     app.setErrorHandler((error, request, reply) => {
         if (error instanceof InscripcionError) {
-            return enviarProblema(reply, error);
+            return enviarProblema(reply, request, error);
         }
         const estado = statusDeFastify(error);
         if (estado !== undefined && estado >= 400 && estado < 500) {
-            return enviarProblema(reply, errorValidacion());
+            return enviarProblema(reply, request, errorPorDefecto(estado));
         }
         request.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'unhandled error');
-        return enviarProblema(reply, new InscripcionError(500, 'Internal Server Error', 'An unexpected error occurred'));
+        return enviarProblema(reply, request, errorPorDefecto(500));
     });
     function identidad(request) {
         const quien = opciones.resolveIdentidad(request);
@@ -158,11 +158,16 @@ function statusDeFastify(error) {
     }
     return undefined;
 }
-function enviarProblema(reply, error) {
+function enviarProblema(reply, request, error) {
     for (const [nombre, valor] of Object.entries(cabecerasDe(error))) {
         void reply.header(nombre, valor);
     }
-    return reply.code(error.estado).type(CONTENT_TYPE_PROBLEM).send(problemaDe(error));
+    const path = request.url.split('?')[0] ?? request.url;
+    if (error.porDefecto) {
+        // Spring responde application/json sin charset: se envia el texto con la cabecera exacta.
+        return reply.code(error.estado).header('content-type', CONTENT_TYPE_JSON).send(Buffer.from(JSON.stringify(cuerpoPorDefecto(error, path))));
+    }
+    return reply.code(error.estado).type(CONTENT_TYPE_PROBLEM).send(problemaDe(error, path));
 }
 function inscripcionDto(r) {
     return {

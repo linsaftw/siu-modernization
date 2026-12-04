@@ -29,7 +29,7 @@ function ctx(filas: readonly PropuestaCompat[] = SEMILLA): ContextoV2 {
 }
 
 function sol(params: Record<string, string> = {}, body: unknown = null): SolicitudV2 {
-  return { params, query: {}, body };
+  return { ruta: '/guarani/rest/v2/test', params, query: {}, body };
 }
 
 function handler(ruta: string, metodo: string) {
@@ -68,15 +68,32 @@ describe('compat v2: GAP explicito, nunca 2xx', () => {
     expect(gaps.length).toBeGreaterThan(0);
     for (const h of gaps) {
       const r = await h.ejecutar(ctx(), sol({ alumno: 'x', id_curso: 'x', id_comision: 'x', id_convocatoria: 'x', id_inscripcion: 'x', id_preinscripcion: 'x', persona: 'x', id_docente: 'x', id_plan_version: 'x', certificado: 'x' }, {}));
-      expect(r.status, `${h.op.metodo} ${h.op.ruta}`).toBe(501);
-      expect((r as { body?: unknown }).body).toMatchObject({ title: 'COMPAT_NO_IMPLEMENTADO', status: 501 });
+      // Validacion-only (notificaciones, morosos): con cuerpo invalido responde 400 de v1; nunca 2xx.
+      const validacion = h.op.ruta.endsWith('/notificaciones-pagos') || h.op.ruta.endsWith('/morosos');
+      if (validacion) {
+        expect(r.status, `${h.op.metodo} ${h.op.ruta}`).toBe(400);
+        expect((r as { body?: unknown }).body).toMatchObject({ status: 400 });
+      } else {
+        expect(r.status, `${h.op.metodo} ${h.op.ruta}`).toBe(501);
+        expect((r as { body?: unknown }).body).toMatchObject({ codigo: 'COMPAT_NO_IMPLEMENTADO', status: 501 });
+      }
     }
   });
 
-  it('las escrituras v2 no gap ni simuladas: ninguna escritura devuelve 2xx sin persistencia', () => {
+  it('las escrituras v2 no gap ni simuladas: solo las que persisten en compat_cursos o overlay v1 son parcial', () => {
+    // Lista explicita: cualquier escritura nueva debe agregarse aqui con su persistencia verificada.
+    const PERSISTIDAS = new Set([
+      'POST /guarani/rest/v2/cursos',
+      'PUT /guarani/rest/v2/cursos/{id_curso}',
+      'DELETE /guarani/rest/v2/cursos/{id_curso}',
+      'PUT /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}',
+      'DELETE /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}',
+      'PUT /guarani/rest/v2/convocatorias/{id_convocatoria}',
+    ]);
     const escrituras = HANDLERS_V2.filter((h) => h.op.metodo !== 'GET');
     for (const h of escrituras) {
-      expect(h.estado, `${h.op.metodo} ${h.op.ruta}`).toBe('gap');
+      const clave = `${h.op.metodo} ${h.op.ruta}`;
+      expect(h.estado, clave).toBe(PERSISTIDAS.has(clave) ? 'parcial' : 'gap');
     }
   });
 
@@ -112,6 +129,6 @@ describe('compat v2: operaciones reales', () => {
     expect(ok).toEqual({ status: 200, body: SEMILLA[0]?.datos });
     const no = await h.ejecutar(ctx(), sol({ id_propuesta: 'P-999' }));
     expect(no.status).toBe(404);
-    expect((no as { body?: unknown }).body).toMatchObject({ title: 'COMPAT_RECURSO_NO_ENCONTRADO', status: 404 });
+    expect((no as { body?: unknown }).body).toMatchObject({ codigo: 'COMPAT_NO_ENCONTRADO', detail: 'El recurso no existe en la demo sintetica.', status: 404 });
   });
 });

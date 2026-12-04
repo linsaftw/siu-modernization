@@ -86,13 +86,14 @@ describe('deteccion de bloqueo (esBloqueo)', () => {
 });
 
 describe('forma de error HTTP (ProblemDetail, como InscripcionErrores.java)', () => {
-  it('problemaDe emite title = codigo, detail = mensaje y propiedad codigo', () => {
-    const p = problemaDe(new InscripcionError(409, 'ya_inscripto', 'El alumno ya tiene una inscripcion activa en esta oferta.'));
+  it('problemaDe emite detail, instance, status, title = codigo y propiedad codigo, sin type', () => {
+    const p = problemaDe(new InscripcionError(409, 'ya_inscripto', 'El alumno ya tiene una inscripcion activa en esta oferta.'), '/api/demo/v1/inscripcion/solicitudes');
+    expect(Object.keys(p)).toEqual(['detail', 'instance', 'status', 'title', 'codigo']);
     expect(p).toEqual({
-      type: 'about:blank',
-      title: 'ya_inscripto',
-      status: 409,
       detail: 'El alumno ya tiene una inscripcion activa en esta oferta.',
+      instance: '/api/demo/v1/inscripcion/solicitudes',
+      status: 409,
+      title: 'ya_inscripto',
       codigo: 'ya_inscripto',
     });
   });
@@ -134,8 +135,10 @@ describe('plugin inscripcion: validaciones previas a la base', () => {
       headers: { 'idempotency-key': 'clave-1' },
       payload: { ofertaId: '   ' },
     });
+    // Spring sin handler en InscripcionErrores: error por defecto {timestamp, status, error, path}.
     expect(res.statusCode).toBe(400);
-    expect(res.json()).toMatchObject({ title: 'Bad Request', detail: 'Invalid request content.' });
+    expect(res.headers['content-type']).toBe('application/json');
+    expect(res.json()).toMatchObject({ status: 400, error: 'Bad Request', path: `${BASE_INSCRIPCION}/solicitudes` });
     await app.close();
   });
 

@@ -129,7 +129,7 @@ const compatPlugin: FastifyPluginAsync<CompatOpciones> = async (app: FastifyInst
       const respuesta = await withTransaction(opciones.pool, (tx) =>
         h2.ejecutar(
           { tenantId: opciones.tenantId, tx, propuestas } satisfies ContextoV2,
-          { params: extraerParametros(op.ruta, ruta), query: consultaDe(request.query), body: request.body },
+          { ruta, params: extraerParametros(op.ruta, ruta), query: consultaDe(request.query), body: request.body },
         ),
       );
       if (!('body' in respuesta) || respuesta.body === null) {

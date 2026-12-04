@@ -4,7 +4,7 @@
  * Un int primitivo ausente vale 0 (como en Java); por eso semanasDictado y cupoMaximo fallan si faltan.
  */
 import { Dec } from './decimal.js';
-import { solicitudInvalida, validacion } from './errores.js';
+import { solicitudInvalida, uuidInvalido, validacion } from './errores.js';
 import { TIPOS_RESTRICCION, } from './modelo.js';
 const PATRON_DECIMAL = /^([+-]?)(\d+)(?:\.(\d+))?$/;
 const PATRON_UUID = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$/;
@@ -152,10 +152,10 @@ export function leerSolicitudRestriccion(body) {
     v.cerrar();
     return { tipo, materia, valor: confirmado(valor) };
 }
-/** UUID de ruta. Invalido = 400 (como MethodArgumentTypeMismatch en Spring). */
+/** UUID de ruta. Invalido = 400 con detail de UUID.fromString (como MethodArgumentTypeMismatch en Spring). */
 export function uuidDeRuta(valor) {
     if (!PATRON_UUID.test(valor)) {
-        throw solicitudInvalida();
+        throw uuidInvalido(valor);
     }
     return valor;
 }

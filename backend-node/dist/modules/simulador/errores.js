@@ -1,9 +1,15 @@
 /**
  * Errores del simulador (port de SimuladorNoEncontradoException, SimuladorManejadorErrores y los
- * errores de Spring que el controlador Java deja pasar). Respuesta RFC 9457 application/problem+json
- * con type about:blank, title (frase del status), status, detail y campos[] en validacion.
+ * errores de Spring que el controlador Java deja pasar).
+ *
+ * Dos formas, segun el origen en Java:
+ *  - 'problem': ProblemDetail (application/problem+json) con title, status, detail e instance; sin type
+ *    (Spring omite about:blank). Lo producen IllegalArgumentException, 404 de no encontrado, 409 e UUID invalido.
+ *  - 'spring': cuerpo por defecto de Spring Boot (application/json) {timestamp, status, error, path}.
+ *    Lo producen MethodArgumentNotValidException (@Valid) y cuerpo ilegible (HttpMessageNotReadable).
  */
 export const CONTENT_TYPE_PROBLEM = 'application/problem+json';
+export const CONTENT_TYPE_JSON = 'application/json';
 const FRASES = {
     400: 'Bad Request',
     401: 'Unauthorized',
@@ -13,11 +19,14 @@ const FRASES = {
 };
 export class SimuladorError extends Error {
     estado;
+    forma;
+    /** Campos invalidos: solo para diagnostico interno; Spring no los expone en el cuerpo. */
     campos;
-    constructor(estado, mensaje, campos) {
+    constructor(estado, mensaje, forma = 'problem', campos) {
         super(mensaje);
         this.name = 'SimuladorError';
         this.estado = estado;
+        this.forma = forma;
         this.campos = campos;
     }
 }
@@ -29,13 +38,17 @@ export function noEncontrado(recurso, id) {
 export function reglaInvalida(mensaje) {
     return new SimuladorError(400, mensaje);
 }
-/** Equivalente a MethodArgumentNotValidException / cuerpo ilegible: 400 con campos. */
+/** Equivalente a MethodArgumentNotValidException: cuerpo por defecto de Spring (sin campos). */
 export function validacion(campos) {
-    return new SimuladorError(400, 'La solicitud no cumple las validaciones.', [...new Set(campos)]);
+    return new SimuladorError(400, 'La solicitud no cumple las validaciones.', 'spring', [...new Set(campos)]);
 }
-/** 400 por cuerpo ilegible o parametro de ruta/query con tipo invalido. */
+/** Cuerpo ilegible (HttpMessageNotReadableException): cuerpo por defecto de Spring. */
 export function solicitudInvalida() {
-    return new SimuladorError(400, 'La solicitud no se pudo leer o contiene un parametro invalido.');
+    return new SimuladorError(400, 'La solicitud no se pudo leer o contiene un parametro invalido.', 'spring');
+}
+/** UUID de ruta invalido: MethodArgumentTypeMismatch con la causa de UUID.fromString como detail. */
+export function uuidInvalido(valor) {
+    return new SimuladorError(400, `Invalid UUID string: ${valor}`);
 }
 /** 409 por violacion de integridad (SQLSTATE clase 23), como DataIntegrityViolationException. */
 export function conflicto() {
@@ -45,22 +58,25 @@ export function conflicto() {
 export function noAutenticado() {
     return new SimuladorError(401, 'Se requiere sesion autenticada.');
 }
-export function problemaDe(error) {
+export function problemaDe(error, instance) {
     const base = {
-        type: 'about:blank',
         title: FRASES[error.estado] ?? 'Error',
         status: error.estado,
         detail: error.message,
     };
-    return error.campos === undefined ? base : { ...base, campos: error.campos };
+    return instance === undefined ? base : { ...base, instance };
+}
+/** Cuerpo por defecto de Spring Boot (BasicErrorController). El timestamp lo pone el llamador. */
+export function cuerpoSpringDefault(error, path, timestamp) {
+    return { timestamp, status: error.estado, error: FRASES[error.estado] ?? 'Error', path };
 }
 /** 500 generico, sin detalle interno (como el handler por defecto de Spring). */
-export function problemaInterno() {
-    return {
-        type: 'about:blank',
+export function problemaInterno(instance) {
+    const base = {
         title: FRASES[500] ?? 'Internal Server Error',
         status: 500,
         detail: 'An unexpected error occurred',
     };
+    return instance === undefined ? base : { ...base, instance };
 }
 //# sourceMappingURL=errores.js.map

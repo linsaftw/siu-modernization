@@ -1,10 +1,10 @@
 import { certificadoAlumno } from '../certificados.js';
 import { crearHandlersInscripciones } from '../v1/inscripciones.js';
-import { actividadesPlanVersion, listarPlanesVersiones } from '../v1/propuestas.js';
-import { alumnosDeCurso, docentesDeComision, listarComisiones, listarCursos, obtenerComision, obtenerCurso, ofertaCursos } from '../v1/cursos.js';
+import { actividadesPlanVersion, listarPlanesVersiones, morosos, notificacionesPagos } from '../v1/propuestas.js';
+import { actualizarCurso, alumnosDeCurso, asignarComision, borrarCurso, crearCurso, docentesDeComision, listarComisiones, listarCursos, obtenerComision, obtenerCurso, ofertaCursos, quitarComision, } from '../v1/cursos.js';
 import { agendaPersona, comisionesDeDocente, datosAnalitico, datosPersonales, listarAlumnos, listarDocentes, listarPersonas, mesasDeDocente, obtenerDocente, } from '../v1/personas.js';
-import { noEncontrado as noEncontradoOp, parametro } from './compartido-v2.js';
-import { desdeV1 } from './adaptadorV1.js';
+import { noEncontrado, parametro } from './compartido-v2.js';
+import { desdeV1, escrituraV1, validacionV1 } from './adaptadorV1.js';
 import { definicionesAlumnosV2 } from './alumnosV2.js';
 /** Overlay de convocatorias compartido por las lecturas v2 (sin escrituras v2). Las escrituras v1 usan su propio overlay. */
 const OVERLAY_V2 = new Map();
@@ -22,7 +22,7 @@ const info = {
     nota: 'schema info opcional; version Guarani no verificada, solo api_version y nombre demo',
     ejecutar: async () => ({
         status: 200,
-        body: { nombre: 'Campus Abierto Demo (compat v2 sintetica)', api_version: 'v2' },
+        body: { nombre: 'Campus Abierto Demo (compat Guarani sintetica)', version: 'demo', api_version: '2', api_major: '2', api_minor: '0' },
     }),
 };
 const propuestasListar = {
@@ -36,13 +36,13 @@ const propuestasListar = {
 const propuestaPorId = {
     estado: 'parcial',
     nota: 'devuelve datos sembrados; forma Propuesta del spec no validada campo a campo',
-    ejecutar: async (ctx, req, op) => {
+    ejecutar: async (ctx, req) => {
         const id = parametro(req.params, 'id_propuesta');
         if (id === undefined)
-            return noEncontradoOp(op, 'id_propuesta vacio');
+            return noEncontrado(req);
         const fila = await ctx.propuestas.obtener(ctx.tx, ctx.tenantId, id);
         if (fila === undefined)
-            return noEncontradoOp(op, `propuesta ${id} inexistente`);
+            return noEncontrado(req);
         return { status: 200, body: fila.datos };
     },
 };
@@ -88,6 +88,17 @@ const DEFINICIONES = {
     'GET /guarani/rest/v2/planes-versiones/{id_plan_version}/actividades': reusada(actividadesPlanVersion),
     'GET /guarani/rest/v2/preinscriptos': reusada(h('listarPreinscriptos'), NOTA_INSC),
     'GET /guarani/rest/v2/preinscriptos/{id_preinscripcion}/agenda': reusada(h('agendaPreinscripto'), NOTA_INSC),
+    // Escrituras: cursos y comisiones persisten en compat_cursos (mismo store que v1).
+    'POST /guarani/rest/v2/cursos': { estado: 'parcial', nota: `${NOTA_V1}; alta persistida en compat_cursos`, ejecutar: escrituraV1(crearCurso) },
+    'PUT /guarani/rest/v2/cursos/{id_curso}': { estado: 'parcial', nota: `${NOTA_V1}; actualizacion persistida en compat_cursos`, ejecutar: escrituraV1(actualizarCurso) },
+    'DELETE /guarani/rest/v2/cursos/{id_curso}': { estado: 'parcial', nota: `${NOTA_V1}; baja persistida en compat_cursos`, ejecutar: escrituraV1(borrarCurso) },
+    'PUT /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}': { estado: 'parcial', nota: `${NOTA_V1}; asignacion persistida en compat_cursos`, ejecutar: escrituraV1(asignarComision) },
+    'DELETE /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}': { estado: 'parcial', nota: `${NOTA_V1}; quita persistida en compat_cursos`, ejecutar: escrituraV1(quitarComision) },
+    // Escritura en overlay de convocatorias (proceso), igual que el v1 de Node.
+    'PUT /guarani/rest/v2/convocatorias/{id_convocatoria}': { estado: 'parcial', nota: `${NOTA_INSC}; efecto en overlay de proceso`, ejecutar: escrituraV1(h('actualizarConvocatoria')) },
+    // Solo validacion: el v1 no persiste; un exito queda 501 (no 2xx sin efecto).
+    'POST /guarani/rest/v2/notificaciones-pagos': { estado: 'gap', nota: 'validacion de notificaciones; sin persistencia idempotente', ejecutar: validacionV1(notificacionesPagos, 'notificaciones de pago sin persistencia idempotente') },
+    'POST /guarani/rest/v2/morosos': { estado: 'gap', nota: 'validacion de morosos; sin fuente del proceso', ejecutar: validacionV1(morosos, 'morosos sin fuente del proceso') },
 };
 export function definicionReal(op) {
     return DEFINICIONES[`${op.metodo} ${op.ruta}`];

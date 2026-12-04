@@ -42,25 +42,27 @@ export function errorSolicitudInvalida() {
 export function errorDuplicadoConcurrente() {
     return new NotasError(409, 'DUPLICADO_CONCURRENTE', 'El recurso ya existe: otro pedido lo creo a la vez.');
 }
-export function problemaDe(error) {
+/** `instance` es el path de la solicitud (Spring lo completa con la URI sin query string). */
+export function problemaDe(error, instance) {
     const generico = error.codigo === 'DUPLICADO_CONCURRENTE' || error.codigo === 'VALIDACION'
         || error.codigo === 'SOLICITUD_INVALIDA';
     const base = {
-        type: generico ? 'about:blank' : `urn:demo:notas:${error.codigo.toLowerCase().replace(/_/g, '-')}`,
-        title: FRASES[error.estado] ?? 'Error',
-        status: error.estado,
         detail: error.message,
+        instance,
+        status: error.estado,
+        title: FRASES[error.estado] ?? 'Error',
+        ...(generico ? {} : { type: `urn:demo:notas:${error.codigo.toLowerCase().replace(/_/g, '-')}` }),
         codigo: error.codigo,
     };
     return error.campos === undefined ? base : { ...base, campos: error.campos };
 }
 /** Problema generico 500 sin codigo de negocio (como el handler por defecto de Spring). */
-export function problemaInterno() {
+export function problemaInterno(instance) {
     return {
-        type: 'about:blank',
-        title: FRASES[500] ?? 'Internal Server Error',
-        status: 500,
         detail: 'An unexpected error occurred',
+        instance,
+        status: 500,
+        title: FRASES[500] ?? 'Internal Server Error',
         codigo: 'INTERNAL_SERVER_ERROR',
     };
 }

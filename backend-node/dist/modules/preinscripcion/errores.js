@@ -1,21 +1,29 @@
 /**
  * Errores del modulo preinscripcion (port de PreinscripcionErrores.java y de
- * PreinscripcionControladorAdvice.java). Respuesta problem+json con type/title/status/detail y las
+ * PreinscripcionControladorAdvice.java). Respuesta ProblemDetail de Spring: detail, instance
+ * (path de la solicitud), status, title, sin `type` (Spring omite about:blank) y las
  * propiedades extra del baseline: versionActual (409) y errores (422).
+ *
+ * Los 400 de framework (cuerpo ilegible, UUID de path, @Valid) no tienen handler en el advice
+ * Java: Spring responde su error por defecto {timestamp, status, error, path}, application/json.
  *
  * Mismo 404 para inexistente y ajeno: no se revela si el borrador existe.
  */
+import { STATUS_CODES } from 'node:http';
 export const CONTENT_TYPE_PROBLEM = 'application/problem+json';
+export const CONTENT_TYPE_JSON = 'application/json';
 export class PreinscripcionError extends Error {
     estado;
     titulo;
     extra;
-    constructor(estado, titulo, mensaje, extra = {}) {
+    porDefecto;
+    constructor(estado, titulo, mensaje, extra = {}, porDefecto = false) {
         super(mensaje);
         this.name = 'PreinscripcionError';
         this.estado = estado;
         this.titulo = titulo;
         this.extra = extra;
+        this.porDefecto = porDefecto;
     }
 }
 export function noAutenticada() {
@@ -38,17 +46,30 @@ export function conflictoDeIntegridad() {
 export function validacion(errores) {
     return new PreinscripcionError(422, 'Datos inválidos', 'Hay campos con errores.', { errores });
 }
-/** 400 de validacion de cuerpo o path, con la forma que emite Spring. */
+/** 400 de framework (cuerpo, UUID de path, @Valid): error por defecto de Spring. */
 export function errorValidacion() {
-    return new PreinscripcionError(400, 'Bad Request', 'Invalid request content.');
+    return new PreinscripcionError(400, 'Bad Request', 'Invalid request content.', {}, true);
 }
-export function problemaDe(error) {
+/** Error de framework sin handler: error por defecto de Spring con el status recibido. */
+export function errorPorDefecto(estado) {
+    return new PreinscripcionError(estado, STATUS_CODES[estado] ?? 'Error', 'Error por defecto', {}, true);
+}
+/** `instance` es el path de la solicitud (sin query), como lo completa Spring. */
+export function problemaDe(error, instance) {
     return {
-        type: 'about:blank',
-        title: error.titulo,
-        status: error.estado,
         detail: error.message,
+        instance,
+        status: error.estado,
+        title: error.titulo,
         ...error.extra,
+    };
+}
+export function cuerpoPorDefecto(error, path) {
+    return {
+        timestamp: new Date().toISOString(),
+        status: error.estado,
+        error: error.titulo,
+        path,
     };
 }
 //# sourceMappingURL=errores.js.map
