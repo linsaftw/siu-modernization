@@ -1,0 +1,106 @@
+# Demo stack: PostgreSQL 17 + backend (Spring Boot) + web (SPA + BFF nginx).
+# Production-like defaults. Local development overrides live in docker-compose.dev.yml.
+# Secrets come only from the environment (.env, never committed; see .env.example).
+# Every image is pinned by tag and digest. Only loopback ports are published.
+
+name: siu-demo
+
+services:
+  db:
+    image: postgres:17.12-alpine3.23@sha256:57a828ad76b719bbed499fc30f71754bbe37d78c8c4c990a1a2096380b8d7ca5
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      POSTGRES_DB: ${DEMO_DB_NAME:-campus_demo}
+      POSTGRES_USER: ${DEMO_DB_USER:-campus}
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?define DEMO_DB_PASSWORD in .env (make env creates it)}
+      TZ: UTC
+    volumes:
+      - demo-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\" -h 127.0.0.1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+    logging: &json-logs
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: siu-demo-backend:local
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${DEMO_PROFILE:-demo}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DEMO_DB_NAME:-campus_demo}
+      SPRING_DATASOURCE_USERNAME: ${DEMO_DB_USER:-campus}
+      SPRING_DATASOURCE_PASSWORD: ${DEMO_DB_PASSWORD:?define DEMO_DB_PASSWORD in .env}
+      # Structured (ECS JSON) logs, no personal data is logged by the infra layer.
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      # Actuator: health probes, info, metrics (Micrometer) and prometheus scrape (needs registry dependency, see docs/swarm/infra-requests.md).
+      MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,metrics,prometheus
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+      MANAGEMENT_ENDPOINT_HEALTH_SHOW_DETAILS: never
+      MANAGEMENT_INFO_ENV_ENABLED: "false"
+      SERVER_SHUTDOWN: graceful
+      SPRING_LIFECYCLE_TIMEOUT_PER_SHUTDOWN_PHASE: 20s
+    healthcheck:
+      test:
+        - CMD
+        - bash
+        - -c
+        - "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health/readiness HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && head -n1 <&3 | grep -q ' 200 '"
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "127.0.0.1:${DEMO_APP_PORT:-8080}:8080"
+    logging: *json-logs
+
+  web:
+    build:
+      context: .
+      dockerfile: deploy/frontend.Dockerfile
+    image: siu-demo-web:local
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "-", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+      - /var/cache/nginx:size=32m
+      - /var/run:size=1m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - "127.0.0.1:${DEMO_WEB_PORT:-8088}:8080"
+    logging: *json-logs
+
+volumes:
+  demo-db:
+    name: siu-demo-db
