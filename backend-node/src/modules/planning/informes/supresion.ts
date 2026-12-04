@@ -27,11 +27,14 @@ export function suprimirCeldas(celdas: readonly Celda[], k: number = K_SUPRESION
       : { etiqueta: c.etiqueta, n: c.n, motivo: 'PUBLICADA' },
   );
   if (suprimidas === 1) {
+    // Complementaria solo si la candidata (la publicada mas pequena) supera k.
+    // Con n == k la celda ya es publicable y no se suprime (ver docs/node/test-map-planning.md).
     let mejor = -1;
     resultado.forEach((c, i) => {
       if (c.n !== null && (mejor === -1 || c.n < (resultado[mejor]?.n ?? Infinity))) mejor = i;
     });
-    if (mejor >= 0) {
+    const candidata = mejor >= 0 ? resultado[mejor]?.n ?? null : null;
+    if (mejor >= 0 && candidata !== null && candidata > k) {
       const actual = resultado[mejor];
       if (actual) resultado[mejor] = { etiqueta: actual.etiqueta, n: null, motivo: 'COMPLEMENTARIA' };
       suprimidas += 1;

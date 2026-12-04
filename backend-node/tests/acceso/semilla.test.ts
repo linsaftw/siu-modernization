@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import {
   CLAVE_DEMO_POR_DEFECTO,
@@ -9,7 +10,10 @@ import type { HasherClaves } from '../../src/modules/acceso/recuperacion.js';
 import { FakeDb } from './fakeDb.js';
 
 function hasherContador(): HasherClaves & { hashear: ReturnType<typeof vi.fn> } {
-  return { hashear: vi.fn(async (clave: string) => `$2b$12$fake:${clave}`) };
+  // Simula un hash bcrypt: no debe contener la clave en claro.
+  return {
+    hashear: vi.fn(async (clave: string) => `$2b$12$${createHash('sha256').update(clave).digest('hex').slice(0, 53)}`),
+  };
 }
 
 describe('SemillaAccesoDemo (portado)', () => {

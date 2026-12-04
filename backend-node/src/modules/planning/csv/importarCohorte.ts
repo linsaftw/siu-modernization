@@ -56,7 +56,8 @@ export function importarCohorte(texto: string): ResultadoImport {
       continue;
     }
     const [studentId, eligibleRaw, continuesRaw] = campos as [string, string, string];
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(studentId)) {
+    // Primer caracter alfanumerico o "_": nunca un disparador de formula (=, +, -, @).
+    if (!/^[A-Za-z0-9_][A-Za-z0-9_-]{0,63}$/.test(studentId)) {
       errores.push({ linea: numero, codigo: 'FILA_INVALIDA', detalle: 'student_id invalido' });
       continue;
     }

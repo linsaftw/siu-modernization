@@ -20,7 +20,8 @@ describe('Decimal (BigDecimal equivalente)', () => {
 
   it('escalaSinCeros cuenta solo decimales significativos', () => {
     expect(Decimal.parse('7.500').escalaSinCeros()).toBe(1);
-    expect(Decimal.parse('10').escalaSinCeros()).toBe(0);
+    // Igual que Java: new BigDecimal("10").stripTrailingZeros().scale() == -1 (ValorNota.java:29).
+    expect(Decimal.parse('10').escalaSinCeros()).toBe(-1);
     expect(Decimal.parse('0.00').escalaSinCeros()).toBe(0);
   });
 

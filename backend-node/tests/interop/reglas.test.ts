@@ -28,11 +28,12 @@ describe('interop reglas de calidad', () => {
     expect(validarCampo('nota', '10.00', 2027)).toBeNull();
     expect(validarCampo('nota', '10.01', 2027)).toBe('VALOR_FUERA_DE_RANGO:nota');
     expect(validarCampo('nota', '-0.01', 2027)).toBe('VALOR_FUERA_DE_RANGO:nota');
-    expect(validarCampo('nota', '7.5', 2027)).toBe('FORMATO_INVALIDO:nota');
+    expect(validarCampo('nota', '7,5', 2027)).toBe('FORMATO_INVALIDO:nota');
     expect(validarCampo('horas', '744.00', 2027)).toBeNull();
     expect(validarCampo('horas', '744.01', 2027)).toBe('VALOR_FUERA_DE_RANGO:horas');
-    expect(validarCampo('monto', '-1000000000000.00', 2027)).toBeNull();
-    expect(validarCampo('monto', '-1000000000000.01', 2027)).toBe('VALOR_FUERA_DE_RANGO:monto');
+    // DECIMAL_2 (Java y TS) admite hasta 12 digitos enteros: -1e12 exacto es FORMATO_INVALIDO, no fuera de rango.
+    expect(validarCampo('monto', '-999999999999.99', 2027)).toBeNull();
+    expect(validarCampo('monto', '-1000000000000.00', 2027)).toBe('FORMATO_INVALIDO:monto');
     expect(validarCampo('valor', '6', 2027)).toBe('VALOR_FUERA_DE_RANGO:valor');
   });
 
