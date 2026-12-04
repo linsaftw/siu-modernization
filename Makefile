@@ -82,7 +82,7 @@ _verify-batch-run:
 	@set -u; R=.artifacts/$(RUN_ID); : > $$R/steps.txt; export DEV_HEAVY_HELD=1; \
 	run() { n="$$1"; shift; "$$@" >"$$R/$$n.log" 2>&1; rc=$$?; echo "$$n $$rc" >>"$$R/steps.txt"; echo "[batch] $$n exit=$$rc"; }; \
 	run tsc sh -c 'cd backend-node && npx tsc --noEmit -p tsconfig.json'; \
-	run vitest-backend sh -c 'cd backend-node && SIU_TEST_DB_ADMIN_URL=$${SIU_TEST_DB_ADMIN_URL:-postgres://siu_test:siu_test_local@127.0.0.1:55432/postgres} npx vitest run'; \
+	run vitest-backend sh -c 'cd backend-node && SIU_TEST_DB_ADMIN_URL=$${SIU_TEST_DB_ADMIN_URL:-postgres://siu_test:siu_test_local@127.0.0.1:55432/postgres} npx vitest run --maxWorkers=4'; \
 	run vitest-frontend sh -c 'cd frontend && npx vitest run'; \
 	run diferencial sh -c 'if [ -n "$${SIU_QA_ORACLE:-}" ] && [ -n "$${SIU_QA_NODE:-}" ] && [ -n "$${SIU_QA_CREDENCIALES:-}" ]; then scripts/diff/diff-routes.sh $(RUN_ID); else echo "faltan SIU_QA_ORACLE/SIU_QA_NODE/SIU_QA_CREDENCIALES"; exit 2; fi'; \
 	if [ "$(E2E)" = 1 ]; then run e2e make --no-print-directory verify-e2e; fi; \

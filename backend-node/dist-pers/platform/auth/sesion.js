@@ -46,6 +46,17 @@ export class AlmacenSesiones {
         }
         return this.nueva(principal, csrfToken);
     }
+    /** Cierra todas las sesiones autenticadas de un usuario (reseteo de clave: Spring SessionRegistry.expireNow). */
+    cerrarDeUsuario(usuarioId, institucionId) {
+        let cerradas = 0;
+        for (const [id, registro] of this.porId) {
+            if (registro.principal?.id === usuarioId && registro.principal.institucionId === institucionId) {
+                this.porId.delete(id);
+                cerradas += 1;
+            }
+        }
+        return cerradas;
+    }
     cerrar(id) {
         if (id !== undefined) {
             this.porId.delete(id);
