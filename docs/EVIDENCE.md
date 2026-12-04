@@ -303,3 +303,6 @@ Limites conocidos: el E2E no es idempotente (G01/G02 dejan estado en alumnos; li
 - E2E Playwright (360/768/1440) contra Node: 231/231, 0 skips, 1.4 min. Requiere LOGIN_MAX_IP/USUARIO altos y ARAUCANO_* en el Node bajo prueba y `limpiar-alumnos-e2e.sh` antes.
 - Corridas fallidas previas por entorno (no codigo): final-6e4925a (PG "too many clients" al paralelizar Vitest; corregido con --maxWorkers=4 en Makefile); final2-88ccad8 (3 diffs de cursos por estado persistido en DB de Node; se reinicio limpio); E2E sin banderas (15 fallos por 429).
 - Duracion del lote completo: 48 s en la corrida fallida (tsc+vitest+diferencial). Sin baseline Java comparable, el -50% de tiempo sigue sin demostrar.
+
+## Checkout limpio (SHA 27717f3cb27d, 2026-12-04)
+`scripts/demo/instalar-limpio.sh`: clona HEAD a un directorio nuevo, `npm ci` + tsc + build, DB vacia en PG 17, 22 migraciones Java + 2 Node en orden (74 tablas), siembra sintetica (`scripts/demo/sembrar.mjs`), arranca `dist/main.js`, GET /csrf, login real alumno.a = 200, GET /catalogo/carreras = 200. VEREDICTO=PASS. Alcance: backend Node; no levanta el frontend ni Docker compose.
