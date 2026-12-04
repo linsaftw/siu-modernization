@@ -20,9 +20,9 @@ AccesoIntegracionTest#usuarioSinclaveDeDemoNoSePersisteEnClaro	acceso	backend-no
 AccesoLimiteTasaTest#limitadorCuentaVentanaFijaYRechazaTrasElMaximo	acceso	backend-node/tests/acceso/limite-tasa.db.test.ts > limitadorCuentaVentanaFijaYRechazaTrasElMaximo	MIGRADA
 AccesoLimiteTasaTest#loginPorUsuarioSeBloqueaConRetryAfterSinRevelarExistencia	acceso	backend-node/tests/acceso/login-tasa-usuario.test.ts > loginPorUsuarioSeBloqueaConRetryAfterSinRevelarExistencia	NUEVA_EQUIVALENTE
 AccesoLimiteTasaTest#recuperacionPorUsuarioSeLimitaDespuesDelMaximo	acceso	backend-node/tests/acceso/recuperacion.test.ts > 429 con Retry-After despues del maximo por usuario	MIGRADA
-CatalogoDocenteComisionesIntegracionTest#docenteVeSoloSusComisionesConCamposDeOferta	catalogo	(pendiente) backend-node/tests/catalogo/docente-comisiones.db.test.ts	FALTANTE	sin ruta docente en tests Node
-CatalogoDocenteComisionesIntegracionTest#docenteSinComisionesRecibeListaVacia	catalogo	(pendiente) backend-node/tests/catalogo/docente-comisiones.db.test.ts	FALTANTE	sin ruta docente en tests Node
-CatalogoDocenteComisionesIntegracionTest#rolNoDocenteRecibeProhibido	catalogo	(pendiente) backend-node/tests/catalogo/docente-comisiones.db.test.ts	FALTANTE	sin ruta docente en tests Node
+CatalogoDocenteComisionesIntegracionTest#docenteVeSoloSusComisionesConCamposDeOferta	catalogo	backend-node/tests/catalogo/docente-comisiones.db.test.ts > docenteVeSoloSusComisionesConCamposDeOferta	NUEVA_EQUIVALENTE
+CatalogoDocenteComisionesIntegracionTest#docenteSinComisionesRecibeListaVacia	catalogo	backend-node/tests/catalogo/docente-comisiones.db.test.ts > docenteSinComisionesRecibeListaVacia	NUEVA_EQUIVALENTE
+CatalogoDocenteComisionesIntegracionTest#rolNoDocenteRecibeProhibido	catalogo	backend-node/tests/catalogo/docente-comisiones.db.test.ts > rolNoDocenteRecibeProhibido	NUEVA_EQUIVALENTE
 CertificadoIntegrationTest#emiteYVerificaCertificadoConHashIntegro	catalogo	backend-node/tests/catalogo/certificados.db.test.ts > emite y verifica hash integro, detectando alteracion	NUEVA_EQUIVALENTE
 CertificadoIntegrationTest#soloAceptaLegajosSinteticos	catalogo	backend-node/tests/catalogo/certificados.db.test.ts > solo acepta legajos sinteticos	NUEVA_EQUIVALENTE
 CertificadoIntegrationTest#verificacionDeCodigoInexistenteDaNoEncontrado	catalogo	backend-node/tests/catalogo/certificados.db.test.ts > codigo de verificacion inexistente da no encontrado	NUEVA_EQUIVALENTE

@@ -35,7 +35,7 @@ Salvedad: `docker stats` del contenedor Java mide memoria cgroup (incluye cache 
 
 ## Veredictos contra los objetivos del GOAL
 - -50% RAM: **CUMPLE en esta medicion** (-67% en reposo, -68% tras carga), con la salvedad de metrica y una sola corrida.
-- -50% tiempo de verificacion: **NO VERIFICADO**. Node: `tsc --noEmit` + Vitest completo = 44-75 s (611 tests). No hay medicion de `mvn verify` Java en esta sesion para el cociente.
+- -50% tiempo de verificacion: **CUMPLE en esta medicion (una corrida cada uno, misma maquina, 2026-12-04)**. Java: `JAVA_HOME=zulu25 mvn verify` = 317,5 s (302 tests, 0 fallos, BUILD SUCCESS, RSS maximo del proceso mvn 1,27 GB, Testcontainers). Node: `tsc --noEmit` 7,1 s + Vitest completo 56,8 s (726 tests, 93 archivos, 0 skips) = 63,9 s, RSS maximo 493 MB (tsc) y 153 MB (vitest). Cociente 63,9/317,5 = 0,20 (-80%). Salvedades: una sola corrida; los conjuntos de tests no son identicos (302 Java vs 726 Node); no incluye build de frontend ni Playwright; el RSS de Java es solo el proceso mvn (no los forks de surefire ni contenedores).
 - Rendimiento: sin ventaja ni perdida significativa (ver tabla). Bun/Rust/Go: sin motivo medido para cambiar.
 
 ## Pendiente

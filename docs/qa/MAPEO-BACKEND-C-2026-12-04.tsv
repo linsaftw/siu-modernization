@@ -1,10 +1,10 @@
 origen	archivo	nombre	estado	node_destino
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	cadaInstitucionSoloExportaSusPropiosRegistros	pendiente-sin-verificar	backend-node/tests/araucano/api.test.ts (sin login real)
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	exportacionAjenaNoSeConsultaNiDescarga	pendiente-sin-verificar	backend-node/tests/araucano/api.test.ts (sin login real)
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	catalogoDeTituloEsDelTenantDeLaSesion	pendiente-sin-verificar	backend-node/tests/araucano/api.test.ts (sin login real)
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	institucionAjenaEnElParametroResponde403	pendiente-sin-verificar	backend-node/tests/araucano/api.test.ts (sin login real)
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	institucionPropiaEnElParametroEsAceptada	pendiente-sin-verificar	backend-node/tests/araucano/api.test.ts (sin login real)
-java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	rolCruzadoRecibeProhibidoConCodigoDeRol	pendiente-sin-verificar	backend-node/tests/araucano/api.test.ts (sin login real)
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	cadaInstitucionSoloExportaSusPropiosRegistros	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	exportacionAjenaNoSeConsultaNiDescarga	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	catalogoDeTituloEsDelTenantDeLaSesion	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	institucionAjenaEnElParametroResponde403	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	institucionPropiaEnElParametroEsAceptada	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
+java	araucano/AraucanoAislamientoLoginRealIntegracionTest.java	rolCruzadoRecibeProhibidoConCodigoDeRol	FALTANTE	Login real no cubierto por fixtures/sesion inyectada existente
 java	interop/InteropPostgresTest.java	sinteticoTodosLosRegistrosTerminanEnUnEstado	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
 java	interop/InteropPostgresTest.java	mismoContenidoEsIdempotente	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
 java	interop/InteropPostgresTest.java	conflictoDeduplicacionYDuplicadoExactoQuedanEnCuarentenaOLinaje	nuevo-escrito-pasa-aislado	backend-node/tests/interop/api.db.test.ts
@@ -34,8 +34,8 @@ java	araucano/AraucanoUnitTest.java	validacionMarcaCatalogoInexistenteYSeparador
 java	araucano/AraucanoUnitTest.java	fechaFueraDePeriodoSeMarca	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
 java	araucano/AraucanoUnitTest.java	codificacionIso88591RechazaCaracteresFueraDeSuRepertorio	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
 java	araucano/AraucanoUnitTest.java	sintesisDeterministaMismoResultadoEnCadaCorrida	cubierto-por-nombre-de-archivo	backend-node/tests/araucano/dominio.test.ts|exportacion.test.ts
-java	soporte/RolesYTenantLoginRealIntegracionTest.java	catalogoDocenteVeSoloSusComisionesConLoginReal	pendiente-sin-verificar	pendiente
-java	soporte/RolesYTenantLoginRealIntegracionTest.java	catalogoRolCruzadoRecibeProhibido	pendiente-sin-verificar	pendiente
+java	soporte/RolesYTenantLoginRealIntegracionTest.java	catalogoDocenteVeSoloSusComisionesConLoginReal	FALTANTE	No existe modulo soporte Node ni fuente Java local accesible
+java	soporte/RolesYTenantLoginRealIntegracionTest.java	catalogoRolCruzadoRecibeProhibido	FALTANTE	No existe modulo soporte Node ni fuente Java local accesible
 java	soporte/RolesYTenantLoginRealIntegracionTest.java	notasDocenteSinAsignacionRecibeProhibidoSinDatos	pendiente-sin-verificar	pendiente
 java	soporte/RolesYTenantLoginRealIntegracionTest.java	notasRolAlumnoRecibeProhibido	pendiente-sin-verificar	pendiente
 java	soporte/RolesYTenantLoginRealIntegracionTest.java	pagosAdminYAnalistaVenSoloSuInstitucion	pendiente-sin-verificar	pendiente
@@ -106,7 +106,7 @@ java	adaptadores/GuaraniRestoCompatIntegracionTest.java	rutaInexistenteResponde4
 java	adaptadores/GuaraniRestoCompatIntegracionTest.java	metodoNoDeclaradoResponde405ConAllow	pendiente-sin-verificar	pendiente
 java	adaptadores/GuaraniRestoCompatIntegracionTest.java	elNamespaceNoCreaSesionNiCookies	pendiente-sin-verificar	pendiente
 java	adaptadores/GuaraniRestoCompatIntegracionTest.java	laApiPropiaSigueSiendoLaMismaYNoRespondeComoCompat	pendiente-sin-verificar	pendiente
-java	adaptadores/convocatorias/GuaraniConvocatoriasContratoIntegracionTest.java	grupoConvocatoriasPreinscriptosInscripcionesEnV1	pendiente-sin-verificar	pendiente
-java	adaptadores/convocatorias/GuaraniConvocatoriasContratoIntegracionTest.java	grupoConvocatoriasPreinscriptosInscripcionesEnV2	pendiente-sin-verificar	pendiente
-java	infra/UpgradeFlywayIntegracionTest.java	reparaUpgradeDesdeV1100SinOutOfOrderYConservaDatos	pendiente-sin-verificar	pendiente
-java	infra/UpgradeFlywayIntegracionTest.java	preservaFilasAraucanoAlRepararSinBorrarNada	pendiente-sin-verificar	pendiente
+java	adaptadores/convocatorias/GuaraniConvocatoriasContratoIntegracionTest.java	grupoConvocatoriasPreinscriptosInscripcionesEnV1	FALTANTE	No se implemento: integracion de compatibilidad no verificada; hace falta adaptar sus fixtures/arranque a Node.
+java	adaptadores/convocatorias/GuaraniConvocatoriasContratoIntegracionTest.java	grupoConvocatoriasPreinscriptosInscripcionesEnV2	FALTANTE	No se implemento: integracion de compatibilidad no verificada; hace falta adaptar sus fixtures/arranque a Node.
+java	infra/UpgradeFlywayIntegracionTest.java	reparaUpgradeDesdeV1100SinOutOfOrderYConservaDatos	FALTANTE	No se implemento: ejercita Flyway con bases y esquema de migraciones Java, sin equivalente Node preparado.
+java	infra/UpgradeFlywayIntegracionTest.java	preservaFilasAraucanoAlRepararSinBorrarNada	FALTANTE	No se implemento: ejercita Flyway con bases y esquema de migraciones Java, sin equivalente Node preparado.
