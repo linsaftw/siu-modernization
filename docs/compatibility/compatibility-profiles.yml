@@ -1,0 +1,41 @@
+# Perfiles de compatibilidad Guarani (namespace /guarani/rest). Slot 22.
+# Regla: todo PARTIAL hasta tener baseline Java/PHP real, contract hash y smoke de consumidor.
+# Ninguna entrada es VERIFIED: no hay baseline reproducible ni consumidor real autorizado.
+# Las respuestas 404/405/501 nunca cuentan como compatibilidad.
+profiles:
+  - id: guarani-rest-v1
+    status: PARTIAL
+    operaciones_declaradas: 39
+    rutas_con_handler_node: "pendiente: el store y el resolver estan; los handlers HTTP v1 no estan conectados en main.ts"
+    contract_hash: null            # pendiente: generar desde docs/inventory/specs/guarani_v1.json
+    db_schema_fingerprint: null    # pendiente: V1500 sin ejecutar contra PostgreSQL real
+    dialecto: "Guarani REST (sintetico, no oficial)"
+    consumers: []                  # ningun consumidor real autorizado
+    evidence: []                   # sin run SHA
+    gaps:
+      - "certificados de alumno: 501 COMPAT_NO_IMPLEMENTADO (sin fuente publica)"
+      - "auth Basic sintetico ADR 0015: sin SSO, no productivo"
+  - id: guarani-rest-v2
+    status: PARTIAL
+    operaciones_declaradas: 44
+    rutas_con_handler_node: "pendiente"
+    contract_hash: null
+    db_schema_fingerprint: null
+    dialecto: "Guarani REST (sintetico, no oficial)"
+    consumers: []
+    evidence: []
+    gaps:
+      - "certificados de alumno v2: 501 COMPAT_NO_IMPLEMENTADO"
+      - "mandato menciona 3 ops v2 en 501; el inventario Java/ROUTES.md no lo reproduce: verificar antes de cerrar"
+      - "reaperturas, morosos y notificaciones-pagos: semantica de efectos no verificada contra fuente externa"
+  - id: guarani-compat-stores
+    status: PARTIAL
+    operaciones_declaradas: 0
+    contract_hash: null
+    db_schema_fingerprint: "V1500__compat_guarani_stores.sql (sin aplicar)"
+    dialecto: "PostgreSQL 17, tenant_id en PK"
+    consumers: []
+    evidence: []
+    gaps:
+      - "tests de store contra PostgreSQL real no escritos; sin restart/concurrencia verificados"
+      - "AlmacenCursosGuarani y AlmacenPropuestasGuarani: ver docs/node/test-map-compat.md"
