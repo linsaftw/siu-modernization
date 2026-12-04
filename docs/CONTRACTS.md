@@ -7,3 +7,7 @@
 - Tests: JUnit5 + Testcontainers PostgreSQL 17 (fijo), sin H2. Playwright en `e2e/`. Datos sinteticos deterministas semilla 2027 en `fixtures/`.
 - Lockfiles (`pom.xml`, `package-lock.json`, `composer.lock`) los edita solo el coordinador; pedir dependencias en `docs/swarm/deps-requests.md`.
 - Prohibido: datos reales, correo real, pagos reales, marca SIU como afiliacion.
+
+## Flujo de desarrollo (obligatorio para agentes)
+- Todo test pesado pasa por `scripts/dev.sh <backend|frontend|e2e|toba|all>`: un solo repo, `flock` unico (`.artifacts/heavy.lock`), guarda de disco (MIN_GB=12, aborta sin borrar datos ajenos), logs rotados (KEEP_LOGS=3). `T=Clase` corre un solo test.
+- Prohibido escribir fuera del repo o de `.artifacts/`; prohibido `docker volume|container prune`, `docker kill/rm` ajenos. Limpieza propia: `scripts/dev.sh clean`.
