@@ -510,3 +510,36 @@
   overflow-wrap: normal;
   word-break: normal;
 }
+
+/* Inscripcion: el select de carrera ocupa todo el ancho disponible en movil (360) sin desbordar. */
+.inscripcion-pagina .ui-field,
+.inscripcion-pagina .ui-panel,
+.inscripcion-pagina .ui-table-wrap {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.inscripcion-pagina .ui-field__input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: var(--alumno-toque);
+}
+
+/* El caption de la tabla de comisiones es largo: en movil va en bloque, con wrap, y no fija ancho
+   a la tabla. Scoped a inscripcion para no afectar a las tablas del acta docente (desborde probado en 360). */
+.inscripcion-pagina .ui-table caption {
+  display: block;
+  font-size: 0.95rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* Estados de carga y vacio: texto legible y con salto de linea en 360. */
+.inscripcion-pagina .ui-empty,
+.inscripcion-pagina .ui-loading {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
