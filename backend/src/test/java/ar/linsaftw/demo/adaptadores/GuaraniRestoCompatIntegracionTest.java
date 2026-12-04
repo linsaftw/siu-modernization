@@ -36,18 +36,23 @@ class GuaraniRestoCompatIntegracionTest {
         return new ClienteAccesoPrueba(puerto);
     }
 
+    /*
+     * Desde que las 83 operaciones del spec estan implementadas (sinteticas), ya no hay ninguna 501 que probar.
+     * Estos dos casos conservan la intencion (codigo explicito de error, sin CSRF ni sesion) sobre una ruta
+     * inexistente cercana al spec, que responde 404 con COMPAT_RUTA_NO_EXISTE.
+     */
     @Test
-    void operacionDelSpecSinImplementarResponde501ConCodigoExplicito() throws Exception {
-        Respuesta r = cliente().enviar("GET", "/guarani/rest/v2/alumnos-pasivos", null, null, null);
-        assertEquals(501, r.estado());
-        assertEquals("COMPAT_NO_IMPLEMENTADO", new ObjectMapper().readTree(r.cuerpo()).get("codigo").asString());
+    void rutaCercanaAlSpecQueNoExisteResponde404ConCodigoExplicito() throws Exception {
+        Respuesta r = cliente().enviar("GET", "/guarani/rest/v2/alumnos-pasivos-no-existe", null, null, null);
+        assertEquals(404, r.estado());
+        assertEquals("COMPAT_RUTA_NO_EXISTE", new ObjectMapper().readTree(r.cuerpo()).get("codigo").asString());
     }
 
     @Test
-    void escrituraDelSpecSinImplementarResponde501SinExigirCsrfNiSesion() throws Exception {
-        Respuesta r = cliente().enviar("GET", "/guarani/rest/v2/alumnos-pasivos", null, null, null);
-        assertEquals(501, r.estado(), "no debe ser 403 por CSRF ni 401 por sesion");
-        assertEquals("COMPAT_NO_IMPLEMENTADO", new ObjectMapper().readTree(r.cuerpo()).get("codigo").asString());
+    void escrituraSobreRutaInexistenteNoExigeCsrfNiSesionResponde404() throws Exception {
+        Respuesta r = cliente().enviar("POST", "/guarani/rest/v2/alumnos-pasivos-no-existe", "{}", null, null);
+        assertEquals(404, r.estado(), "no debe ser 403 por CSRF ni 401 por sesion");
+        assertEquals("COMPAT_RUTA_NO_EXISTE", new ObjectMapper().readTree(r.cuerpo()).get("codigo").asString());
     }
 
     @Test

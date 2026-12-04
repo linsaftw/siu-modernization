@@ -79,9 +79,10 @@ class GuaraniCertificadosContratoIntegracionTest {
     }
 
     @Test
-    void elGapDeAlumnosPasivosSigueEn501() {
+    void alumnosPasivosYaNoEsGapYExigeLosFiltrosDelSpec() {
+        // Antes: GAP 501. Ahora implementado (sintetico, ver GuaraniAlumnosContratoIntegracionTest).
         ClienteAccesoPrueba cliente = new ClienteAccesoPrueba(puerto);
-        Respuesta listado = cliente.enviar("GET", "/guarani/rest/v2/alumnos-pasivos", null, null, null);
-        assertEquals(501, listado.estado(), "el GAP de /alumnos-pasivos sigue en 501");
+        Respuesta sinFiltros = cliente.enviar("GET", "/guarani/rest/v2/alumnos-pasivos", null, null, null);
+        assertEquals(400, sinFiltros.estado(), "fecha_desde y fecha_hasta son obligatorios en el spec");
     }
 }

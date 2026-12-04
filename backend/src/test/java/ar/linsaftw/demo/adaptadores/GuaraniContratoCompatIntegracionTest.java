@@ -16,7 +16,7 @@ import org.springframework.test.context.DynamicPropertySource;
 
 /**
  * Contrato: recorre TODOS los paths y metodos de guarani_v1.json y guarani_v2.json. Cada uno responde
- * 200 (implementado: solo status e info) o 501 (GAP). Nunca 500 ni 404 silencioso. Ademas verifica que la
+ * 200 o 400 (implementado: 83 de 83 con forma sintetica) o 501 (GAP, hoy ninguno). Nunca 500 ni 404 silencioso. Ademas verifica que la
  * tabla generada coincide con el spec, para detectar deriva si el spec cambia sin regenerar.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
@@ -39,7 +39,8 @@ class GuaraniContratoCompatIntegracionTest {
             "GET /convocatorias/{id_convocatoria}/aspirantes", "GET /convocatorias/{id_convocatoria}/definicion",
             "GET /inscripciones/{id_inscripcion}", "GET /preinscriptos/{id_preinscripcion}/agenda",
             "GET /alumnos/{alumno}/certificados/{certificado}");
-    private static final Set<String> IMPLEMENTADAS_V2 = Set.of("GET /licencias-estudiantiles", "POST /reaperturas-convocatorias");
+    private static final Set<String> IMPLEMENTADAS_V2 = Set.of("GET /licencias-estudiantiles", "POST /reaperturas-convocatorias",
+            "GET /alumnos-cambios-calidades", "GET /alumnos-no-regulares", "GET /alumnos-pasivos");
 
     private static boolean implementada(GuaraniPrueba.Operacion op) {
         String clave = op.metodo() + " " + op.plantilla();
@@ -84,8 +85,8 @@ class GuaraniContratoCompatIntegracionTest {
             }
             assertTrue(r.estado() != 500, "nunca 500: " + clave);
         }
-        assertEquals(80, implementadas);
-        assertEquals(3, gap);
+        assertEquals(83, implementadas);
+        assertEquals(0, gap);
     }
 
     @Test

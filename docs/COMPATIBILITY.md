@@ -45,7 +45,7 @@ Conteos verificados con `jq` sobre los specs en esta pasada: v1 tiene 35 paths y
 
 Estado global:
 
-- Adaptador compat `/guarani/rest/v1|v2` (paquete `adaptadores`, ADR 0014): **parcial**. Implementado solo `GET /status` y `GET /info` en v1 y v2 (4 de 83 operaciones entre ambos specs). Las 79 restantes responden `501 COMPAT_NO_IMPLEMENTADO` (GAP, no es compatibilidad). Matriz completa: `docs/compatibility/guarani-rest-paths.md`.
+- Adaptador compat `/guarani/rest/v1|v2` (paquete `adaptadores`, ADR 0014): **parcial**. Implementadas las 83 de 83 operaciones entre ambos specs, con forma sintetica y datos deterministas (run compat `20261204T154444Z-2457696-compat`, 20 tests PASS). Aun NO es compatibilidad real: no hay baseline Guarani contra el cual comparar, y la regla de cumplimiento de certificados es inventada. Matriz completa: `docs/compatibility/guarani-rest-paths.md`.
 - Estos dos endpoints son publicos porque el spec no declara security. No es auth real de Guarani, que sigue **NO VERIFICADA**.
 - Cliente o adaptador hacia Guaraní real: **no existe**. El único adaptador de origen es sintético (`interop/adaptadores/FuenteSinteticaAdapter`).
 - Autenticación de la instalación (digest o basic, cabecera `Authorization`): **NO VERIFICADO** (contratos-api §3 y §8.5).
@@ -62,9 +62,9 @@ Tabla por operación (generada desde los specs; v1 y v2 comparten el mismo endpo
 | 2 | v1, v2 | DELETE | `/cursos/{id_curso}/comisiones/{id_comision}` | NO IMPLEMENTADO / NO VERIFICADO | escritura: idempotencia y efectos no documentados |
 | 3 | v1, v2 | GET | `/alumnos` | NO IMPLEMENTADO / NO VERIFICADO | lectura |
 | 4 | v1, v2 | GET | `/alumnos/{alumno}/certificados/{certificado}` | NO IMPLEMENTADO / NO VERIFICADO | lectura |
-| 5 | solo v2 | GET | `/alumnos-cambios-calidades` | NO IMPLEMENTADO / NO VERIFICADO | lectura; agregada en v2 |
-| 6 | solo v2 | GET | `/alumnos-no-regulares` | NO IMPLEMENTADO / NO VERIFICADO | lectura; agregada en v2 |
-| 7 | solo v2 | GET | `/alumnos-pasivos` | NO IMPLEMENTADO / NO VERIFICADO | lectura; agregada en v2 |
+| 5 | solo v2 | GET | `/alumnos-cambios-calidades` | IMPLEMENTADO SINTETICO / NO VERIFICADO | lectura; agregada en v2; forma del spec, datos sinteticos |
+| 6 | solo v2 | GET | `/alumnos-no-regulares` | IMPLEMENTADO SINTETICO / NO VERIFICADO | lectura; agregada en v2; forma del spec, datos sinteticos |
+| 7 | solo v2 | GET | `/alumnos-pasivos` | IMPLEMENTADO SINTETICO / NO VERIFICADO | lectura; agregada en v2; forma del spec, datos sinteticos |
 | 8 | v1, v2 | GET | `/comisiones` | NO IMPLEMENTADO / NO VERIFICADO | lectura |
 | 9 | v1, v2 | GET | `/comisiones/{id_comision}` | NO IMPLEMENTADO / NO VERIFICADO | lectura |
 | 10 | v1, v2 | GET | `/comisiones/{id_comision}/docentes` | NO IMPLEMENTADO / NO VERIFICADO | lectura |

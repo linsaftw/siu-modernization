@@ -12,8 +12,52 @@ JAVA_OUT="$ROOT/backend/src/main/java/ar/linsaftw/demo/adaptadores/RutasGuarani.
 MD_OUT="$ROOT/docs/compatibility/guarani-rest-paths.md"
 MODO="${1:-generar}"
 
-# Rutas implementadas: solo estas responden 200. Todo lo demas del spec responde 501 (GAP).
-IMPLEMENTADAS=$'GET /status\nGET /info'
+# Rutas implementadas (sinteticas, 83 de 83 entre v1 y v2): responden 200 o 400/404 segun parametros. Sin GAP 501.
+# Debe coincidir con GuaraniContratoCompatIntegracionTest (IMPLEMENTADAS_AMBAS + IMPLEMENTADAS_V2).
+IMPLEMENTADAS=$'GET /status
+GET /info
+GET /personas
+GET /personas/{persona}/agenda
+GET /personas/{persona}/datosanalitico
+GET /personas/{persona}/datospersonales
+GET /docentes
+GET /docentes/{id_docente}
+GET /docentes/{id_docente}/comisiones
+GET /docentes/{id_docente}/mesas
+GET /alumnos
+GET /cursos
+POST /cursos
+GET /cursos/{id_curso}
+PUT /cursos/{id_curso}
+DELETE /cursos/{id_curso}
+GET /cursos/{id_curso}/alumnos
+PUT /cursos/{id_curso}/comisiones/{id_comision}
+DELETE /cursos/{id_curso}/comisiones/{id_comision}
+GET /comisiones
+GET /comisiones/{id_comision}
+GET /comisiones/{id_comision}/docentes
+GET /oferta-cursos
+GET /convocatorias
+GET /inscripciones
+GET /inscripciones-mesas
+GET /preinscriptos
+GET /propuestas-formativas
+GET /propuestas-formativas/{id_propuesta}
+GET /planes-versiones
+GET /planes-versiones/{id_plan_version}/actividades
+POST /notificaciones-pagos
+POST /morosos
+PUT /convocatorias/{id_convocatoria}
+GET /convocatorias/{id_convocatoria}/aspirantes
+GET /convocatorias/{id_convocatoria}/definicion
+GET /inscripciones/{id_inscripcion}
+GET /preinscriptos/{id_preinscripcion}/agenda
+GET /alumnos/{alumno}/certificados/{certificado}
+GET /licencias-estudiantiles
+POST /reaperturas-convocatorias
+GET /alumnos-cambios-calidades
+GET /alumnos-no-regulares
+GET /alumnos-pasivos'
 
 # Filas "version<TAB>metodo<TAB>ruta_completa<TAB>plantilla" para ambos specs, ordenadas.
 filas() {

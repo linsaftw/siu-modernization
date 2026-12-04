@@ -23,7 +23,8 @@ import org.springframework.test.context.DynamicPropertySource;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class GuaraniSeguridadCompatIntegracionTest {
 
-    private static final String LECTURA = "/guarani/rest/v2/alumnos-pasivos";
+    /** Lectura implementada (sintetica) de v2; antes era un GAP 501 y ahora exige Basic igual que el resto. */
+    private static final String LECTURA = "/guarani/rest/v2/alumnos-pasivos?fecha_desde=2027-01-01&fecha_hasta=2027-12-31";
     private static final String ESCRITURA = "/guarani/rest/v2/cursos";
 
     @DynamicPropertySource
@@ -88,6 +89,6 @@ class GuaraniSeguridadCompatIntegracionTest {
     @Test
     void lecturaConCredencialesCorrectasLlegaAlControlador() {
         Respuesta r = new ClienteAccesoPrueba(puerto).enviar("GET", LECTURA, null, null, null);
-        assertEquals(501, r.estado());
+        assertEquals(200, r.estado());
     }
 }
