@@ -1,6 +1,7 @@
 # ADR 0014: Adaptador compat Guarani stateless y acceso de /status e /info
 
 Estado: aceptada (2026-12-04). Estado de implementacion: **parcial** (solo `GET /status` e `GET /info`).
+Actualizacion: la decision `permitAll` para endpoints con datos queda reemplazada por ADR 0015 (HTTP Basic sintetico; solo status e info son publicos).
 
 ## Contexto
 

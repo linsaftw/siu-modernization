@@ -25,13 +25,35 @@ public final class ClienteAccesoPrueba {
     public record Sesion(String cookie, String cabeceraCsrf, String tokenCsrf) {
     }
 
+    /** Credenciales sinteticas del servicio de compat Guarani (los mismos valores por defecto del servidor). */
+    public static final String USUARIO_GUARANI_PRUEBA = "guarani-compat-sintetico";
+    public static final String CLAVE_GUARANI_PRUEBA = "compat-sintetica-2027";
+    private static final String PREFIJO_GUARANI = "/guarani/rest/";
+
     private final String base;
+    private final String autorizacionGuarani;
     private final HttpClient http = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NEVER)
             .build();
 
+    /** Cliente con Basic sintetico por defecto para /guarani/rest/** (solo se envia a esas rutas). */
     public ClienteAccesoPrueba(int puerto) {
+        this(puerto, basic(USUARIO_GUARANI_PRUEBA, CLAVE_GUARANI_PRUEBA));
+    }
+
+    /** Cliente con una cabecera Authorization dada para /guarani/rest/**; null = sin credenciales. */
+    public ClienteAccesoPrueba(int puerto, String autorizacionGuarani) {
         this.base = "http://localhost:" + puerto;
+        this.autorizacionGuarani = autorizacionGuarani;
+    }
+
+    public static ClienteAccesoPrueba sinCredenciales(int puerto) {
+        return new ClienteAccesoPrueba(puerto, null);
+    }
+
+    public static String basic(String usuario, String clave) {
+        return "Basic " + java.util.Base64.getEncoder()
+                .encodeToString((usuario + ":" + clave).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     public Respuesta enviar(String metodo, String ruta, String cuerpo, String cookie, Sesion csrf) {
@@ -39,6 +61,9 @@ public final class ClienteAccesoPrueba {
                 .header("Accept", "application/json");
         if (cookie != null) {
             builder.header("Cookie", cookie);
+        }
+        if (autorizacionGuarani != null && ruta.startsWith(PREFIJO_GUARANI)) {
+            builder.header("Authorization", autorizacionGuarani);
         }
         if (csrf != null) {
             builder.header(csrf.cabeceraCsrf(), csrf.tokenCsrf());
