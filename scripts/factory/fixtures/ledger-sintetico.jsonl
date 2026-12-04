@@ -1,0 +1,9 @@
+{"schema":1,"run_id":"r-sintetico-01","task_id":"t-dag","attempt_id":"a-dag-1","agent_id":"agente-01","seq":1,"ts":"2026-12-04T10:00:00Z","event_id":"e-0001","type":"run_state","state":"PLANNED"}
+{"schema":1,"run_id":"r-sintetico-01","task_id":"t-dag","attempt_id":"a-dag-1","agent_id":"agente-01","seq":2,"ts":"2026-12-04T10:00:01Z","event_id":"e-0002","type":"run_state","state":"RUNNING"}
+{"schema":1,"run_id":"r-sintetico-01","task_id":"t-dag","attempt_id":"a-dag-1","agent_id":"agente-01","seq":3,"ts":"2026-12-04T10:00:02Z","event_id":"e-0003","type":"attempt_started"}
+{"schema":1,"run_id":"r-sintetico-01","task_id":"t-runner","attempt_id":"a-run-1","agent_id":"agente-02","seq":4,"ts":"2026-12-04T10:00:05Z","event_id":"e-0004","type":"attempt_started"}
+{"schema":1,"run_id":"r-sintetico-01","task_id":"t-dag","attempt_id":"a-dag-1","agent_id":"agente-01","seq":5,"ts":"2026-12-04T10:00:30Z","event_id":"e-0005","type":"attempt_finished","outcome":"ok","cost":"0.120000"}
+{"schema":1,"run_id":"r-sintetico-01","task_id":"t-runner","attempt_id":"a-run-1","agent_id":"agente-02","seq":6,"ts":"2026-12-04T10:00:50Z","event_id":"e-0006","type":"attempt_finished","outcome":"ok"}
+{"schema":1,"run_id":"r-sintetico-01","task_id":"t-dag","attempt_id":"a-dag-1","agent_id":"agente-01","seq":7,"ts":"2026-12-04T10:00:51Z","event_id":"e-0007","type":"run_state","state":"INTEGRATING"}
+{"schema":1,"run_id":"r-sintetico-01","task_id":"t-dag","attempt_id":"a-dag-1","agent_id":"agente-01","seq":8,"ts":"2026-12-04T10:00:52Z","event_id":"e-0008","type":"run_state","state":"VERIFYING"}
+{"schema":1,"run_id":"r-sintetico-01","task_id":"t-dag","attempt_id":"a-dag-1","agent_id":"agente-01","seq":9,"ts":"2026-12-04T10:00:53Z","event_id":"e-0009","type":"run_state","state":"REVIEW_READY"}

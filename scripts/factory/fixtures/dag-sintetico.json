@@ -1,0 +1,13 @@
+{
+  "base_sha": "163ce2c0000000000000000000000000000000ab",
+  "owners": {
+    "43": ["scripts/factory/dag.mts", "scripts/factory/leases.mts", "scripts/factory/metrics.mts", "scripts/factory/ledger.mts", "scripts/factory/runstate.mts", "scripts/factory/schema.mts"],
+    "44": ["scripts/factory/runner.mts", "scripts/factory/review.mts", "scripts/factory/prdraft.mts"],
+    "45": ["frontend/src/features/factory/", "docs/factory/"]
+  },
+  "tasks": [
+    { "id": "t-dag", "owner": "43", "deps": [], "paths": ["scripts/factory/dag.mts", "scripts/factory/metrics.mts"] },
+    { "id": "t-runner", "owner": "44", "deps": ["t-dag"], "paths": ["scripts/factory/runner.mts", "scripts/factory/review.mts"] },
+    { "id": "t-panel", "owner": "45", "deps": ["t-runner"], "paths": ["frontend/src/features/factory/", "docs/factory/"] }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "source": "fixture-sintetico",
+  "run_id": "r-sintetico-01",
+  "state": "REVIEW_READY",
+  "open_attempts": [],
+  "errors": [],
+  "metrics": {
+    "attempts_total": 2,
+    "attempts_closed": 2,
+    "attempts_open": 0,
+    "peak_distinct_agents": 2,
+    "wall_seconds": 48,
+    "agent_seconds": 73,
+    "cost": {
+      "status": "partial",
+      "known_total": "0.120000",
+      "unknown_count": 1
+    },
+    "budget": {
+      "limit": "1.00",
+      "exceeded": false
+    },
+    "duplicate_events": 0
+  }
+}
