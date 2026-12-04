@@ -37,7 +37,8 @@ class GuaraniContratoCompatIntegracionTest {
             "GET /planes-versiones", "GET /planes-versiones/{id_plan_version}/actividades",
             "POST /notificaciones-pagos", "POST /morosos", "PUT /convocatorias/{id_convocatoria}",
             "GET /convocatorias/{id_convocatoria}/aspirantes", "GET /convocatorias/{id_convocatoria}/definicion",
-            "GET /inscripciones/{id_inscripcion}", "GET /preinscriptos/{id_preinscripcion}/agenda");
+            "GET /inscripciones/{id_inscripcion}", "GET /preinscriptos/{id_preinscripcion}/agenda",
+            "GET /alumnos/{alumno}/certificados/{certificado}");
     private static final Set<String> IMPLEMENTADAS_V2 = Set.of("GET /licencias-estudiantiles", "POST /reaperturas-convocatorias");
 
     private static boolean implementada(GuaraniPrueba.Operacion op) {
@@ -83,8 +84,8 @@ class GuaraniContratoCompatIntegracionTest {
             }
             assertTrue(r.estado() != 500, "nunca 500: " + clave);
         }
-        assertEquals(78, implementadas);
-        assertEquals(5, gap);
+        assertEquals(80, implementadas);
+        assertEquals(3, gap);
     }
 
     @Test

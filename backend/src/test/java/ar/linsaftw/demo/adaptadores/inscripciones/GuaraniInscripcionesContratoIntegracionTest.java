@@ -80,7 +80,7 @@ class GuaraniInscripcionesContratoIntegracionTest {
     @Test
     void operacionesDelGrupoSinImplementarSigueEn501() throws Exception {
         HttpResponse<String> r = enviar(HttpClient.newHttpClient(),
-                "GET", "/guarani/rest/v1/alumnos/1/certificados/1");
+                "GET", "/guarani/rest/v2/alumnos-pasivos");
         assertEquals(501, r.statusCode());
         assertEquals("COMPAT_NO_IMPLEMENTADO", JSON.readTree(r.body()).get("codigo").asString());
     }

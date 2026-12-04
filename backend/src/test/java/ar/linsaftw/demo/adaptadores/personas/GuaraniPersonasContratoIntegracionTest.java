@@ -129,9 +129,7 @@ class GuaraniPersonasContratoIntegracionTest {
                 base + "/alumnos?tipo_documento=1&numero_documento=31222333", null, null, null), 404,
                 version + " persona que no es alumno");
 
-        // GAP declarado: certificados sin fuente publica, queda en 501 del catch-all.
-        Respuesta certificado = cliente.enviar("GET", base + "/alumnos/1/certificados/2", null, null, null);
-        assertEquals(501, certificado.estado(), version + " certificados es GAP");
+        // certificados: implementado, cubierto en GuaraniCertificadosContratoIntegracionTest.
     }
 
     private static void assertFormaLista(JsonNode spec, String definicion, JsonNode cuerpo, String contexto) {

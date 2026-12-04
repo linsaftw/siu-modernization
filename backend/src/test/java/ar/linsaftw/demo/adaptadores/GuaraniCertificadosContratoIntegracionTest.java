@@ -79,9 +79,9 @@ class GuaraniCertificadosContratoIntegracionTest {
     }
 
     @Test
-    void elGapDeAlumnosSinCertificadoSigueEn501() {
+    void elGapDeAlumnosPasivosSigueEn501() {
         ClienteAccesoPrueba cliente = new ClienteAccesoPrueba(puerto);
-        Respuesta listado = cliente.enviar("GET", "/guarani/rest/v1/alumnos", null, null, null);
-        assertEquals(501, listado.estado(), "el GAP de /alumnos sigue en 501");
+        Respuesta listado = cliente.enviar("GET", "/guarani/rest/v2/alumnos-pasivos", null, null, null);
+        assertEquals(501, listado.estado(), "el GAP de /alumnos-pasivos sigue en 501");
     }
 }
