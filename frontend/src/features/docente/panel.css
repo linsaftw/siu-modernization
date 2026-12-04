@@ -1,0 +1,153 @@
+/* Estilos de las pantallas docente/admin. Usa los tokens de marca de index.css. */
+
+.panel {
+  padding: 16px;
+  text-align: start;
+  color: var(--text);
+}
+
+.panel h1 {
+  font-size: 1.75rem;
+  letter-spacing: normal;
+  margin: 8px 0 12px;
+}
+
+.panel-meta,
+.panel-resumen {
+  margin: 4px 0 12px;
+}
+
+.panel-tabla-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.panel-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.panel-tabla th,
+.panel-tabla td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.panel-input,
+.panel-motivo textarea,
+.panel-select {
+  font: inherit;
+  min-height: 44px;
+  min-width: 8ch;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+}
+
+.panel-motivo {
+  margin-top: 8px;
+  display: grid;
+  gap: 4px;
+}
+
+.panel-boton {
+  font: inherit;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 6px;
+  border: 2px solid var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.panel-boton--primario {
+  background: var(--accent);
+  color: var(--bg);
+}
+
+.panel-boton:disabled,
+.panel-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.panel-boton:focus-visible,
+.panel-input:focus-visible,
+.panel-select:focus-visible,
+.panel-check input:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.panel-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+.panel-check {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.panel-error {
+  color: #b42318;
+  margin: 6px 0;
+}
+
+.panel-aviso {
+  min-height: 1.5em;
+  margin: 4px 0;
+}
+
+.panel-banner {
+  border: 1px dashed var(--accent-border);
+  background: var(--accent-bg);
+  color: var(--text-h);
+  padding: 8px 12px;
+  border-radius: 6px;
+  margin: 8px 0;
+}
+
+.panel-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+  margin: 12px 0;
+}
+
+.panel-filtros label {
+  display: grid;
+  gap: 4px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (max-width: 480px) {
+  .panel-tabla th,
+  .panel-tabla td {
+    padding: 8px;
+  }
+}
