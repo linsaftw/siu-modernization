@@ -13,7 +13,7 @@ MD_OUT="$ROOT/docs/compatibility/guarani-rest-paths.md"
 MODO="${1:-generar}"
 
 # Rutas implementadas: solo estas responden 200. Todo lo demas del spec responde 501 (GAP).
-IMPLEMENTADAS=$'GET /status\nGET /info'
+IMPLEMENTADAS=$'GET /status\nGET /info\nGET /personas\nGET /personas/{persona}/agenda\nGET /personas/{persona}/datosanalitico\nGET /personas/{persona}/datospersonales\nGET /docentes\nGET /docentes/{id_docente}\nGET /docentes/{id_docente}/comisiones\nGET /docentes/{id_docente}/mesas\nGET /alumnos\nGET /alumnos/{alumno}/certificados/{certificado}\nGET /cursos\nPOST /cursos\nGET /cursos/{id_curso}\nPUT /cursos/{id_curso}\nDELETE /cursos/{id_curso}\nGET /cursos/{id_curso}/alumnos\nPUT /cursos/{id_curso}/comisiones/{id_comision}\nDELETE /cursos/{id_curso}/comisiones/{id_comision}\nGET /comisiones\nGET /comisiones/{id_comision}\nGET /comisiones/{id_comision}/docentes\nGET /oferta-cursos\nGET /convocatorias\nPUT /convocatorias/{id_convocatoria}\nGET /convocatorias/{id_convocatoria}/aspirantes\nGET /convocatorias/{id_convocatoria}/definicion\nGET /inscripciones\nGET /inscripciones/{id_inscripcion}\nGET /inscripciones-mesas\nGET /preinscriptos\nGET /preinscriptos/{id_preinscripcion}/agenda\nGET /propuestas-formativas\nGET /propuestas-formativas/{id_propuesta}\nGET /planes-versiones\nGET /planes-versiones/{id_plan_version}/actividades\nPOST /notificaciones-pagos\nPOST /morosos\nGET /licencias-estudiantiles\nPOST /reaperturas-convocatorias'
 
 # Filas "version<TAB>metodo<TAB>ruta_completa<TAB>plantilla" para ambos specs, ordenadas.
 filas() {
@@ -60,7 +60,7 @@ generar_md() {
     echo "# Matriz de paths Guarani REST (generada, no editar a mano)"
     echo
     echo "Generada por \`scripts/compat/generar-rutas-guarani.sh\` desde \`docs/inventory/specs/guarani_v1.json\` y \`guarani_v2.json\`."
-    echo "Alcance real: solo \`GET /status\` y \`GET /info\` (v1 y v2) estan IMPLEMENTADOS. El resto responde 501 \`COMPAT_NO_IMPLEMENTADO\` y **no cuenta como compatibilidad**."
+    echo "Alcance real: operaciones IMPLEMENTADAS con datos sinteticos y forma conforme al spec publico (no es comportamiento verificado de Guarani real; HTTP Basic sintetico, ADR 0015). Las GAP responden 501 \`COMPAT_NO_IMPLEMENTADO\` y **no cuenta como compatibilidad**."
     echo "Auth de la instalacion Guarani, formato de error y paginacion: GAP (ver docs/COMPATIBILITY.md sec. 2)."
     echo
     echo "| Version | Metodo | Ruta | Estado |"

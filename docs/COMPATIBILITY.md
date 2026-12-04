@@ -45,7 +45,7 @@ Conteos verificados con `jq` sobre los specs en esta pasada: v1 tiene 35 paths y
 
 Estado global:
 
-- Adaptador compat `/guarani/rest/v1|v2` (paquete `adaptadores`, ADR 0014): **parcial**. Implementado solo `GET /status` y `GET /info` en v1 y v2 (4 de 83 operaciones entre ambos specs). Las 79 restantes responden `501 COMPAT_NO_IMPLEMENTADO` (GAP, no es compatibilidad). Matriz completa: `docs/compatibility/guarani-rest-paths.md`.
+- Adaptador compat `/guarani/rest/v1|v2` (paquete `adaptadores`, ADR 0014/0015): **parcial**. 80 de 83 operaciones entre ambos specs responden con datos sinteticos y forma conforme al spec publico (contrato por operacion contra `definitions`; HTTP Basic sintetico salvo status/info). Esto NO es compatibilidad verificada con Guarani real: no hay baseline Guarani. Las 3 restantes (v2 `alumnos-cambios-calidades`, `alumnos-no-regulares`, `alumnos-pasivos`) responden `501 COMPAT_NO_IMPLEMENTADO` (GAP). Reglas de negocio de certificados: sinteticas. Matriz: `docs/compatibility/guarani-rest-paths.md`. Gates: make verify PASS sobre a28183f (backend 294, frontend 205, e2e 150; run base 20261204T153757Z-2388478), compat 20 tests PASS (run 20261204T150224Z-2094135-compat).
 - Estos dos endpoints son publicos porque el spec no declara security. No es auth real de Guarani, que sigue **NO VERIFICADA**.
 - Cliente o adaptador hacia Guaraní real: **no existe**. El único adaptador de origen es sintético (`interop/adaptadores/FuenteSinteticaAdapter`).
 - Autenticación de la instalación (digest o basic, cabecera `Authorization`): **NO VERIFICADO** (contratos-api §3 y §8.5).

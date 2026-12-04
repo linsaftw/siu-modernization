@@ -18,8 +18,8 @@ filas:
     auth: "no aplica (namespace compat sin sesion ni CSRF, ADR 0014)"
     personalizacion: "NOT_RUN"
     status: PARTIAL
-    evidencia: ".artifacts/runs/20261204T063233Z-1100179-compat/compat.log: GuaraniContratoCompatIntegracionTest 3/3, GuaraniRestoCompatIntegracionTest 7/7, GuaraniStatusInfoCompatIntegracionTest 4/4, BUILD SUCCESS. Gate backend completo: run 20261204T062819Z-1066364-backend, 253 tests PASS."
-    detalle: "PASS solo en status e info (v1 y v2, schema de definitions/info validado contra el spec). El resto del spec responde 501 COMPAT_NO_IMPLEMENTADO (GAP), 404 si la ruta no existe, 405 si el metodo no esta declarado. Sin baseline Guarani real: no es paridad ni 'Guarani compatible'."
+    evidencia: "run 20261204T150224Z-2094135-compat (20 tests PASS); run 20261204T152016Z-2254087-backend (294 tests PASS); GuaraniContratoCompatIntegracionTest: 80 implementadas, 3 GAP"
+    detalle: "80 de 83 operaciones con datos sinteticos y forma validada contra el spec publico (status/info con schema de definitions/info). Las 3 GAP (v2 alumnos-cambios-calidades, alumnos-no-regulares, alumnos-pasivos) responden 501 COMPAT_NO_IMPLEMENTADO (GAP), 404 si la ruta no existe, 405 si el metodo no esta declarado. Sin baseline Guarani real: no es paridad ni 'Guarani compatible'."
     siguiente: "implementar operaciones del spec con datos sinteticos y pasar su cadena de seguridad a authenticated (ADR 0014); comparar contra un baseline Guarani real"
 
   - id: guarani-rest-status-info
@@ -33,7 +33,7 @@ filas:
     personalizacion: "no aplica"
     status: PASS
     evidencia: "run 20261204T063233Z-1100179-compat (GuaraniStatusInfoCompatIntegracionTest 4/4); run 20261204T062753Z-1062433-backend (mismo test, 4/4)"
-    detalle: "Solo GET status e info en v1 y v2. El resto de operaciones del spec (GAP 501) no cuenta como compatibilidad. Causa del fallo previo: versionDe tomaba la version de un resto ya sin prefijo, con excepcion que terminaba en 401 por la cadena general."
+    detalle: "80 de 83 operaciones (forma sintetica conforme al spec); las 3 GAP (501) no cuentan como compatibilidad. Causa del fallo previo: versionDe tomaba la version de un resto ya sin prefijo, con excepcion que terminaba en 401 por la cadena general."
     siguiente: "no aplica hasta implementar otra operacion del spec"
 
   - id: toba-3.5.2-baseline-vs-integ
