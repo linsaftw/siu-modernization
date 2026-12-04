@@ -83,3 +83,10 @@ Ademas: compatibilidad drop-in con Toba (repo hermano `../siu-toba-modern`). Idi
 - Backend: `.claude/rules/backend.md`. Frontend: `.claude/rules/frontend.md`.
 - Compatibilidad Toba: `.claude/rules/toba-compat.md`. Datos y seguridad: `.claude/rules/security-data.md`.
 - Agentes: `.claude/agents/` (compat, ui, integration, qa). Skills: `.claude/skills/siu-*`.
+
+## Gates y lote de integracion (2026-12-04)
+- Estado real por gate: `docs/STATUS.md`. Estado vivo: `docs/PROJECT_STATE.md`. Nada es PASS sin corrida con exit real.
+- Lote: `make verify-batch [RUN_ID=<id>] [E2E=1]`: tsc, Vitest backend-node y frontend, diferencial; un flock (`HEAVY_LOCK`), evidencia en `.artifacts/<RUN_ID>/resumen.json`. E2E=1 suma `verify-e2e` (requiere docker).
+- Diferencial: exportar `SIU_QA_ORACLE`, `SIU_QA_NODE`, `SIU_QA_CREDENCIALES`; sin ellas el paso queda FAIL.
+- Lote por SHA anterior: `make verify-batch-sha [ARGS=--sha SHA]`.
+- Node 26.14.0 LTS, digest en `docs/adr/0016-backend-node-typescript.md`.

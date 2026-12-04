@@ -1,0 +1,226 @@
+archivo	nombre	estado
+frontend/src/ui/boton-enlace.test.ts	enlace con clase ui-button--primario (Araucano, "Descargar archivo 1") index.css fija color en a:hover con un azul que no contrasta sobre el acento claro	EXISTENTE
+frontend/src/ui/boton-enlace.test.ts	enlace con clase ui-button--primario (Araucano, "Descargar archivo 1") components.css redefine el color del primario en hover, visited y focus-visible con selector mas especifico	EXISTENTE
+frontend/src/ui/boton-enlace.test.ts	enlace con clase ui-button--primario (Araucano, "Descargar archivo 1") componentes: el secundario conserva el color de acento en hover y visited	EXISTENTE
+frontend/src/ui/boton-enlace.test.ts	enlace con clase ui-button--primario (Araucano, "Descargar archivo 1") claro: texto del boton primario sobre acento >= 4.5:1 (estados normal, hover y visited)	EXISTENTE
+frontend/src/ui/boton-enlace.test.ts	enlace con clase ui-button--primario (Araucano, "Descargar archivo 1") oscuro: texto del boton primario sobre acento >= 4.5:1 (estados normal, hover y visited)	EXISTENTE
+frontend/src/ui/componentes.test.tsx	Dialog (marcado en reposo) cerrado no renderiza nada	EXISTENTE
+frontend/src/ui/componentes.test.tsx	Dialog (marcado en reposo) abierto marca role=dialog, aria-modal y titulo ligado	EXISTENTE
+frontend/src/ui/componentes.test.tsx	PortalShell tiene skip-link, landmarks y el nombre de la marca demo	EXISTENTE
+frontend/src/ui/componentes.test.tsx	PortalShell usa la marca que se le pasa	EXISTENTE
+frontend/src/ui/componentes.test.tsx	PublicNav y WorkspaceNav marca aria-current="page" solo en la ruta actual	EXISTENTE
+frontend/src/ui/componentes.test.tsx	PublicNav y WorkspaceNav WorkspaceNav tiene boton de menu con aria-expanded=false y controles	EXISTENTE
+frontend/src/ui/componentes.test.tsx	Button usa type=button por defecto y la variante	EXISTENTE
+frontend/src/ui/componentes.test.tsx	FormField liga la ayuda y el error al control con aria-describedby y aria-invalid	EXISTENTE
+frontend/src/ui/componentes.test.tsx	FormField sin error ni ayuda no pone aria-describedby	EXISTENTE
+frontend/src/ui/componentes.test.tsx	Status y AsyncState error usa role=alert; exito usa role=status y siempre lleva texto	EXISTENTE
+frontend/src/ui/componentes.test.tsx	Status y AsyncState badge conserva el texto y oculta el icono	EXISTENTE
+frontend/src/ui/componentes.test.tsx	Status y AsyncState cargando es role=status, error es role=alert, vacio muestra accion	EXISTENTE
+frontend/src/ui/componentes.test.tsx	Status y AsyncState listo renderiza los hijos	EXISTENTE
+frontend/src/ui/componentes.test.tsx	DataTable agrega data-label a cada celda y caption	EXISTENTE
+frontend/src/ui/componentes.test.tsx	DataTable sin filas muestra el mensaje vacio y no la tabla	EXISTENTE
+frontend/src/ui/componentes.test.tsx	Panel, PageHeader, Receipt, AuthPanel Panel liga el titulo con aria-labelledby	EXISTENTE
+frontend/src/ui/componentes.test.tsx	Panel, PageHeader, Receipt, AuthPanel PageHeader tiene un h1	EXISTENTE
+frontend/src/ui/componentes.test.tsx	Panel, PageHeader, Receipt, AuthPanel Receipt usa lista de definicion y referencia fuera de la lista	EXISTENTE
+frontend/src/ui/componentes.test.tsx	Panel, PageHeader, Receipt, AuthPanel AuthPanel muestra el error con role=alert y deshabilita el envio pendiente	EXISTENTE
+frontend/src/ui/dialog.test.tsx	Dialog en DOM: foco y teclado al abrir mueve el foco al primer control	EXISTENTE
+frontend/src/ui/dialog.test.tsx	Dialog en DOM: foco y teclado Tab avanza dentro del dialogo y da la vuelta al ultimo control	EXISTENTE
+frontend/src/ui/dialog.test.tsx	Dialog en DOM: foco y teclado Shift+Tab retrocede y da la vuelta al primer control	EXISTENTE
+frontend/src/ui/dialog.test.tsx	Dialog en DOM: foco y teclado el foco no sale del dialogo con muchas pulsaciones de Tab	EXISTENTE
+frontend/src/ui/dialog.test.tsx	Dialog en DOM: foco y teclado Escape cierra, avisa una vez y restaura el foco al disparador	EXISTENTE
+frontend/src/ui/dialog.test.tsx	Dialog en DOM: foco y teclado un clic dentro del dialogo no lo cierra; Escape despues si, con foco restaurado	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	WorkspaceNav en DOM el boton de menu abre y pliega la lista, y aria-expanded sigue al estado	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	WorkspaceNav en DOM el enlace activo lleva aria-current="page" y los demas no	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	WorkspaceNav en DOM el boton de menu es alcanzable con teclado (Tab) y se activa con Enter	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	PublicNav en DOM aria-current="page" solo en el enlace de la ruta actual	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	PublicNav en DOM una ruta que no coincide con ninguna no marca nada	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	FormField en DOM la etiqueta da el nombre accesible y ayuda + error forman la descripcion	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	FormField en DOM sin error no marca aria-invalid y la descripcion es solo la ayuda	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	FormField en DOM el id de cada campo es unico aunque haya dos instancias	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	DataTable en DOM cada encabezado es columnheader con scope=col, en el orden de columnas	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	DataTable en DOM la tabla tiene nombre accesible por caption y cada celda lleva data-label	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	DataTable en DOM sin filas muestra el mensaje vacio y ninguna tabla	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	AsyncState en DOM estado error ofrece el reintento y lo ejecuta al pulsarlo	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	AsyncState en DOM el reintento es alcanzable con teclado	EXISTENTE
+frontend/src/ui/interaccion.test.tsx	AsyncState en DOM cargando anuncia el estado con role=status	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color el tema claro define los valores del addendum	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color todos los tokens requeridos existen en ambos temas	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: texto sobre fondo >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: texto sobre superficie >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: texto suave sobre fondo >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: texto suave sobre superficie >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: boton primario >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: enlace y boton secundario >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: estado exito >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: estado alerta >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: estado error >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: estado info >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: boton peligro >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: anillo de foco (no texto) >= 3:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color claro: borde de control (no texto) >= 3:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: texto sobre fondo >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: texto sobre superficie >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: texto suave sobre fondo >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: texto suave sobre superficie >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: boton primario >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: enlace y boton secundario >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: estado exito >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: estado alerta >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: estado error >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: estado info >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: boton peligro >= 4.5:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: anillo de foco (no texto) >= 3:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color oscuro: borde de control (no texto) >= 3:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color los controles (boton, campo, pasos) usan el borde de control 3:1, no el decorativo	EXISTENTE
+frontend/src/ui/tokens.test.ts	tokens --ui-* de color los componentes no usan hexadecimales ni z-index numericos	EXISTENTE
+frontend/src/ui/tokens.test.ts	contraste negro sobre blanco da 21:1	EXISTENTE
+frontend/src/ui/tokens.test.ts	contraste rechaza hexadecimales invalidos	EXISTENTE
+frontend/src/ui/tokens.test.ts	siguienteIndiceFoco avanza y da la vuelta al final	EXISTENTE
+frontend/src/ui/tokens.test.ts	siguienteIndiceFoco retrocede y da la vuelta al principio con Shift+Tab	EXISTENTE
+frontend/src/ui/tokens.test.ts	siguienteIndiceFoco entra por el primero o el ultimo si el foco esta fuera	EXISTENTE
+frontend/src/ui/tokens.test.ts	siguienteIndiceFoco sin elementos devuelve -1	EXISTENTE
+frontend/src/ui/tokens.test.ts	marca configurable por defecto es Campus Abierto Demo	EXISTENTE
+frontend/src/ui/tokens.test.ts	marca configurable una institucion sobrescribe nombre y capacidades, el resto queda en false	EXISTENTE
+frontend/src/features/acceso/acceso.test.ts	rutas con base path sin base: la ruta es el pathname sin barra final	EXISTENTE
+frontend/src/features/acceso/acceso.test.ts	rutas con base path con subruta: quita la base y compara por ruta logica	EXISTENTE
+frontend/src/features/acceso/acceso.test.ts	rutas con base path href aplica la base sin duplicar barras	EXISTENTE
+frontend/src/features/acceso/acceso.test.ts	navegacion por marca y rol la marca demo expone preinscripcion, inscripcion y notas	EXISTENTE
+frontend/src/features/acceso/acceso.test.ts	navegacion por marca y rol una institucion sin capacidades no muestra enlaces de modulo	EXISTENTE
+frontend/src/features/acceso/acceso.test.ts	navegacion por marca y rol el docente no ve la administracion; el admin ve todo	EXISTENTE
+frontend/src/features/acceso/acceso.test.ts	navegacion por marca y rol el analista ve el tablero y no la administracion operativa (simulador, araucano, pagos)	EXISTENTE
+frontend/src/features/acceso/acceso.test.ts	navegacion por marca y rol sin capacidad de tablero el analista no ve el tablero	EXISTENTE
+frontend/src/features/acceso/acceso.test.ts	navegacion por marca y rol sin capacidad de pagos no hay enlace a pagos	EXISTENTE
+frontend/src/features/acceso/acceso.test.ts	configuracion de acceso el demo no declara SSO y la recuperacion apunta a la pantalla propia	EXISTENTE
+frontend/src/features/acceso/acceso.test.ts	configuracion de acceso capacidades se leen de la marca	EXISTENTE
+frontend/src/features/admin/Tablero.test.tsx	Tablero: control de rol en la pantalla no muestra el formulario ni los datos a ALUMNO	EXISTENTE
+frontend/src/features/admin/Tablero.test.tsx	Tablero: control de rol en la pantalla no muestra el formulario ni los datos a DOCENTE	EXISTENTE
+frontend/src/features/admin/Tablero.test.tsx	Tablero: control de rol en la pantalla no muestra nada del tablero sin cuenta activa	EXISTENTE
+frontend/src/features/admin/Tablero.test.tsx	Tablero: control de rol en la pantalla muestra el tablero a ANALISTA	EXISTENTE
+frontend/src/features/admin/Tablero.test.tsx	Tablero: control de rol en la pantalla muestra el tablero a ADMIN	EXISTENTE
+frontend/src/features/admin/logica.test.ts	tablero: supresión de grupos pequeños (W02) suprime grupos bajo el mínimo sin publicar población ni porcentaje	EXISTENTE
+frontend/src/features/admin/logica.test.ts	tablero: supresión de grupos pequeños (W02) publica exactamente en el umbral	EXISTENTE
+frontend/src/features/admin/logica.test.ts	tablero: supresión de grupos pequeños (W02) redondea retención a un decimal con coma	EXISTENTE
+frontend/src/features/admin/logica.test.ts	tablero: supresión de grupos pequeños (W02) rechaza agregados inconsistentes	EXISTENTE
+frontend/src/features/admin/logica.test.ts	tablero: supresión de grupos pequeños (W02) muestra como suprimido el grupo que el backend envía sin cifras (poblacion y retenidos null)	EXISTENTE
+frontend/src/features/admin/logica.test.ts	simulador: horas, cobertura e incertidumbre (W03) separa horas frente a alumnos, requeridas, contratadas y reportadas	EXISTENTE
+frontend/src/features/admin/logica.test.ts	simulador: horas, cobertura e incertidumbre (W03) calcula cobertura y advierte si no alcanza, sin emitir decisiones	EXISTENTE
+frontend/src/features/admin/logica.test.ts	simulador: horas, cobertura e incertidumbre (W03) da rango de horas por alumno con incertidumbre	EXISTENTE
+frontend/src/features/admin/logica.test.ts	simulador: horas, cobertura e incertidumbre (W03) rechaza estimación que supera el cupo	EXISTENTE
+frontend/src/features/admin/logica.test.ts	araucano: validación de salida y claves (A01, formato del backend) valida una salida correcta con BOM y CRLF, sin encabezado	EXISTENTE
+frontend/src/features/admin/logica.test.ts	araucano: validación de salida y claves (A01, formato del backend) rechaza un encabezado con ";" porque el backend no lo emite	EXISTENTE
+frontend/src/features/admin/logica.test.ts	araucano: validación de salida y claves (A01, formato del backend) detecta columnas faltantes, clave vacía y duplicados	EXISTENTE
+frontend/src/features/admin/logica.test.ts	araucano: validación de salida y claves (A01, formato del backend) no acepta un campo con ";" como separador válido	EXISTENTE
+frontend/src/features/admin/logica.test.ts	araucano: validación de salida y claves (A01, formato del backend) cuenta válidas y rechazadas igual que la validación	EXISTENTE
+frontend/src/features/admin/logica.test.ts	araucano: validación de salida y claves (A01, formato del backend) detecta bytes de reemplazo (codificación no UTF-8)	EXISTENTE
+frontend/src/features/admin/logica.test.ts	araucano: validación de salida y claves (A01, formato del backend) valida período y arma clave idempotente estable	EXISTENTE
+frontend/src/features/admin/logica.test.ts	pagos sandbox: conciliación (E01) concilia por referencia y detecta faltantes, diferencias y duplicados	EXISTENTE
+frontend/src/features/admin/logica.test.ts	pagos sandbox: conciliación (E01) formatea montos desde centavos enteros	EXISTENTE
+frontend/src/features/curricula/curricula.test.ts	agruparPorAnio ordena por año, luego anuales primero, luego por cuatrimestre y código	EXISTENTE
+frontend/src/features/curricula/curricula.test.ts	agruparPorAnio no muta la lista de entrada	EXISTENTE
+frontend/src/features/curricula/curricula.test.ts	agruparPorAnio devuelve lista vacía sin materias	EXISTENTE
+frontend/src/features/curricula/curricula.test.ts	requisitosDe separa regulares y aprobadas de la materia pedida	EXISTENTE
+frontend/src/features/curricula/curricula.test.ts	requisitosDe materia sin correlativas	EXISTENTE
+frontend/src/features/curricula/curricula.test.ts	marcarProgreso aprobar una materia la regulariza también	EXISTENTE
+frontend/src/features/curricula/curricula.test.ts	marcarProgreso quitar la regularidad quita también la aprobación	EXISTENTE
+frontend/src/features/curricula/curricula.test.ts	marcarProgreso quitar la aprobación deja la regularidad	EXISTENTE
+frontend/src/features/curricula/curricula.test.ts	marcarProgreso no muta el estado previo	EXISTENTE
+frontend/src/features/curricula/curricula.test.ts	planPreferido prefiere el plan vigente	EXISTENTE
+frontend/src/features/curricula/curricula.test.ts	planPreferido si no hay vigente usa el primero, y null si no hay planes	EXISTENTE
+frontend/src/features/docente/notas.test.ts	parsearCalificacion (G06 decimal exacto) acepta 7,5 como 7.50	EXISTENTE
+frontend/src/features/docente/notas.test.ts	parsearCalificacion (G06 decimal exacto) acepta 7.50 como 7.50	EXISTENTE
+frontend/src/features/docente/notas.test.ts	parsearCalificacion (G06 decimal exacto) acepta 10 como 10.00	EXISTENTE
+frontend/src/features/docente/notas.test.ts	parsearCalificacion (G06 decimal exacto) acepta 0 como 0.00	EXISTENTE
+frontend/src/features/docente/notas.test.ts	parsearCalificacion (G06 decimal exacto) acepta   9,99  como 9.99	EXISTENTE
+frontend/src/features/docente/notas.test.ts	parsearCalificacion (G06 decimal exacto) representa vacío como sin calificar, no como cero	EXISTENTE
+frontend/src/features/docente/notas.test.ts	parsearCalificacion (G06 decimal exacto) rechaza más decimales que la escala institucional	EXISTENTE
+frontend/src/features/docente/notas.test.ts	parsearCalificacion (G06 decimal exacto) rechaza fuera de rango en los bordes	EXISTENTE
+frontend/src/features/docente/notas.test.ts	parsearCalificacion (G06 decimal exacto) rechaza texto y notación científica	EXISTENTE
+frontend/src/features/docente/notas.test.ts	parsearCalificacion (G06 decimal exacto) no pierde precisión con valores que float redondearía mal	EXISTENTE
+frontend/src/features/docente/notas.test.ts	parsearCalificacion (G06 decimal exacto) usa escala de decimales cero sin punto	EXISTENTE
+frontend/src/features/docente/notas.test.ts	aprobación y presentación compara contra la nota de aprobación con exactitud decimal	EXISTENTE
+frontend/src/features/docente/notas.test.ts	aprobación y presentación muestra con coma decimal	EXISTENTE
+frontend/src/features/docente/notas.test.ts	corrección auditada no exige motivo al cargar una nota por primera vez	EXISTENTE
+frontend/src/features/docente/notas.test.ts	corrección auditada exige motivo al cambiar una nota ya cargada	EXISTENTE
+frontend/src/features/docente/notas.test.ts	corrección auditada no exige motivo si la nota no cambia	EXISTENTE
+frontend/src/features/docente/notas.test.ts	resumen de acta cuenta cargadas, pendientes y aprobados	EXISTENTE
+frontend/src/features/docente/notas.test.ts	CSV seguro (es-AR, separador ";") neutraliza fórmulas al inicio de celda	EXISTENTE
+frontend/src/features/docente/notas.test.ts	CSV seguro (es-AR, separador ";") entrecomilla campos con separador, comillas o saltos	EXISTENTE
+frontend/src/features/docente/notas.test.ts	CSV seguro (es-AR, separador ";") arma encabezado y filas con fin de línea CRLF	EXISTENTE
+frontend/src/features/interop/interop.test.ts	validarInstitucion acepta códigos numéricos de 4 a 8 dígitos	EXISTENTE
+frontend/src/features/interop/interop.test.ts	validarInstitucion rechaza letras, longitud fuera de rango y vacío	EXISTENTE
+frontend/src/features/interop/interop.test.ts	validarPeriodo y validarCantidad periodo es un año entre 2000 y 2100	EXISTENTE
+frontend/src/features/interop/interop.test.ts	validarPeriodo y validarCantidad cantidad es un entero entre 1 y 5000	EXISTENTE
+frontend/src/features/interop/interop.test.ts	validarSemilla es opcional	EXISTENTE
+frontend/src/features/interop/interop.test.ts	porcentajeDelTotal usa coma decimal con un decimal	EXISTENTE
+frontend/src/features/interop/interop.test.ts	cuarentenaPorMotivo cuenta por motivo, de mayor a menor	EXISTENTE
+frontend/src/features/interop/interop.test.ts	cuarentenaPorMotivo lista vacía sin registros	EXISTENTE
+frontend/src/features/interop/interop.test.ts	textoCelda oculta valores suprimidos	EXISTENTE
+frontend/src/features/knowledge/logica.test.ts	validarDoi acepta un DOI con forma 10.NNNN/sufijo	EXISTENTE
+frontend/src/features/knowledge/logica.test.ts	validarDoi rechaza vacio y formas invalidas	EXISTENTE
+frontend/src/features/knowledge/logica.test.ts	cuotaVisible calcula restante y porcentaje con limite de referencia	EXISTENTE
+frontend/src/features/knowledge/logica.test.ts	cuotaVisible marca agotada al llegar al limite y no baja de cero	EXISTENTE
+frontend/src/features/knowledge/logica.test.ts	cuotaVisible usado negativo se trata como cero	EXISTENTE
+frontend/src/features/knowledge/logica.test.ts	puedeRevisar bloquea cuando el revisor es el autor	EXISTENTE
+frontend/src/features/knowledge/logica.test.ts	puedeRevisar permite otro revisor y exige un id no vacio	EXISTENTE
+frontend/src/features/knowledge/logica.test.ts	agruparRadar agrupa por disciplina y cuenta por version	EXISTENTE
+frontend/src/features/knowledge/logica.test.ts	filtrarBiblioteca vacio devuelve todo y el filtro ignora mayusculas	EXISTENTE
+frontend/src/features/planning/logica.test.ts	parsearCohorteCSV acepta coma y punto y coma y marca vacios como desconocidos	EXISTENTE
+frontend/src/features/planning/logica.test.ts	parsearCohorteCSV reporta columnas faltantes y valores no reconocidos	EXISTENTE
+frontend/src/features/planning/logica.test.ts	calcularRetencion calcula 72/100 cuando todas las filas son conocidas	EXISTENTE
+frontend/src/features/planning/logica.test.ts	calcularRetencion excluye vacios y marca PARCIAL; sin datos queda UNKNOWN	EXISTENTE
+frontend/src/features/planning/logica.test.ts	medirTiempoNeto neto = real - retrabajo; ahorro = base - neto	EXISTENTE
+frontend/src/features/planning/logica.test.ts	medirTiempoNeto rechaza retrabajo mayor al tiempo real y valores negativos	EXISTENTE
+frontend/src/features/planning/logica.test.ts	informeACSV escapa comillas y comienza con cabecera	EXISTENTE
+frontend/src/features/alumno/__tests__/borrador.test.ts	referencia de borrador de preinscripción (sin PII) restaura paso e id de borrador tras guardar	EXISTENTE
+frontend/src/features/alumno/__tests__/borrador.test.ts	referencia de borrador de preinscripción (sin PII) no escribe datos personales en localStorage	EXISTENTE
+frontend/src/features/alumno/__tests__/borrador.test.ts	referencia de borrador de preinscripción (sin PII) purga la clave de la versión 1 que guardaba datos personales	EXISTENTE
+frontend/src/features/alumno/__tests__/borrador.test.ts	referencia de borrador de preinscripción (sin PII) descarta referencias corruptas o con forma incorrecta sin lanzar error	EXISTENTE
+frontend/src/features/alumno/__tests__/borrador.test.ts	referencia de borrador de preinscripción (sin PII) borra la referencia al descartarla	EXISTENTE
+frontend/src/features/alumno/__tests__/borrador.test.ts	clave de idempotencia reutiliza la misma clave en reintentos del mismo envío	EXISTENTE
+frontend/src/features/alumno/__tests__/borrador.test.ts	reglas de clave de recuperación exige longitud, mayúscula, minúscula y número	EXISTENTE
+frontend/src/features/alumno/__tests__/borrador.test.ts	reglas de clave de recuperación no admite una clave igual al documento o correo	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion-confirmacion.test.tsx	InscripcionPage: dialogo de confirmacion no envia la inscripcion al hacer clic en el disparador: abre el dialogo primero	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion-confirmacion.test.tsx	InscripcionPage: dialogo de confirmacion Escape cancela sin inscribir y devuelve el foco al disparador	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion-confirmacion.test.tsx	InscripcionPage: dialogo de confirmacion el boton Cancelar cierra el dialogo sin inscribir	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion-confirmacion.test.tsx	InscripcionPage: dialogo de confirmacion Tab y Shift+Tab quedan atrapados dentro del dialogo	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion-confirmacion.test.tsx	InscripcionPage: dialogo de confirmacion confirmar envia la inscripcion una sola vez y muestra el numero de recibo que trae la respuesta	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion-confirmacion.test.tsx	InscripcionPage: dialogo de confirmacion en comision sin cupo el dialogo avisa que es lista de espera	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion-movil.test.ts	alumno.css: inscripcion en movil no usa la clase inexistente .alumno-pagina para la pagina de inscripcion	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion-movil.test.ts	alumno.css: inscripcion en movil el caption de comisiones se ajusta en bloque solo dentro de .inscripcion-pagina	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion-movil.test.ts	alumno.css: inscripcion en movil el select de carrera ocupa el ancho sin fijar minimo rigido	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion-movil.test.ts	alumno.css: inscripcion en movil los estados vacio y carga conservan salto de linea	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion.test.ts	apiInscripcion.inscripciones muestra el nombre de la materia y el numero del recibo de inscripcion	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion.test.ts	apiInscripcion.inscripciones envia carreraId al inscribirse y traduce el 422 oferta_de_otra_carrera a un mensaje claro	EXISTENTE
+frontend/src/features/alumno/__tests__/inscripcion.test.ts	apiInscripcion.inscripciones cae al ofertaId y deja el recibo vacio si el recibo falla	EXISTENTE
+frontend/src/features/alumno/__tests__/notas.test.ts	parsearNota acepta coma o punto y normaliza a la escala institucional	EXISTENTE
+frontend/src/features/alumno/__tests__/notas.test.ts	parsearNota rechaza formatos inválidos, más decimales de los permitidos y fuera de rango	EXISTENTE
+frontend/src/features/alumno/__tests__/notas.test.ts	comparar y aprobación sin punto flotante compara decimales exactos	EXISTENTE
+frontend/src/features/alumno/__tests__/notas.test.ts	comparar y aprobación sin punto flotante aprueba desde la nota de corte, inclusive	EXISTENTE
+frontend/src/features/alumno/__tests__/notas.test.ts	formatearNota usa coma decimal con la escala institucional	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	pasos de preinscripcion son cinco, en el orden del backend (PasoPreinscripcion.java)	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	pasos de preinscripcion cada campo de paso aparece una sola vez en el wizard	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	datos personales pide carrera, nombre, apellido, documento y fecha	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	datos personales acepta DNI con puntos y lo normaliza a solo digitos	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	datos personales rechaza DNI de 6 digitos y pasaporte fuera de 6 a 12 caracteres	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	datos personales exige 16 anios cumplidos, como el backend	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	datos personales rechaza fechas futuras y fechas inexistentes	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	contacto telefono es obligatorio (igual que el backend) y debe tener 6 a 15 digitos	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	contacto codigo postal admite 1648 y C1648ABC, y rechaza otros formatos	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	contacto valida el correo con el mismo patron que el backend	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	formacion condicional sin titulo secundario respondido no deja avanzar	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	formacion condicional con titulo, exige institucion y anio de egreso; sin titulo no los pide	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	formacion condicional el anio de egreso debe estar entre 1950 y el anio actual	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	documentacion las dos declaraciones son obligatorias para enviar	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	validacion total y navegacion un borrador completo no tiene errores y el paso revision no tiene campos	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	validacion total y navegacion primerPasoConErrores devuelve el primer paso con problemas	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	validacion total y navegacion al reanudar abre el paso siguiente al ultimo guardado, sin salirse del rango	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	mapeo a campos del backend cada paso envia solo sus claves snake_case, sin carreraId	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	mapeo a campos del backend no manda titulo_secundario si todavia no fue respondido (el backend exige booleano)	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	mapeo a campos del backend reconstruye los datos de UI desde el borrador remoto	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	mapeo a campos del backend traduce errores 422 del backend a campos de UI	EXISTENTE
+frontend/src/features/alumno/__tests__/preinscripcion.test.ts	mapeo a campos del backend normalizarDatos deja el correo en minusculas y sin espacios	EXISTENTE
+frontend/src/features/alumno/paginas/__tests__/migracion-ui.test.tsx	paginas alumno sobre la capa ui InscripcionPage usa PortalShell, un h1 y paneles con etiqueta de carrera	EXISTENTE
+frontend/src/features/alumno/paginas/__tests__/migracion-ui.test.tsx	paginas alumno sobre la capa ui NotasPage muestra el estado de carga inicial dentro de un Panel	EXISTENTE
+frontend/src/features/alumno/paginas/__tests__/migracion-ui.test.tsx	paginas alumno sobre la capa ui RecuperacionAccesoPage pide el dato con etiqueta visible y sin error inicial	EXISTENTE
+frontend/src/features/alumno/paginas/__tests__/migracion-ui.test.tsx	paginas alumno sobre la capa ui RecuperacionAccesoPage con token muestra el formulario de clave nueva	EXISTENTE
+frontend/src/features/alumno/paginas/__tests__/migracion-ui.test.tsx	paginas alumno sobre la capa ui el mensaje neutro de recuperacion no cambia	EXISTENTE

@@ -6,7 +6,7 @@ Estado: propuesta (2026-12-04). Pendiente de aceptacion tras gates de paridad. J
 
 El backend actual es Java 25 + Spring Boot 4.0.10 en `backend/`. El mandato B1 V1 pide un runtime TypeScript estricto para el codigo propio nuevo, conservando contratos HTTP, URLs, esquema SQL y el frontend React/TS/Vite existente. El backend Java no se elimina hasta demostrar equivalencia por gates.
 
-Estado del host (medido en la sesion): Node.js v24.16.0 instalado. El objetivo es Node 26 LTS. No se verifico en esta sesion el digest de la imagen Docker de Node 26: queda pendiente y debe fijarse por digest tras una comprobacion real (`docker buildx imagetools inspect`), no por tag.
+Version fijada: Node.js 26.14.0 LTS. Imagen Docker fijada por digest: `node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c` (registrado 2026-12-04; no se re-verifico con `docker buildx imagetools inspect` en esa pasada). Host: Node.js v24.16.0, solo para checks estaticos.
 
 ## Decision
 

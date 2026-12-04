@@ -23,6 +23,25 @@ export const LIMITES_LOGIN_POR_DEFECTO: LimitesLogin = {
   ventanaLoginSegundos: 15 * 60,
 };
 
+/**
+ * Limites de login configurables por entorno. Default = valores de Java (paridad).
+ * LOGIN_MAX_IP y LOGIN_MAX_USUARIO deben ser enteros positivos; si no, se usa el default.
+ */
+export function limitesLoginDesdeEntorno(
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): LimitesLogin {
+  const entero = (valor: string | undefined, defecto: number): number => {
+    if (valor === undefined || valor.trim() === '') return defecto;
+    const n = Number(valor);
+    return Number.isInteger(n) && n > 0 ? n : defecto;
+  };
+  return {
+    loginPorIp: entero(env['LOGIN_MAX_IP'], LIMITES_LOGIN_POR_DEFECTO.loginPorIp),
+    loginPorUsuario: entero(env['LOGIN_MAX_USUARIO'], LIMITES_LOGIN_POR_DEFECTO.loginPorUsuario),
+    ventanaLoginSegundos: LIMITES_LOGIN_POR_DEFECTO.ventanaLoginSegundos,
+  };
+}
+
 /** Normaliza igual que Java: recorte y minusculas en ingles. */
 export function normalizarUsuario(usuario: string): string {
   return usuario.trim().toLowerCase();

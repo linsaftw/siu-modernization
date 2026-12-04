@@ -10,6 +10,7 @@ import type { Principal } from '../auth/index.js';
 import { AppError, cuerpoSpringDefault, errorToResponse } from './errors.js';
 import { registrarCabecerasOraculo } from './cabeceras.js';
 import { accesoPlugin, BASE_ACCESO } from '../../modules/acceso/index.js';
+import { limitesLoginDesdeEntorno } from '../../modules/acceso/servicio.js';
 import { recuperacionPlugin } from '../../modules/acceso/recuperacion.js';
 
 import { ClaveHasher } from '../../modules/acceso/clave-hasher.js';
@@ -177,6 +178,7 @@ function registrarModulos(
     pool,
     hasher: new ClaveHasher(),
     limitador: new LimitadorTasa(pool),
+    limitesLogin: limitesLoginDesdeEntorno(),
     almacen,
   });
   app.register(recuperacionPlugin, { pool, hasher: new ClaveHasher(), cerrarSesiones: async () => {} });

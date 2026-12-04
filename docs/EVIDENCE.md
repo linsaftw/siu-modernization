@@ -2,7 +2,25 @@
 
 Corte: 2026-12-03. Commits tomados de `git log` del repo (HEAD al momento de esta revisión: `e427d3d`; `941232e` y `d70d7e5` existen en el historial). Los resultados vienen de `.artifacts/` y de `backend/target/surefire-reports/`, no de corridas nuevas: esta pasada no ejecutó tests ni la demo. Cuando un campo dice "no ejecutado", es eso.
 
-## Matriz de evidencia, corte 2026-12-04 (HEAD `93d5b96`)
+## Corte 2026-12-04 (medido hoy, sin run ID de la pasada salvo donde se indica)
+
+Fuente de verdad de esta pasada: `docs/STATUS.md` (matriz de gates) y los reportes de `docs/qa/`. Cada cifra abajo tiene exit o fuente.
+
+| Medicion | Valor | Fuente / exit |
+|---|---|---|
+| tsc backend-node | 0 errores | `npx tsc --noEmit -p tsconfig.json`, exit 0 |
+| Vitest backend-node | 611/611 | 2026-12-04 |
+| Diferencial Node vs oraculo Java | 176 pass / 4 diff / 0 gap | `scripts/diff/diff-routes.sh` |
+| Upgrade V601/V602 bajo V1100 | `SIN_PERDIDA`, exit 0, rollback U1501 OK | run `upg601-r20261204164142`; `docs/qa/UPGRADE-V601-2026-12-04.md` |
+| Seguridad npm audit | 0 vulnerabilidades (backend-node prod, frontend) | exit 0; `docs/qa/SEGURIDAD-2026-12-04.md` |
+| STRIDE | 19 casos: 18 pass, 1 fail (H-1) | `backend-node/tests/seguridad/amenazas-stride.test.ts` |
+| E2E Node | 208 passed, 20 failed, 3 not run (231) | `docs/qa/E2E-FALLOS-2026-12-04.md` |
+| UI axe 360/768/1440 (sin sesion) | 24/24 passed, 0 serious/critical | `.artifacts/ui-axe-20261204/`; `docs/qa/UI-AXE-2026-12-04.md` |
+| Benchmark Java vs Node | NO VERIFICADO (solo tsc 4 706 ms) | `docs/benchmarks/RESULTADOS-2026-12-04.md` |
+
+Lo que no se mide hoy: benchmark de carga, RSS comparado, G03 por HTTP, identidad o paridad con Toba. No se afirma nada sobre ellos.
+
+## Matriz de evidencia, corte 2026-12-04 (HEAD `93d5b96`, corrida previa)
 
 Esta matriz reemplaza las cifras de las secciones por caso de más abajo, que son del corte 2026-12-03 (HEAD `941232e`, sha `e7ec001` en los gates). Las secciones por caso quedan como historial y se citan solo donde la matriz no las contradice.
 
