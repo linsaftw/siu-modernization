@@ -219,6 +219,54 @@ export async function cambiarEstadoInforme(
   });
 }
 
+export interface InformeFila {
+  readonly id: string;
+  readonly tenant_id: string;
+  readonly code: string;
+  readonly title: string;
+  readonly author_id: string;
+  readonly status: 'DRAFT' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED';
+  readonly revision: number;
+}
+
+export async function obtenerInforme(pool: ConnectablePool, tenantId: string, id: string): Promise<InformeFila | undefined> {
+  return withTransaction(pool, async (tx) => {
+    const r = await tx.query(
+      `select id, tenant_id, code, title, author_id, status, revision
+         from b_report where tenant_id = $1 and id = $2`,
+      [tenantId, id],
+    );
+    return filas<InformeFila>(r)[0];
+  });
+}
+
+/**
+ * Aprueba un informe en IN_REVIEW y registra la revision en UNA transaccion: si el
+ * optimistic lock (revision) falla, no queda ninguna fila de b_review. Lanza ConflictoRevision.
+ */
+export async function aprobarInformeTransaccion(
+  pool: ConnectablePool,
+  revisionId: string,
+  a: { tenantId: string; informeId: string; revisionEsperada: number; reviewerId: string; comment: string | null },
+): Promise<{ id: string; revision: number; status: string }> {
+  return withTransaction(pool, async (tx) => {
+    const u = await tx.query(
+      `update b_report set status = 'APPROVED', revision = revision + 1, updated_at = now()
+        where tenant_id = $1 and id = $2 and revision = $3 and status = 'IN_REVIEW'
+       returning id, revision, status`,
+      [a.tenantId, a.informeId, a.revisionEsperada],
+    );
+    const cambiados = filas<{ id: string; revision: number; status: string }>(u);
+    if (cambiados.length === 0) throw new ConflictoRevision('informe');
+    await tx.query(
+      `insert into b_review (id, tenant_id, report_id, report_revision, reviewer_id, decision, comment)
+       values ($1, $2, $3, $4, $5, 'APPROVED', $6)`,
+      [revisionId, a.tenantId, a.informeId, a.revisionEsperada, a.reviewerId, a.comment],
+    );
+    return cambiados[0]!;
+  });
+}
+
 export async function registrarMedicion(
   pool: ConnectablePool,
   id: string,

@@ -1,14 +1,48 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import type { AppConfig } from '../config/index.js';
+import type { ConnectablePool } from '../db/pool.js';
 import { buildLoggerOptions, pathOnly } from '../observability/logger.js';
+import { redactar } from '../redaccion.js';
+import { CABECERA_CSRF, verificarCsrf } from '../auth/csrf.js';
+import { AlmacenSesiones, leerCookie, NOMBRE_COOKIE_SESION } from '../auth/sesion.js';
+import type { PrincipalAcceso } from '../auth/principal.js';
+import type { Principal } from '../auth/index.js';
 import { errorToResponse, type ErrorBody } from './errors.js';
+import { accesoPlugin, BASE_ACCESO } from '../../modules/acceso/index.js';
+
+import { ClaveHasher } from '../../modules/acceso/clave-hasher.js';
+import { LimitadorTasa } from '../../modules/acceso/limitador-tasa.js';
+import catalogoPlugin from '../../modules/catalogo/index.js';
+import inscripcionPlugin from '../../modules/inscripcion/index.js';
+import notasPlugin from '../../modules/notas/index.js';
+import preinscripcionPlugin from '../../modules/preinscripcion/index.js';
+import interopPlugin from '../../modules/interop/index.js';
+import tableroPlugin from '../../modules/tablero/index.js';
+import compatPlugin, { type CompatOpciones } from '../../modules/compat/index.js';
+import { identidadAlumnoDesde } from '../../modules/acceso/identidad.js';
 
 export const HEALTH_PATH = '/api/demo/v1/health';
+
+const PREFIJO_API = '/api/demo/v1/';
+
+/** Pool de la plataforma: conexion transaccional (acceso, limitador) y consulta directa (tablero). */
+export type PoolPlataforma = ConnectablePool & {
+  query(text: string, values: readonly unknown[]): Promise<{ rows: unknown[] }>;
+};
 
 export interface BuildServerOptions {
   readonly config: AppConfig;
   /** Tests pueden pasar false para silenciar el logger. */
   readonly logging?: boolean;
+  /**
+   * Pool de base de datos. Sin pool solo quedan montadas las rutas de plataforma (health, 404);
+   * los modulos con persistencia no se registran.
+   */
+  readonly pool?: PoolPlataforma;
+  /** Almacen de sesiones compartido por acceso y por el resto de los modulos. Por defecto, uno nuevo. */
+  readonly sesiones?: AlmacenSesiones;
+  /** Credenciales Basic y tenant de la compatibilidad Toba (/guarani/rest). */
+  readonly compat?: Pick<CompatOpciones, 'credenciales' | 'tenantId'>;
 }
 
 export interface HealthBody {
@@ -16,10 +50,19 @@ export interface HealthBody {
   readonly servicio: 'siu-backend-node';
 }
 
+/**
+ * Modulos sin plugin Fastify todavia (no se registran; ver src/main.ts y docs/node/routes.tsv):
+ * - pagos: solo tiene calculo, csv e informes; falta el adaptador HTTP y la persistencia.
+ * - araucano: su index.ts exporta dominio puro; falta el plugin con persistencia (migracion 600-699).
+ * - planning / knowledge: rutas pendientes de su slot, sin plugin.
+ */
+// TODO(plataforma): registrar pagos y araucano cuando exporten plugin.
+
 export function buildServer(options: BuildServerOptions): FastifyInstance {
   const { config } = options;
+  const almacen = options.sesiones ?? new AlmacenSesiones();
   const app = Fastify({
-    logger: options.logging === false ? false : buildLoggerOptions(config.logLevel),
+    logger: loggerDe(options),
     // El acceso se registra en onResponse con ruta plantilla, sin query ni cuerpo.
     disableRequestLogging: true,
     bodyLimit: config.bodyLimitBytes,
@@ -36,6 +79,16 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
       },
       'request completed',
     );
+  });
+
+  // CSRF para toda la API propia. acceso valida sus rutas dentro de su plugin; aqui cubrimos el resto.
+  app.addHook('onRequest', async (request: FastifyRequest) => {
+    const ruta = pathOnly(request.url);
+    if (!ruta.startsWith(PREFIJO_API) || ruta === BASE_ACCESO || ruta.startsWith(`${BASE_ACCESO}/`)) {
+      return;
+    }
+    const registro = almacen.obtener(leerCookie(request.headers.cookie, NOMBRE_COOKIE_SESION));
+    verificarCsrf(request.method, request.headers[CABECERA_CSRF], registro);
   });
 
   app.setErrorHandler((error: unknown, request, reply) => {
@@ -65,5 +118,67 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
     servicio: 'siu-backend-node',
   }));
 
+  if (options.pool !== undefined) {
+    registrarModulos(app, options.pool, almacen, options.compat);
+  }
+
   return app;
+}
+
+function registrarModulos(
+  app: FastifyInstance,
+  pool: PoolPlataforma,
+  almacen: AlmacenSesiones,
+  compat: BuildServerOptions['compat'],
+): void {
+  const principalAcceso = (request: FastifyRequest): PrincipalAcceso | undefined =>
+    almacen.obtener(leerCookie(request.headers.cookie, NOMBRE_COOKIE_SESION))?.principal;
+  const principal = (request: FastifyRequest): Principal | null => {
+    const p = principalAcceso(request);
+    return p === undefined ? null : { subject: p.usuario, tenantId: p.institucionCodigo, roles: [`ROLE_${p.rol}`, `INSTITUCION_${p.institucionId}`] };
+  };
+
+  app.register(accesoPlugin, {
+    pool,
+    hasher: new ClaveHasher(),
+    limitador: new LimitadorTasa(pool),
+    almacen,
+  });
+  app.register(catalogoPlugin, { pool, principal });
+  app.register(inscripcionPlugin, { pool, resolveIdentidad: (request) => identidadAlumnoDesde(principalAcceso(request)) });
+  app.register(notasPlugin, {
+    pool,
+    // Notas compara roles sin prefijo (ADMIN, DOCENTE) y tenant como texto de INSTITUCION_<x>.
+    resolveSesion: (request) => {
+      const p = principalAcceso(request);
+      if (p === undefined) return undefined;
+      return { usuario: p.usuario, institucion: String(p.institucionId), roles: [p.rol] };
+    },
+  });
+  app.register(preinscripcionPlugin, {
+    pool,
+    resolveTitular: (request) => principalAcceso(request)?.usuario,
+  });
+  app.register(interopPlugin, { pool, principal });
+  app.register(tableroPlugin, { db: pool, principal });
+  if (compat !== undefined) {
+    app.register(compatPlugin, { pool, credenciales: compat.credenciales, tenantId: compat.tenantId });
+  }
+  // TODO(plataforma): registro pendiente de pagos y araucano, ver el comentario de arriba.
+}
+
+function loggerDe(options: BuildServerOptions): NonNullable<FastifyServerOptions['logger']> {
+  if (options.logging === false) {
+    return false;
+  }
+  const base = buildLoggerOptions(options.config.logLevel);
+  return {
+    ...base,
+    // Censura secretos en cadenas de mensaje y argumentos (ver src/platform/redaccion.ts).
+    hooks: {
+      logMethod(args, method) {
+        method.apply(this, args.map((a) => (typeof a === 'string' ? redactar(a) : a)) as typeof args);
+      },
+    },
+  };
 }

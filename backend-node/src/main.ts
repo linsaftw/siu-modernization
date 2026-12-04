@@ -2,11 +2,20 @@ import { ConfigError, loadConfig } from './platform/config/index.js';
 import { createPool } from './platform/db/pool.js';
 import { buildServer } from './platform/http/server.js';
 import { createShutdown } from './platform/http/shutdown.js';
+import { credencialesDesdeEntorno } from './modules/compat/auth/basic.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
   const pool = createPool(config.database);
-  const app = buildServer({ config });
+  const app = buildServer({
+    config,
+    pool,
+    compat: {
+      credenciales: credencialesDesdeEntorno(process.env),
+      // Tenant de las operaciones de compat; mismo valor por defecto que el catalogo.
+      tenantId: process.env['COMPAT_TENANT_ID'] ?? 'DEMO-UNIV',
+    },
+  });
   const shutdown = createShutdown({
     app,
     pool,
