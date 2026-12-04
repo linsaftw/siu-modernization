@@ -29,7 +29,7 @@ export interface ContextoV2 {
 export type RespuestaV2 =
   | { readonly status: 200; readonly body: unknown }
   | { readonly status: 201 | 204 }
-  | { readonly status: 400 | 403 | 404 | 405 | 409 | 412 | 500 | 501; readonly body: unknown };
+  | { readonly status: 400 | 403 | 404 | 405 | 409 | 412 | 422 | 500 | 501; readonly body: unknown };
 
 export interface HandlerV2 {
   readonly op: OperacionCompat;

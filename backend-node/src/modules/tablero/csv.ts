@@ -1,11 +1,11 @@
 /**
  * CSV RFC 4180 del tablero (port de TableroCsv.java). Suprimidos: celdas vacias y columna suprimido.
- * Las dimensiones de texto que empiezan con = + - @ se neutralizan con apostrofe contra inyeccion de
+ * Las dimensiones de texto que empiezan con = + - @ TAB o CR se neutralizan con apostrofe contra inyeccion de
  * formulas. Las metricas decimales llegan como texto de escala fija y se escriben tal cual.
  */
 import type { FilaSalida, Valor } from './agregacion.js';
 
-const PELIGROSOS = '=+-@';
+const PELIGROSOS = '=+-@\t\r';
 
 export function celdaTexto(valor: string): string {
   const neutralizado = valor.length === 0 || !PELIGROSOS.includes(valor.charAt(0)) ? valor : `'${valor}`;

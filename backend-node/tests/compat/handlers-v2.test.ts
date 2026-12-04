@@ -89,6 +89,7 @@ describe('compat v2: GAP explicito, nunca 2xx', () => {
       'PUT /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}',
       'DELETE /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}',
       'PUT /guarani/rest/v2/convocatorias/{id_convocatoria}',
+      'POST /guarani/rest/v2/reaperturas-convocatorias',
     ]);
     const escrituras = HANDLERS_V2.filter((h) => h.op.metodo !== 'GET');
     for (const h of escrituras) {

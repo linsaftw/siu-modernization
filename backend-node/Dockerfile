@@ -1,15 +1,12 @@
 # syntax=docker/dockerfile:1
 # Build multi-stage de backend-node. Contexto de build: backend-node/.
 #
-# TODO verificar: el tag de NODE_IMAGE (Node 26 LTS) debe confirmarse contra
-# https://nodejs.org/en/about/previous-releases antes de usarlo. Fijar luego el
-# digest sha256 verificado (no se inventa aqui).
-ARG NODE_IMAGE=node:26-bookworm-slim
+# Imagen fijada por digest (verificado 2026-12-04 con docker pull; node -v = v26.14.0).
+ARG NODE_IMAGE=node:26-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c
 
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
-# TODO: package-lock.json aun no existe; generarlo con npm install en un paso aprobado.
 RUN npm ci --ignore-scripts
 
 FROM deps AS build

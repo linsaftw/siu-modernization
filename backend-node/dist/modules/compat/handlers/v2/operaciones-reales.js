@@ -6,6 +6,8 @@ import { agendaPersona, comisionesDeDocente, datosAnalitico, datosPersonales, li
 import { noEncontrado, parametro } from './compartido-v2.js';
 import { desdeV1, escrituraV1, validacionV1 } from './adaptadorV1.js';
 import { definicionesAlumnosV2 } from './alumnosV2.js';
+import { aspirantesConvocatoriaV2, definicionConvocatoriaV2, modificarConvocatoriaV2, reaperturaConvocatoriaV2, } from './convocatoriasV2.js';
+import { agendaPreinscriptoV2, convocatoriasV2, inscripcionesMesasV2, inscripcionesV2, preinscriptosV2, } from './inscripcionesV2.js';
 /** Overlay de convocatorias compartido por las lecturas v2 (sin escrituras v2). Las escrituras v1 usan su propio overlay. */
 const OVERLAY_V2 = new Map();
 const insc = crearHandlersInscripciones(OVERLAY_V2);
@@ -66,9 +68,9 @@ const DEFINICIONES = {
     'GET /guarani/rest/v2/comisiones': reusada(listarComisiones),
     'GET /guarani/rest/v2/comisiones/{id_comision}': reusada(obtenerComision),
     'GET /guarani/rest/v2/comisiones/{id_comision}/docentes': reusada(docentesDeComision),
-    'GET /guarani/rest/v2/convocatorias': reusada(h('listarConvocatorias'), NOTA_INSC),
-    'GET /guarani/rest/v2/convocatorias/{id_convocatoria}/aspirantes': reusada(h('aspirantesConvocatoria'), NOTA_INSC),
-    'GET /guarani/rest/v2/convocatorias/{id_convocatoria}/definicion': reusada(h('definicionConvocatoria'), NOTA_INSC),
+    'GET /guarani/rest/v2/convocatorias': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: convocatoriasV2 },
+    'GET /guarani/rest/v2/convocatorias/{id_convocatoria}/aspirantes': { estado: 'real', nota: 'aspirantes sinteticos Java v2 (con reaperturas)', ejecutar: aspirantesConvocatoriaV2 },
+    'GET /guarani/rest/v2/convocatorias/{id_convocatoria}/definicion': { estado: 'real', nota: 'definicion sintetica Java v2 (21 claves del spec v2)', ejecutar: definicionConvocatoriaV2 },
     'GET /guarani/rest/v2/cursos': reusada(listarCursos),
     'GET /guarani/rest/v2/cursos/{id_curso}': reusada(obtenerCurso),
     'GET /guarani/rest/v2/cursos/{id_curso}/alumnos': reusada(alumnosDeCurso),
@@ -76,8 +78,8 @@ const DEFINICIONES = {
     'GET /guarani/rest/v2/docentes/{id_docente}': reusada(obtenerDocente),
     'GET /guarani/rest/v2/docentes/{id_docente}/comisiones': reusada(comisionesDeDocente),
     'GET /guarani/rest/v2/docentes/{id_docente}/mesas': reusada(mesasDeDocente),
-    'GET /guarani/rest/v2/inscripciones': reusada(h('listarInscripciones'), NOTA_INSC),
-    'GET /guarani/rest/v2/inscripciones-mesas': reusada(h('listarInscripcionesMesas'), NOTA_INSC),
+    'GET /guarani/rest/v2/inscripciones': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: inscripcionesV2 },
+    'GET /guarani/rest/v2/inscripciones-mesas': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: inscripcionesMesasV2 },
     'GET /guarani/rest/v2/inscripciones/{id_inscripcion}': reusada(h('inscripcionPorId'), NOTA_INSC),
     'GET /guarani/rest/v2/oferta-cursos': reusada(ofertaCursos),
     'GET /guarani/rest/v2/personas': reusada(listarPersonas),
@@ -86,8 +88,8 @@ const DEFINICIONES = {
     'GET /guarani/rest/v2/personas/{persona}/datospersonales': { estado: 'parcial', nota: `${NOTA_V1}; historial con claves v2 del oraculo (CLAVES_HISTORIA_V2) no portadas`, ejecutar: desdeV1(datosPersonales) },
     'GET /guarani/rest/v2/planes-versiones': reusada(listarPlanesVersiones),
     'GET /guarani/rest/v2/planes-versiones/{id_plan_version}/actividades': reusada(actividadesPlanVersion),
-    'GET /guarani/rest/v2/preinscriptos': reusada(h('listarPreinscriptos'), NOTA_INSC),
-    'GET /guarani/rest/v2/preinscriptos/{id_preinscripcion}/agenda': reusada(h('agendaPreinscripto'), NOTA_INSC),
+    'GET /guarani/rest/v2/preinscriptos': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: preinscriptosV2 },
+    'GET /guarani/rest/v2/preinscriptos/{id_preinscripcion}/agenda': { estado: 'real', nota: 'agenda sintetica de ControladorConvocatoriasGuarani (ids 1 y 2)', ejecutar: agendaPreinscriptoV2 },
     // Escrituras: cursos y comisiones persisten en compat_cursos (mismo store que v1).
     'POST /guarani/rest/v2/cursos': { estado: 'parcial', nota: `${NOTA_V1}; alta persistida en compat_cursos`, ejecutar: escrituraV1(crearCurso) },
     'PUT /guarani/rest/v2/cursos/{id_curso}': { estado: 'parcial', nota: `${NOTA_V1}; actualizacion persistida en compat_cursos`, ejecutar: escrituraV1(actualizarCurso) },
@@ -95,7 +97,8 @@ const DEFINICIONES = {
     'PUT /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}': { estado: 'parcial', nota: `${NOTA_V1}; asignacion persistida en compat_cursos`, ejecutar: escrituraV1(asignarComision) },
     'DELETE /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}': { estado: 'parcial', nota: `${NOTA_V1}; quita persistida en compat_cursos`, ejecutar: escrituraV1(quitarComision) },
     // Escritura en overlay de convocatorias (proceso), igual que el v1 de Node.
-    'PUT /guarani/rest/v2/convocatorias/{id_convocatoria}': { estado: 'parcial', nota: `${NOTA_INSC}; efecto en overlay de proceso`, ejecutar: escrituraV1(h('actualizarConvocatoria')) },
+    'PUT /guarani/rest/v2/convocatorias/{id_convocatoria}': { estado: 'parcial', nota: 'definicion mutable en almacen de proceso (semilla Java v2)', ejecutar: modificarConvocatoriaV2 },
+    'POST /guarani/rest/v2/reaperturas-convocatorias': { estado: 'parcial', nota: 'reapertura en almacen de proceso; 422 si ya existe (semilla Java v2)', ejecutar: reaperturaConvocatoriaV2 },
     // Solo validacion: el v1 no persiste; un exito queda 501 (no 2xx sin efecto).
     'POST /guarani/rest/v2/notificaciones-pagos': { estado: 'gap', nota: 'validacion de notificaciones; sin persistencia idempotente', ejecutar: validacionV1(notificacionesPagos, 'notificaciones de pago sin persistencia idempotente') },
     'POST /guarani/rest/v2/morosos': { estado: 'gap', nota: 'validacion de morosos; sin fuente del proceso', ejecutar: validacionV1(morosos, 'morosos sin fuente del proceso') },

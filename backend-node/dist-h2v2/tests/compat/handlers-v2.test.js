@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { OPERACIONES_GUARANI } from '../../src/modules/compat/operaciones.js';
+import { HANDLERS_V2 } from '../../src/modules/compat/handlers/v2/index.js';
+/** Store en memoria solo para tests: el handler no toca SQL directamente. */
+function storeFalso(filas) {
+    return {
+        async listar() {
+            return filas;
+        },
+        async obtener(_tx, _tenant, id) {
+            return filas.find((f) => f.id === id);
+        },
+        async sembrar() {
+            return false;
+        },
+    };
+}
+const TX = {};
+const SEMILLA = [
+    { id: 'P-001', datos: { id_propuesta: 'P-001', nombre: 'Propuesta sintetica' } },
+];
+function ctx(filas = SEMILLA) {
+    return { tenantId: 'demo', tx: TX, propuestas: storeFalso(filas) };
+}
+function sol(params = {}, body = null) {
+    return { ruta: '/guarani/rest/v2/test', params, query: {}, body };
+}
+function handler(ruta, metodo) {
+    const h = HANDLERS_V2.find((x) => x.op.ruta === ruta && x.op.metodo === metodo);
+    if (h === undefined)
+        throw new Error(`sin handler v2: ${metodo} ${ruta}`);
+    return h;
+}
+describe('compat v2: cobertura del registro', () => {
+    const v2 = OPERACIONES_GUARANI.filter((op) => op.version === 'v2');
+    it('hay exactamente 44 operaciones v2 en operaciones.ts y un handler por cada una', () => {
+        expect(v2).toHaveLength(44);
+        expect(HANDLERS_V2).toHaveLength(44);
+        const claves = new Set(HANDLERS_V2.map((h) => `${h.op.metodo} ${h.op.ruta}`));
+        expect(claves.size).toBe(44);
+        for (const op of v2) {
+            expect(claves.has(`${op.metodo} ${op.ruta}`)).toBe(true);
+        }
+    });
+    it('cada handler declara estado y nota no vacia; los conteos suman 44', () => {
+        for (const h of HANDLERS_V2) {
+            expect(['real', 'parcial', 'gap']).toContain(h.estado);
+            expect(h.nota.trim().length).toBeGreaterThan(0);
+        }
+        const gap = HANDLERS_V2.filter((h) => h.estado === 'gap').length;
+        const resto = HANDLERS_V2.length - gap;
+        expect(gap + resto).toBe(44);
+    });
+});
+describe('compat v2: GAP explicito, nunca 2xx', () => {
+    it('toda operacion gap responde 501 COMPAT_NO_IMPLEMENTADO, incluidas escrituras', async () => {
+        const gaps = HANDLERS_V2.filter((h) => h.estado === 'gap');
+        expect(gaps.length).toBeGreaterThan(0);
+        for (const h of gaps) {
+            const r = await h.ejecutar(ctx(), sol({ alumno: 'x', id_curso: 'x', id_comision: 'x', id_convocatoria: 'x', id_inscripcion: 'x', id_preinscripcion: 'x', persona: 'x', id_docente: 'x', id_plan_version: 'x', certificado: 'x' }, {}));
+            // Validacion-only (notificaciones, morosos): con cuerpo invalido responde 400 de v1; nunca 2xx.
+            const validacion = h.op.ruta.endsWith('/notificaciones-pagos') || h.op.ruta.endsWith('/morosos');
+            if (validacion) {
+                expect(r.status, `${h.op.metodo} ${h.op.ruta}`).toBe(400);
+                expect(r.body).toMatchObject({ status: 400 });
+            }
+            else {
+                expect(r.status, `${h.op.metodo} ${h.op.ruta}`).toBe(501);
+                expect(r.body).toMatchObject({ codigo: 'COMPAT_NO_IMPLEMENTADO', status: 501 });
+            }
+        }
+    });
+    it('las escrituras v2 no gap ni simuladas: solo las que persisten en compat_cursos o overlay v1 son parcial', () => {
+        // Lista explicita: cualquier escritura nueva debe agregarse aqui con su persistencia verificada.
+        const PERSISTIDAS = new Set([
+            'POST /guarani/rest/v2/cursos',
+            'PUT /guarani/rest/v2/cursos/{id_curso}',
+            'DELETE /guarani/rest/v2/cursos/{id_curso}',
+            'PUT /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}',
+            'DELETE /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}',
+            'PUT /guarani/rest/v2/convocatorias/{id_convocatoria}',
+        ]);
+        const escrituras = HANDLERS_V2.filter((h) => h.op.metodo !== 'GET');
+        for (const h of escrituras) {
+            const clave = `${h.op.metodo} ${h.op.ruta}`;
+            expect(h.estado, clave).toBe(PERSISTIDAS.has(clave) ? 'parcial' : 'gap');
+        }
+    });
+    it('certificados v2 ya no es GAP: handler parcial con regla sintetica', () => {
+        expect(handler('/guarani/rest/v2/alumnos/{alumno}/certificados/{certificado}', 'GET').estado).toBe('parcial');
+    });
+});
+describe('compat v2: operaciones reales', () => {
+    it('status responde 200 sin cuerpo', async () => {
+        const r = await handler('/guarani/rest/v2/status', 'GET').ejecutar(ctx(), sol());
+        expect(r).toEqual({ status: 200, body: null });
+    });
+    it('info responde solo propiedades definidas en el schema info del spec v2', async () => {
+        const r = await handler('/guarani/rest/v2/info', 'GET').ejecutar(ctx(), sol());
+        const permitidas = ['nombre', 'version', 'api_version', 'api_major', 'api_minor'];
+        expect(r.status).toBe(200);
+        if (r.status !== 200)
+            return;
+        for (const k of Object.keys(r.body)) {
+            expect(permitidas).toContain(k);
+        }
+    });
+    it('propuestas-formativas lista los datos sembrados del tenant', async () => {
+        const r = await handler('/guarani/rest/v2/propuestas-formativas', 'GET').ejecutar(ctx(), sol());
+        expect(r).toEqual({ status: 200, body: [SEMILLA[0]?.datos] });
+    });
+    it('propuesta por id devuelve los datos; id inexistente da 404 con COMPAT_RECURSO_NO_ENCONTRADO', async () => {
+        const h = handler('/guarani/rest/v2/propuestas-formativas/{id_propuesta}', 'GET');
+        const ok = await h.ejecutar(ctx(), sol({ id_propuesta: 'P-001' }));
+        expect(ok).toEqual({ status: 200, body: SEMILLA[0]?.datos });
+        const no = await h.ejecutar(ctx(), sol({ id_propuesta: 'P-999' }));
+        expect(no.status).toBe(404);
+        expect(no.body).toMatchObject({ codigo: 'COMPAT_NO_ENCONTRADO', detail: 'El recurso no existe en la demo sintetica.', status: 404 });
+    });
+});
+//# sourceMappingURL=handlers-v2.test.js.map
