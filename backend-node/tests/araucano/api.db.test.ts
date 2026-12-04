@@ -24,10 +24,15 @@ describe.skipIf(!HAY_DB)('araucano flujo (PostgreSQL real)', () => {
 
   beforeAll(async () => {
     pool = new pg.Pool({ connectionString: process.env['DATABASE_URL'], max: 5 });
+    // La base aislada del run nace sin instituciones: se siembra una sintetica (idempotente).
+    await pool.query(
+      `INSERT INTO acc_institucion (codigo, nombre) VALUES ('ARAU-TEST', 'Institucion sintetica araucano')
+       ON CONFLICT (codigo) DO NOTHING`,
+    );
     const fila = (await pool.query('SELECT id, codigo FROM acc_institucion ORDER BY id LIMIT 1')).rows[0] as
       { id: string; codigo: string } | undefined;
     if (fila === undefined) {
-      return;
+      throw new Error('no hay institucion sintetica para araucano');
     }
     codigoTenant = fila.codigo;
     admin = { usuario: 'admin-araucano', institucion: String(fila.id), roles: ['ADMIN'] };

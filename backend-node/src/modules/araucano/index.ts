@@ -61,8 +61,7 @@ const araucanoPlugin: FastifyPluginAsync<AraucanoOpciones> = async (app: Fastify
         errores: [],
       });
     }
-    request.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'unhandled error');
-    return enviarError(reply, 500, {
+    request.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'unhandled error');    return enviarError(reply, 500, {
       codigo: 'INTERNAL_ERROR',
       mensaje: 'Error interno del servidor.',
       accion: 'Reintentar; si persiste, revisar los registros del servidor.',

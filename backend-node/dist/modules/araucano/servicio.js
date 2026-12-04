@@ -249,8 +249,10 @@ export class ServicioAraucano {
             registros: filas.length, sha256: sha };
     }
     async leerFuente(c, codigo, periodo, numero) {
-        const sql = numero === 0 ? SQL_FUENTE_ALUMNOS : SQL_FUENTE;
-        const filas = await consulta(c, sql, [codigo, periodo.anio, numero]);
+        // SQL_FUENTE_ALUMNOS fija archivo = 0 en el texto y solo usa $1 y $2: pasar $3 rompe el bind (08P01).
+        const filas = numero === 0
+            ? await consulta(c, SQL_FUENTE_ALUMNOS, [codigo, periodo.anio])
+            : await consulta(c, SQL_FUENTE, [codigo, periodo.anio, numero]);
         return filas.map(desdeFila);
     }
     async codigosActivos(c, tabla, columnaActiva, codigo) {

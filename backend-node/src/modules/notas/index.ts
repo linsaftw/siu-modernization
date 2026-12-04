@@ -113,6 +113,15 @@ const notasPlugin: FastifyPluginAsync<NotasOpciones> = async (app: FastifyInstan
   });
 
   app.get(`${BASE_NOTAS}/actas/:actaId/exportacion`, async (request, reply) => {
+    // Java negocia Accept antes de validar parametros: Accept sin text/csv ni */* responde 406 JSON plano.
+    if (!aceptaCsv(request.headers.accept)) {
+      return reply.code(406).type('application/json').send({
+        timestamp: new Date().toISOString(),
+        status: 406,
+        error: 'Not Acceptable',
+        path: request.url.split('?')[0],
+      });
+    }
     const actaId = uuidDeRuta(paramo(request, 'actaId'));
     const q = request.query as Record<string, unknown>;
     const decimal = textoQuery(q['decimal']) ?? 'coma';
@@ -128,6 +137,15 @@ const notasPlugin: FastifyPluginAsync<NotasOpciones> = async (app: FastifyInstan
 export default notasPlugin;
 
 // ---- utilidades ----
+
+// Negociacion de Accept para la exportacion CSV: ausente, comodin total, text/* o text/csv.
+function aceptaCsv(accept: string | undefined): boolean {
+  if (accept === undefined || accept.trim() === '') return true;
+  return accept.split(',').some((rango) => {
+    const tipo = rango.split(';')[0]?.trim().toLowerCase();
+    return tipo === '*/*' || tipo === 'text/*' || tipo === 'text/csv';
+  });
+}
 
 function paramo(request: FastifyRequest, nombre: string): string {
   const params = request.params as Record<string, string | undefined>;

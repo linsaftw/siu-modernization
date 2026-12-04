@@ -74,6 +74,15 @@ const notasPlugin = async (app, opciones) => {
         return servicio.verHistorial(actor(request), actaId);
     });
     app.get(`${BASE_NOTAS}/actas/:actaId/exportacion`, async (request, reply) => {
+        // Java negocia Accept antes de validar parametros: Accept sin text/csv ni */* responde 406 JSON plano.
+        if (!aceptaCsv(request.headers.accept)) {
+            return reply.code(406).type('application/json').send({
+                timestamp: new Date().toISOString(),
+                status: 406,
+                error: 'Not Acceptable',
+                path: request.url.split('?')[0],
+            });
+        }
         const actaId = uuidDeRuta(paramo(request, 'actaId'));
         const q = request.query;
         const decimal = textoQuery(q['decimal']) ?? 'coma';
@@ -87,6 +96,15 @@ const notasPlugin = async (app, opciones) => {
 };
 export default notasPlugin;
 // ---- utilidades ----
+// Negociacion de Accept para la exportacion CSV: ausente, comodin total, text/* o text/csv.
+function aceptaCsv(accept) {
+    if (accept === undefined || accept.trim() === '')
+        return true;
+    return accept.split(',').some((rango) => {
+        const tipo = rango.split(';')[0]?.trim().toLowerCase();
+        return tipo === '*/*' || tipo === 'text/*' || tipo === 'text/csv';
+    });
+}
 function paramo(request, nombre) {
     const params = request.params;
     const valor = params[nombre];

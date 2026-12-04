@@ -349,8 +349,10 @@ export class ServicioAraucano {
 
   private async leerFuente(c: TxClient, codigo: string, periodo: VentanaPeriodo,
     numero: number): Promise<FuenteRegistro[]> {
-    const sql = numero === 0 ? SQL_FUENTE_ALUMNOS : SQL_FUENTE;
-    const filas = await consulta<FilaFuente>(c, sql, [codigo, periodo.anio, numero]);
+    // SQL_FUENTE_ALUMNOS fija archivo = 0 en el texto y solo usa $1 y $2: pasar $3 rompe el bind (08P01).
+    const filas = numero === 0
+      ? await consulta<FilaFuente>(c, SQL_FUENTE_ALUMNOS, [codigo, periodo.anio])
+      : await consulta<FilaFuente>(c, SQL_FUENTE, [codigo, periodo.anio, numero]);
     return filas.map(desdeFila);
   }
 
