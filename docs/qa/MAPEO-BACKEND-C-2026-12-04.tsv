@@ -69,8 +69,8 @@ java	adaptadores/GuaraniCertificadosContratoIntegracionTest.java	ambosSpecsDecla
 java	adaptadores/GuaraniCertificadosContratoIntegracionTest.java	v1YV2RespondenConLaMismaFormaSintetica	NUEVA_EQUIVALENTE > backend-node/tests/compat/equivalencias-adaptadores.db.test.ts
 java	adaptadores/GuaraniCertificadosContratoIntegracionTest.java	idsNoNumericosOCeroRespondenNotFoundNuncaGap501NiError500	NUEVA_EQUIVALENTE > backend-node/tests/compat/equivalencias-adaptadores.db.test.ts
 java	adaptadores/GuaraniCertificadosContratoIntegracionTest.java	alumnosPasivosYaNoEsGapYExigeLosFiltrosDelSpec	NUEVA_EQUIVALENTE > backend-node/tests/compat/equivalencias-adaptadores.db.test.ts
-java	adaptadores/GuaraniCursosContratoIntegracionTest.java	v1CubreElGrupoConEstadosYFormaDelSpec	FALTANTE	Node tests cover the full group, but Java commission id 101 returns 404 (Node seed uses 3001).
-java	adaptadores/GuaraniCursosContratoIntegracionTest.java	v2CubreElGrupoConEstadosYFormaDelSpec	FALTANTE	Node tests cover the full group, but id 101 returns 404 and oferta-cursos?inscripcion_vigente=0 returns 3 rows vs Java 1.
+java	adaptadores/GuaraniCursosContratoIntegracionTest.java	v1CubreElGrupoConEstadosYFormaDelSpec	NUEVA_EQUIVALENTE	backend-node/tests/compat/equivalencias-adaptadores.db.test.ts (comision 101 y oferta-cursos vigente=0 alineados con Java; verificado contra el oraculo)
+java	adaptadores/GuaraniCursosContratoIntegracionTest.java	v2CubreElGrupoConEstadosYFormaDelSpec	NUEVA_EQUIVALENTE	backend-node/tests/compat/equivalencias-adaptadores.db.test.ts (comision 101 y oferta-cursos vigente=0 alineados con Java; verificado contra el oraculo)
 java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	lecturaSinCredencialesResponde401ConWwwAuthenticate	NUEVA_EQUIVALENTE > backend-node/tests/compat/seguridad.db.test.ts
 java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	lecturaConCredencialesIncorrectasResponde401	NUEVA_EQUIVALENTE > backend-node/tests/compat/seguridad.db.test.ts
 java	adaptadores/GuaraniSeguridadCompatIntegracionTest.java	escrituraSinCredencialesResponde401SinCsrfNiSesion	NUEVA_EQUIVALENTE > backend-node/tests/compat/seguridad.db.test.ts

@@ -106,11 +106,11 @@ describe('adaptadores Guarani equivalentes al oraculo Java (PostgreSQL real)', (
     expect((await request('PUT', `/cursos/${id}`, { plataforma: 2, id_curso_externo: version === 'v1' ? 5701 : 5702 })).statusCode).toBe(204);
     expect((await request('PUT', '/cursos/999999', { plataforma: 2, id_curso_externo: 1 })).statusCode).toBe(404);
     expect((await request('PUT', `/cursos/${id}`)).statusCode).not.toBe(500);
-    expect((await request('PUT', `/cursos/${id}/comisiones/3001`)).statusCode).toBe(204);
+    expect((await request('PUT', `/cursos/${id}/comisiones/101`)).statusCode).toBe(204);
     expect((await request('PUT', `/cursos/${id}/comisiones/999`)).statusCode).toBe(404);
     expect(Array.isArray(assertJson(await request('GET', `/cursos/${id}/alumnos`), 200))).toBe(true);
-    expect((await request('DELETE', `/cursos/${id}/comisiones/3001`)).statusCode).toBe(204);
-    expect((await request('DELETE', `/cursos/${id}/comisiones/3001`)).statusCode).toBe(404);
+    expect((await request('DELETE', `/cursos/${id}/comisiones/101`)).statusCode).toBe(204);
+    expect((await request('DELETE', `/cursos/${id}/comisiones/101`)).statusCode).toBe(404);
     expect((await request('DELETE', `/cursos/${id}`)).statusCode).toBe(204);
     expect((await request('GET', `/cursos/${id}`)).statusCode).toBe(404);
     expect((await request('DELETE', `/cursos/${id}`)).statusCode).toBe(404);
@@ -119,14 +119,12 @@ describe('adaptadores Guarani equivalentes al oraculo Java (PostgreSQL real)', (
     expect(Array.isArray(comisiones)).toBe(true);
     expect((comisiones as unknown[])).toHaveLength(2);
     expect((await request('GET', '/comisiones?actividad=introduccion')).statusCode).toBe(200);
-    expect(assertJson(await request('GET', '/comisiones/3001'), 200)).toEqual(expect.any(Object));
-    expect((await request('GET', '/comisiones/101')).statusCode).toBe(404);
+    expect(assertJson(await request('GET', '/comisiones/101'), 200)).toEqual(expect.any(Object));
     expect((await request('GET', '/comisiones/999')).statusCode).toBe(404);
-    expect(Array.isArray(assertJson(await request('GET', '/comisiones/3001/docentes'), 200))).toBe(true);
-    expect((await request('GET', '/comisiones/101/docentes')).statusCode).toBe(404);
+    expect(Array.isArray(assertJson(await request('GET', '/comisiones/101/docentes'), 200))).toBe(true);
     expect((await request('GET', '/comisiones/999/docentes')).statusCode).toBe(404);
     expect((assertJson(await request('GET', '/oferta-cursos'), 200) as unknown[])).toHaveLength(3);
-    expect((assertJson(await request('GET', '/oferta-cursos?inscripcion_vigente=0'), 200) as unknown[])).toHaveLength(version === 'v1' ? 1 : 3);
+    expect((assertJson(await request('GET', '/oferta-cursos?inscripcion_vigente=0'), 200) as unknown[])).toHaveLength(1);
   }
 
   it('v1CubreElGrupoConEstadosYFormaDelSpec', async () => verificarGrupoCursos('v1'));

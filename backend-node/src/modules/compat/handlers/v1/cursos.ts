@@ -4,7 +4,7 @@
  * optimistic locking por version). Comisiones y oferta son datos sinteticos de solo lectura.
  */
 import { crearCursosStore, type CursoCompat } from '../../store/cursosStore.js';
-import { COMISIONES, type Fila } from './datos.js';
+import type { Fila } from './datos.js';
 import { COMISIONES_JAVA, comisionJavaRespuesta, ofertaDeJava } from './datosOraculoG12.js';
 import {
   type ContextoCompat,
@@ -165,7 +165,7 @@ export const asignarComision: HandlerCompat = async (ctx) => {
   const idCurso = idCursoRuta(ctx);
   const idComision = idComisionRuta(ctx);
   const mensajeConjunto = `El curso ${ctx.params['id_curso']} o la comision ${ctx.params['id_comision']} no existe.`;
-  if (!COMISIONES.some((c) => c['comision'] === idComision)) throw noExisteRecurso(mensajeConjunto);
+  if (!COMISIONES_JAVA.some((c) => c.id === idComision)) throw noExisteRecurso(mensajeConjunto);
   await ctx.transaccion(async (tx) => {
     const actual = await cursos.obtener(tx, ctx.tenantId, String(idCurso));
     if (actual === undefined) throw noExisteRecurso(mensajeConjunto);
@@ -243,22 +243,22 @@ function ordenarComisiones<T extends { readonly id: number; readonly actividad: 
   });
 }
 
-function comisionPorId(id: string): Fila | undefined {
-  return COMISIONES.find((c) => String(c['comision']) === id);
+function comisionPorId(id: string): (typeof COMISIONES_JAVA)[number] | undefined {
+  return ENTERO.test(id) ? COMISIONES_JAVA.find((c) => c.id === Number(id)) : undefined;
 }
 
 /** GET /comisiones/{id_comision}. */
 export const obtenerComision: HandlerCompat = async (ctx) => {
   const encontrada = comisionPorId(ctx.params['id_comision'] ?? '');
   if (encontrada === undefined) throw noExisteComision(ctx.params['id_comision']);
-  return OK(encontrada);
+  return OK(comisionJavaRespuesta(encontrada, true, true));
 };
 
 /** GET /comisiones/{id_comision}/docentes. */
 export const docentesDeComision: HandlerCompat = async (ctx) => {
   const encontrada = comisionPorId(ctx.params['id_comision'] ?? '');
   if (encontrada === undefined) throw noExisteComision(ctx.params['id_comision']);
-  return OK(encontrada['docentes'] ?? []);
+  return OK(comisionJavaRespuesta(encontrada, false, true)['docentes'] ?? []);
 };
 
 /** GET /oferta-cursos: oferta sintetica de comisiones. */

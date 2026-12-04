@@ -10,6 +10,8 @@ import {
   crearCurso,
   docentesDeComision,
   obtenerComision,
+  ofertaCursos,
+  listarCursos,
   obtenerCurso,
   quitarComision,
 } from '../v1/cursos.js';
@@ -40,10 +42,8 @@ import {
 } from './inscripcionesV2.js';
 import {
   actividadesPlanVersionSintetica,
-  cursosSintetico,
   datosAnaliticoSintetico,
   datosPersonalesSintetico,
-  ofertaCursosSintetica,
   planesVersionesSintetico,
 } from './sinteticoV2G21Handlers.js';
 import type { ContextoV2, EstadoHandlerV2, RespuestaV2, SolicitudV2 } from './tipos.js';
@@ -354,7 +354,7 @@ const DEFINICIONES: Readonly<Record<string, Definicion>> = {
   'GET /guarani/rest/v2/convocatorias': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: convocatoriasV2 },
   'GET /guarani/rest/v2/convocatorias/{id_convocatoria}/aspirantes': { estado: 'real', nota: 'aspirantes sinteticos Java v2 (con reaperturas)', ejecutar: aspirantesConvocatoriaV2 },
   'GET /guarani/rest/v2/convocatorias/{id_convocatoria}/definicion': { estado: 'real', nota: 'definicion sintetica Java v2 (21 claves del spec v2)', ejecutar: definicionConvocatoriaV2 },
-  'GET /guarani/rest/v2/cursos': sintetica(NOTA_SEMILLA_G21, async () => cursosSintetico()),
+  'GET /guarani/rest/v2/cursos': reusada(listarCursos),
   'GET /guarani/rest/v2/cursos/{id_curso}': { estado: 'parcial', nota: NOTA_V1, ejecutar: conDetalleJava(desdeV1(obtenerCurso), cursoNoExiste) },
   'GET /guarani/rest/v2/cursos/{id_curso}/alumnos': { estado: 'parcial', nota: NOTA_V1, ejecutar: conDetalleJava(desdeV1(alumnosDeCurso), cursoNoExiste) },
   'GET /guarani/rest/v2/docentes': reusada(listarDocentes),
@@ -364,7 +364,7 @@ const DEFINICIONES: Readonly<Record<string, Definicion>> = {
   'GET /guarani/rest/v2/inscripciones': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: inscripcionesV2 },
   'GET /guarani/rest/v2/inscripciones-mesas': { estado: 'real', nota: 'semilla exacta de ControladorInscripcionesGuarani (Java v2)', ejecutar: inscripcionesMesasV2 },
   'GET /guarani/rest/v2/inscripciones/{id_inscripcion}': reusada(h('inscripcionPorId'), NOTA_INSC),
-  'GET /guarani/rest/v2/oferta-cursos': sintetica(NOTA_SEMILLA_G21, async () => ofertaCursosSintetica()),
+  'GET /guarani/rest/v2/oferta-cursos': reusada(ofertaCursos),
   'GET /guarani/rest/v2/personas': reusada(listarPersonas),
   'GET /guarani/rest/v2/personas/{persona}/agenda': reusada(agendaPersona),
   'GET /guarani/rest/v2/personas/{persona}/datosanalitico': sintetica(NOTA_SEMILLA_G21, async (ctx, req) => datosAnaliticoSintetico(ctx, req)),

@@ -1,0 +1,32 @@
+/**
+ * Errores del modulo pagos (port de PagosException.java). Se responden como ProblemDetail (RFC 9457):
+ * title = codigo, detail = mensaje, y la propiedad "codigo" (PagosErrorHandler de Java).
+ */
+export class PagosError extends Error {
+    estado;
+    codigo;
+    constructor(estado, codigo, mensaje) {
+        super(mensaje);
+        this.name = 'PagosError';
+        this.estado = estado;
+        this.codigo = codigo;
+    }
+}
+export const pagosError = {
+    idempotenciaReutilizada: () => new PagosError(422, 'IDEMPOTENCY_KEY_REUSED', 'La Idempotency-Key ya se uso con otro cuerpo de solicitud'),
+    monedaNoPermitida: () => new PagosError(422, 'MONEDA_NO_PERMITIDA', 'Moneda no habilitada en el sandbox'),
+    montoFueraDeRango: () => new PagosError(422, 'MONTO_FUERA_DE_RANGO', 'El monto debe ser mayor a cero y no superar el tope del sandbox'),
+    ordenNoEncontrada: () => new PagosError(404, 'ORDEN_NO_ENCONTRADA', 'Orden no encontrada'),
+    integridadDocumento: () => new PagosError(500, 'DOCUMENTO_INTEGRIDAD', 'El documento regenerado no coincide con el hash guardado'),
+    webhookNoConfigurado: () => new PagosError(503, 'WEBHOOK_NO_CONFIGURADO', 'El webhook del sandbox no tiene secreto configurado'),
+    firmaInvalida: () => new PagosError(401, 'FIRMA_INVALIDA', 'Firma o marca de tiempo del webhook invalida'),
+    institucionAusente: () => new PagosError(403, 'INSTITUCION_AUSENTE', 'La sesion no tiene institucion asignada'),
+    payloadInvalido: (detalle) => new PagosError(400, 'PAYLOAD_INVALIDO', detalle),
+    cabeceraRequerida: (nombre) => new PagosError(400, 'CABECERA_REQUERIDA', `Falta la cabecera ${nombre}`),
+};
+export const CONTENT_TYPE_PROBLEM = 'application/problem+json';
+/** ProblemDetail de Spring: sin type (about:blank se omite), con instance y la propiedad codigo. */
+export function problemaDePagos(error, instance) {
+    return { title: error.codigo, status: error.estado, detail: error.message, codigo: error.codigo, instance };
+}
+//# sourceMappingURL=errores.js.map

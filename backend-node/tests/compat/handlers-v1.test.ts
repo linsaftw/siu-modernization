@@ -158,8 +158,8 @@ describe('compat Guarani v1: contrato de operaciones de lectura (datos sintetico
     { url: '/guarani/rest/v1/comisiones', estado: 200, longitud: 4 },
     { url: '/guarani/rest/v1/comisiones?actividad_codigo=IP01&con_horarios=1', estado: 200, longitud: 2 },
     { url: '/guarani/rest/v1/comisiones?actividad_codigo=MAT101&con_horarios=1', estado: 200, longitud: 0 },
-    { url: '/guarani/rest/v1/comisiones/3001', estado: 200 },
-    { url: '/guarani/rest/v1/comisiones/3001/docentes', estado: 200, longitud: 1 },
+    { url: '/guarani/rest/v1/comisiones/101', estado: 200 },
+    { url: '/guarani/rest/v1/comisiones/101/docentes', estado: 200, longitud: 1 },
     { url: '/guarani/rest/v1/comisiones/9999', estado: 404 },
     { url: '/guarani/rest/v1/oferta-cursos', estado: 200, longitud: 3 },
     { url: '/guarani/rest/v1/convocatorias', estado: 200, longitud: 4 },
@@ -193,9 +193,9 @@ describe('compat Guarani v1: contrato de operaciones de lectura (datos sintetico
     });
   }
 
-  it('GET comisiones/3001 incluye campos de Comision del spec', async () => {
+  it('GET comisiones/101 incluye campos de Comision del spec', async () => {
     const app = await crearApp();
-    const res = await app.inject({ method: 'GET', url: '/guarani/rest/v1/comisiones/3001', headers: AUTH });
+    const res = await app.inject({ method: 'GET', url: '/guarani/rest/v1/comisiones/101', headers: AUTH });
     const cuerpo = res.json() as Record<string, unknown>;
     for (const campo of ['comision', 'nombre', 'catedra', 'turno', 'ubicacion', 'actividad', 'periodo_lectivo', 'horarios', 'docentes']) {
       expect(cuerpo).toHaveProperty(campo);

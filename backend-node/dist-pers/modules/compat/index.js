@@ -1,0 +1,165 @@
+import { withTransaction } from '../../platform/db/pool.js';
+import { CABECERA_WWW_AUTHENTICATE, verificarBasic } from './auth/basic.js';
+import { configLimiteBasicDesdeEntorno, permitirIntentoDesde, registrarFalloBasic, } from './auth/limite-basic.js';
+import { crearHandlersV1 } from './handlers/v1/index.js';
+import { ErrorCompat } from './handlers/v1/tipos.js';
+import { HANDLERS_V2 } from './handlers/v2/index.js';
+import { crearPropuestasStore } from './store/propuestasStore.js';
+import { RUTAS_GAP_501, resolverRuta } from './rutas.js';
+export const PREFIJO_COMPAT = '/guarani/rest';
+const CONTENT_TYPE_PROBLEM = 'application/problem+json';
+const TITULOS = {
+    400: 'Solicitud invalida',
+    401: 'No autenticado',
+    404: 'Ruta no existe',
+    429: 'Demasiadas solicitudes',
+    405: 'Metodo no permitido',
+    409: 'Conflicto',
+    412: 'Precondicion fallida',
+    500: 'Error interno',
+    501: 'No implementado',
+};
+function problema(reply, status, codigo, detalle) {
+    return reply
+        .code(status)
+        .type(CONTENT_TYPE_PROBLEM)
+        .send({ type: 'about:blank', title: TITULOS[status] ?? 'Error', status, detail: detalle, codigo });
+}
+const TITULOS_V1 = {
+    400: 'Bad Request',
+    401: 'Unauthorized',
+    404: 'Not Found',
+    405: 'Method Not Allowed',
+    409: 'Conflict',
+    412: 'Precondition Failed',
+    500: 'Internal Server Error',
+    501: 'Not Implemented',
+};
+/** Error de handler v1 con la forma del oraculo Java: { detail, instance, status, title, codigo }. */
+function problemaV1(reply, status, codigo, detalle, instancia) {
+    return reply
+        .code(status)
+        .type(CONTENT_TYPE_PROBLEM)
+        .send({ detail: detalle, instance: instancia, status, title: TITULOS_V1[status] ?? 'Error', codigo });
+}
+function rutaDe(url) {
+    const ruta = new URL(url, 'http://localhost').pathname;
+    return ruta.length > 1 && ruta.endsWith('/') ? ruta.slice(0, -1) : ruta;
+}
+function decodificar(segmento) {
+    try {
+        return decodeURIComponent(segmento);
+    }
+    catch {
+        return segmento;
+    }
+}
+/** Extrae {nombre} de la plantilla del spec a partir de la ruta real. */
+export function extraerParametros(plantilla, ruta) {
+    const pa = plantilla.split('/');
+    const ra = ruta.split('/');
+    const salida = {};
+    pa.forEach((seg, i) => {
+        if (seg.startsWith('{'))
+            salida[seg.slice(1, -1)] = decodificar(ra[i] ?? '');
+    });
+    return salida;
+}
+function consultaDe(query) {
+    const salida = {};
+    if (typeof query !== 'object' || query === null)
+        return salida;
+    for (const [clave, valor] of Object.entries(query)) {
+        if (typeof valor === 'string')
+            salida[clave] = valor;
+        else if (Array.isArray(valor) && typeof valor[0] === 'string')
+            salida[clave] = valor[0];
+    }
+    return salida;
+}
+function ifMatchDe(cabecera) {
+    const valor = Array.isArray(cabecera) ? cabecera[0] : cabecera;
+    if (valor === undefined)
+        return undefined;
+    return valor.trim().replace(/^W\//, '').replace(/^"(.*)"$/, '$1');
+}
+const compatPlugin = async (app, opciones) => {
+    const handlers = crearHandlersV1();
+    const handlersV2 = new Map(HANDLERS_V2.map((h) => [h.op.id, h]));
+    const propuestas = crearPropuestasStore();
+    const cfgLimiteBasic = configLimiteBasicDesdeEntorno(process.env);
+    const permitirBasic = permitirIntentoDesde(opciones.pool);
+    app.all(`${PREFIJO_COMPAT}/*`, async (request, reply) => {
+        const ruta = rutaDe(request.url);
+        const resolucion = resolverRuta(request.method, ruta);
+        if (resolucion.tipo === 'ruta_inexistente') {
+            return problema(reply, 404, 'COMPAT_RUTA_NO_EXISTE', 'La ruta no existe en el spec Guarani compat');
+        }
+        if (resolucion.tipo === 'metodo_no_permitido') {
+            reply.header('allow', resolucion.allow.join(', '));
+            return problema(reply, 405, 'COMPAT_METODO_NO_PERMITIDO', 'Metodo no declarado para esta ruta');
+        }
+        const op = resolucion.op;
+        if (!op.publica) {
+            const auth = verificarBasic(typeof request.headers.authorization === 'string' ? request.headers.authorization : undefined, opciones.credenciales);
+            if (!auth.ok) {
+                const dentroDeLimite = await registrarFalloBasic(permitirBasic, request.ip, cfgLimiteBasic).catch(() => true);
+                if (!dentroDeLimite) {
+                    reply.header('retry-after', String(Math.ceil(cfgLimiteBasic.ventanaMs / 1000)));
+                    return problema(reply, 429, 'COMPAT_DEMASIADOS_INTENTOS', 'Demasiados intentos Basic fallidos; reintente mas tarde');
+                }
+                reply.header('www-authenticate', CABECERA_WWW_AUTHENTICATE);
+                return problema(reply, 401, 'COMPAT_NO_AUTENTICADO', 'Se requiere autenticacion Basic');
+            }
+        }
+        if (op.version === 'v2') {
+            const h2 = handlersV2.get(op.id);
+            if (h2 === undefined) {
+                return problema(reply, 501, 'COMPAT_NO_IMPLEMENTADO', 'Operacion v2 sin handler; no cuenta como compatible');
+            }
+            const respuesta = await withTransaction(opciones.pool, (tx) => h2.ejecutar({ tenantId: opciones.tenantId, tx, propuestas }, { ruta, params: extraerParametros(op.ruta, ruta), query: consultaDe(request.query), body: request.body }));
+            if (!('body' in respuesta) || respuesta.body === null) {
+                return reply.code(respuesta.status).send();
+            }
+            if (respuesta.status >= 400)
+                reply.type(CONTENT_TYPE_PROBLEM);
+            return reply.code(respuesta.status).send(respuesta.body);
+        }
+        const handler = handlers[op.id];
+        if (resolucion.gap || handler === undefined || RUTAS_GAP_501.includes(op.ruta)) {
+            return problema(reply, 501, 'COMPAT_NO_IMPLEMENTADO', 'Operacion sin fuente publica para responder; no cuenta como compatible');
+        }
+        const contexto = {
+            tenantId: opciones.tenantId,
+            params: extraerParametros(op.ruta, ruta),
+            query: consultaDe(request.query),
+            cuerpo: request.body,
+            ifMatch: ifMatchDe(request.headers['if-match']),
+            transaccion: (fn) => withTransaction(opciones.pool, fn),
+        };
+        try {
+            const respuesta = await handler(contexto);
+            if (respuesta.cabeceras !== undefined) {
+                for (const [nombre, valor] of Object.entries(respuesta.cabeceras))
+                    reply.header(nombre, valor);
+            }
+            reply.code(respuesta.status);
+            if (respuesta.cuerpo === undefined)
+                return reply.send();
+            return reply.send(respuesta.cuerpo);
+        }
+        catch (error) {
+            if (error instanceof ErrorCompat) {
+                return problemaV1(reply, error.status, error.codigo, error.message, ruta);
+            }
+            if (typeof error === 'object' && error !== null && error.code === '23505') {
+                return problema(reply, 409, 'COMPAT_CONFLICTO', 'Ya existe un registro con esa clave');
+            }
+            request.log.error({ errorName: error instanceof Error ? error.name : 'unknown', operacion: op.id }, 'compat handler failed');
+            return problema(reply, 500, 'ERROR_INTERNO', 'Error interno del servidor');
+        }
+    });
+};
+export default compatPlugin;
+export { compatPlugin };
+//# sourceMappingURL=index.js.map
