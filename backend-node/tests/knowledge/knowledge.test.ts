@@ -324,7 +324,7 @@ describe('C05 aportes con PII, revision independiente y retractacion', () => {
     const ap = await revisarAporte(store, acl, { tenantId: 't1', memberId: 'rev' }, { aporteId: 'a1', decision: 'APPROVE', revisionEsperada: 0 });
     expect(ap.ok && ap.valor.estado).toBe('APPROVED');
     expect(await revisarAporte(store, acl, { tenantId: 't1', memberId: 'rev' }, { aporteId: 'a1', decision: 'REJECT', revisionEsperada: 0 })).toEqual({ ok: false, error: 'CONFLICTO_REVISION' });
-    const ret = await retractarAporte(store, acl, { tenantId: 't1', memberId: 'autor' }, 'a1', 1);
+    const ret = await retractarAporte(store, acl, { tenantId: 't1', memberId: 'autor' }, 'a1', 1, async () => 1);
     expect(ret.ok && ret.valor.estado).toBe('RETRACTED');
   });
 

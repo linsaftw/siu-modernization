@@ -22,7 +22,8 @@ import {
   registrarFalloBasic,
 } from './auth/limite-basic.js';
 import { crearHandlersV1 } from './handlers/v1/index.js';
-import { type ContextoCompat, ErrorCompat, type HandlerCompat } from './handlers/v1/tipos.js';
+import { CODIGO_CUERPO_ILEGIBLE, type ContextoCompat, ErrorCompat, type HandlerCompat } from './handlers/v1/tipos.js';
+import { cuerpoSpringDefault } from '../../platform/http/errors.js';
 import { HANDLERS_V2, type ContextoV2 } from './handlers/v2/index.js';
 import { crearPropuestasStore } from './store/propuestasStore.js';
 import { RUTAS_GAP_501, resolverRuta } from './rutas.js';
@@ -124,6 +125,20 @@ const compatPlugin: FastifyPluginAsync<CompatOpciones> = async (app: FastifyInst
   const cfgLimiteBasic = configLimiteBasicDesdeEntorno(process.env);
   const permitirBasic = permitirIntentoDesde(opciones.pool);
 
+  // Cuerpo JSON vacio = sin cuerpo (null en Java, required=false): lo resuelve cada handler con su mensaje.
+  // Malformado: error 400 que errorToResponse traduce al Spring por defecto.
+  app.addContentTypeParser('application/json', { parseAs: 'string' }, (_request, texto, done) => {
+    if (typeof texto !== 'string' || texto.trim() === '') {
+      done(null, undefined);
+      return;
+    }
+    try {
+      done(null, JSON.parse(texto));
+    } catch {
+      done(Object.assign(new Error('JSON invalido'), { statusCode: 400, code: 'FST_ERR_CTP_INVALID_JSON_BODY' }));
+    }
+  });
+
   app.all(`${PREFIJO_COMPAT}/*`, async (request, reply) => {
     const ruta = rutaDe(request.url);
     const resolucion = resolverRuta(request.method, ruta);
@@ -167,7 +182,9 @@ const compatPlugin: FastifyPluginAsync<CompatOpciones> = async (app: FastifyInst
       if (!('body' in respuesta) || respuesta.body === null) {
         return reply.code(respuesta.status).send();
       }
-      if (respuesta.status >= 400) reply.type(CONTENT_TYPE_PROBLEM);
+      if (respuesta.status >= 400) {
+        reply.type('tipo' in respuesta && respuesta.tipo === 'spring' ?'application/json; charset=utf-8' : CONTENT_TYPE_PROBLEM);
+      }
       return reply.code(respuesta.status).send(respuesta.body);
     }
 
@@ -194,6 +211,9 @@ const compatPlugin: FastifyPluginAsync<CompatOpciones> = async (app: FastifyInst
       if (respuesta.cuerpo === undefined) return reply.send();
       return reply.send(respuesta.cuerpo);
     } catch (error) {
+      if (error instanceof ErrorCompat && error.codigo === CODIGO_CUERPO_ILEGIBLE) {
+        return reply.code(400).type('application/json; charset=utf-8').send(cuerpoSpringDefault(400, ruta));
+      }
       if (error instanceof ErrorCompat) {
         return problemaV1(reply, error.status, error.codigo, error.message, ruta);
       }

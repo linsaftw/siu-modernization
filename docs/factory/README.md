@@ -35,7 +35,9 @@ Un intento sin `attempt_finished` queda `OPEN`: no entra en pico, wall ni agent-
 
 ## Idempotencia y aborto (D04, `operations.mts`)
 
-Decision (la opcion mas simple, sin tabla nueva ni servicio): cada operacion escribe su lote de eventos en el mismo JSONL, con dos campos opcionales en cada evento: `op_key` (clave de idempotencia, mismo formato que ids) y `op_hash` (`sha256:` del payload canonico, claves ordenadas). Ambos van juntos o ninguno.
+Decision de definicion (2026-12-05): D04 = abortos, reintentos e idempotencia, segun `docs/UNIVERSIDADES_2027_B2_PLAN.md` y la fila D04 de `docs/qa/MATRIZ-BCD-B2.md`. La lectura anterior (entradas no confiables, secretos, runner) pasa a seguridad transversal, cubierta por `d04-seguridad.test.mts` (fila D05 de la matriz). Ambas lecturas tienen tests.
+
+Decision de diseno (la opcion mas simple, sin tabla nueva ni servicio): cada operacion escribe su lote de eventos en el mismo JSONL, con dos campos opcionales en cada evento: `op_key` (clave de idempotencia, mismo formato que ids) y `op_hash` (`sha256:` del payload canonico, claves ordenadas). Ambos van juntos o ninguno.
 
 - `commitOperation(file, {key, payload, events})`:
   - misma clave + mismo payload: devuelve `replayed: true` con los eventos ya escritos; no escribe nada.
@@ -49,14 +51,19 @@ Pruebas: `backend-node/tests/factory/d04-abortos.test.ts` (idempotencia por clav
 
 ## Cobertura D01–D06 (tests en `scripts/factory/tests/`)
 
-Ejecucion: `node --test --test-reporter=tap scripts/factory/tests/*.test.mts` (36 casos, todos pasan; ver salida abajo).
+Ejecucion: `node --test --test-reporter=tap scripts/factory/tests/*.test.mts` (78 casos, todos pasan, exit 0 el 2026-12-05).
 
 - D01 DAG, paths, symlinks, owners, base sucia: `d01-dag.test.mts`
 - D02 baseline rojo → parche verde, test debilitado, timeout, raices: `d02-runner.test.mts` (fixtures sinteticos en tmp, etiquetados `synthetic`)
 - D03 metricas (pico, wall, costo, OPEN), ledger (duplicado, seq faltante, append-only), run_state, leases: `d03-metricas.test.mts`
-- D04 entradas no confiables, redaccion de secretos, runner fuera de raiz: `d04-seguridad.test.mts`
+- D03 allowlist de acciones (solo aprobadas, nombres mal formados rechazados): `d03-allowlist.test.mts` (`allowlist.mts`); conectada a la CLI y a `redGreen`, con integracion real (exit 3 sin efectos) y presupuesto que bloquea `attempt_started` nuevos al excederse (`d03-d05-conexion.test.mts`)
+- D04 abortos, reintentos e idempotencia (definicion del plan y de la matriz): `backend-node/tests/factory/d04-abortos.test.ts` (7 casos: leases, clave de idempotencia, op_key/op_hash, aborto con cola truncada y reanudacion) y `scripts/factory/operations.mts`.
+- Seguridad transversal (entradas no confiables, redaccion de secretos, runner fuera de raiz): `scripts/factory/tests/d04-seguridad.test.mts`. Corresponde a la fila D05 de la matriz (secretos) y no a D04.
 - D05 revision independiente, PR draft sin push: `d05-revision-pr.test.mts`
 - D06 panel: origen fixture vs evidencia, informes invalidos: `d06-panel-evidencia.test.mts`
+- D01 leases (conflicto, TTL, reintentos, cancelacion) y base sucia exacta: `d01-leases-base.test.mts`
+- D05 SBOM y licencias (GPL/AGPL/SSPL, sin licencia, ausente en LICENCIAS.md): `d05-licencias.test.mts` (`licenses.mts`, lee `docs/release/`); LICENCIAS.md se genera desde los SBOM (`scripts/release/licencias.mts`) y `checkLicenciasSync` falla si no coincide (`d03-d05-conexion.test.mts`)
+- D06 revision de diff antes de cierre (hash del diff, aserciones eliminadas): `d06-revision-diff.test.mts` (`diffreview.mts`)
 
 ## Panel
 

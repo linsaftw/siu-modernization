@@ -25,12 +25,14 @@ import simuladorPlugin from '../../modules/simulador/index.js';
 import ticketsPlugin from '../../modules/tickets/index.js';
 import araucanoPlugin from '../../modules/araucano/index.js';
 import knowledgePlugin from '../../modules/knowledge/index.js';
+import { pluginAuditoriaBorrado } from '../../modules/knowledge/auditoria-borrado.rutas.js';
 import type { Fila, KnowledgeDb } from '../../modules/knowledge/repositorio.js';
 import type { Principal as MiembroKnowledge } from '../../modules/knowledge/acl/alcance.js';
 import type { ClienteSql, PoolSql, ResultadoSql } from '../../modules/tickets/repositorio.js';
 import type { PoolPagos } from '../../modules/pagos/servicio.js';
 import pagosPlugin from '../../modules/pagos/index.js';
 import planningPlugin from '../../modules/planning/index.js';
+import escenariosPlugin from '../../modules/planning/escenarios/rutas.js';
 import factoryPlugin from '../../modules/factory/index.js';
 import compatPlugin, { type CompatOpciones } from '../../modules/compat/index.js';
 import { identidadAlumnoDesde } from '../../modules/acceso/identidad.js';
@@ -39,6 +41,18 @@ export const HEALTH_PATH = '/api/demo/v1/health';
 export const READY_PATH = '/api/demo/v1/health/ready';
 
 const PREFIJO_API = '/api/demo/v1/';
+const CSP_SEGURIDAD = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join('; ');
 const PREFIJO_WEBHOOKS_PAGOS = '/api/demo/v1/pagos/webhooks/';
 
 /** Pool de la plataforma: conexion transaccional (acceso, limitador) y consulta directa (tablero). */
@@ -88,6 +102,19 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
 
   // Cabeceras de seguridad y Content-Type igual al oraculo Java (global, no por modulo).
   registrarCabecerasOraculo(app);
+
+  // Cabeceras de seguridad propias. CSP pensada para la UI estatica (sin scripts inline, sin CDN).
+  // HSTS solo en produccion o cuando la peticion llega por HTTPS.
+  app.addHook('onSend', async (request: FastifyRequest, reply: FastifyReply, payload: unknown) => {
+    reply.header('content-security-policy', CSP_SEGURIDAD);
+    reply.header('x-content-type-options', 'nosniff');
+    reply.header('x-frame-options', 'DENY');
+    reply.header('referrer-policy', 'strict-origin-when-cross-origin');
+    if (config.nodeEnv === 'production' || request.protocol === 'https') {
+      reply.header('strict-transport-security', 'max-age=31536000; includeSubDomains');
+    }
+    return payload;
+  });
 
   app.addHook('onResponse', async (request, reply) => {
     request.log.info(
@@ -281,7 +308,13 @@ function registrarModulos(
     },
   });
   app.register(knowledgePlugin, { pool: dbKnowledge, resolverPrincipal: miembroKnowledge });
+  app.register(pluginAuditoriaBorrado, {
+    pool: dbKnowledge,
+    resolverPrincipal: miembroKnowledge,
+    resolverRol: (request) => principalAcceso(request)?.rol,
+  });
   app.register(planningPlugin, { pool, resolvePrincipal: principalAcceso });
+  app.register(escenariosPlugin, { pool, resolvePrincipal: principalAcceso });
   if (compat !== undefined) {
     app.register(compatPlugin, { pool, credenciales: compat.credenciales, tenantId: compat.tenantId });
   }

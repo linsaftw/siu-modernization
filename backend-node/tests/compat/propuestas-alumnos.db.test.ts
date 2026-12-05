@@ -88,7 +88,7 @@ describe('contrato Guarani: propuestas y alumnos en PostgreSQL real', () => {
     const payload = { fecha: '2027-03-15', transacciones: [9002, 9003] };
     for (const version of ['v1', 'v2']) {
       const r = await app.inject({ method: 'POST', url: `/guarani/rest/${version}/morosos`, headers: AUTH, payload });
-      expect(r.statusCode).toBe(version === 'v1' ? 201 : 501); // v2 sigue GAP explicito: sin fuente del proceso, no se simula un 2xx
+      expect(r.statusCode).toBe(201); // v2 parcial: alta idempotente real en compat_notificaciones (V1520)
     }
     const sinFecha = await app.inject({ method: 'POST', url: '/guarani/rest/v2/morosos', headers: AUTH, payload: { transacciones: [9002] } });
     expect(sinFecha.statusCode).toBe(400);

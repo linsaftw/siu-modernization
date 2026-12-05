@@ -18,7 +18,9 @@ LOG="$SCRATCH/nodo-$ID.log"
 
 arrancar() {
   if [[ -f "$PID_FILE" ]] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then kill "$(cat "$PID_FILE")"; sleep 1; fi
-  ( cd "$ROOT/backend-node" && exec env COMPAT_BASIC_USUARIO=guarani-compat-sintetico COMPAT_BASIC_CLAVE=compat-sintetica-2027 \
+  # El hijo no debe heredar fds del lock (flock deja heavy.lock abierto en fd>2): cerrarlos todos antes de exec.
+  ( for f in /proc/self/fd/*; do n=${f##*/}; if (( n > 2 )); then eval "exec ${n}>&-" 2>/dev/null || true; fi; done
+    cd "$ROOT/backend-node" && exec env COMPAT_BASIC_USUARIO=guarani-compat-sintetico COMPAT_BASIC_CLAVE=compat-sintetica-2027 \
       NODE_ENV=production HOST=127.0.0.1 PORT="$PUERTO" \
       DATABASE_URL="postgres://siu_test:siu_test_local@127.0.0.1:55432/$DB" \
       node "dist-$ID/main.js" ) > "$LOG" 2>&1 < /dev/null &

@@ -52,6 +52,9 @@ export function solicitudInvalida(detalle: string): ErrorCompat {
   return new ErrorCompat(400, 'COMPAT_SOLICITUD_INVALIDA', detalle);
 }
 
+/** Cuerpo que Jackson no mapea al tipo Java: index.ts responde el error por defecto de Spring. */
+export const CODIGO_CUERPO_ILEGIBLE = 'COMPAT_CUERPO_ILEGIBLE';
+
 /** Cuerpo JSON como objeto plano; cualquier otra forma es solicitud invalida. */
 export function cuerpoObjeto(cuerpo: unknown): Record<string, unknown> {
   if (typeof cuerpo !== 'object' || cuerpo === null || Array.isArray(cuerpo)) {

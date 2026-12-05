@@ -24,5 +24,8 @@ export function recordReview(input: ReviewRecord): ReviewResult {
 
 // Una aprobacion vale solo para el SHA y el artefacto que se revisaron.
 export function approvalValid(record: ReviewRecord, currentSha: string, currentArtifactHash: string): boolean {
-  return record.decision === 'APPROVE' && record.sha === currentSha && record.artifact_hash === currentArtifactHash;
+  return record.decision === 'APPROVE'
+    && !record.author_ids.includes(record.reviewer_id)
+    && record.sha === currentSha
+    && record.artifact_hash === currentArtifactHash;
 }

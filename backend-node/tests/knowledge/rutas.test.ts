@@ -54,6 +54,8 @@ class FakeDb implements KnowledgeDb {
       if (m) m.revocada = true;
       return { rows: [] };
     }
+    // C06: auditoria de cada operacion (kn_audit). Este fake solo la acepta; las pruebas de auditoria van en C06-http/C06-auditoria-borrado.
+    if (text.includes('INSERT INTO kn_audit')) return { rows: [] };
     if (text.includes('INSERT INTO kn_acl_epoch')) {
       const e = (this.epochs.get(v[0] ?? '') ?? 0) + 1;
       this.epochs.set(v[0] ?? '', e);

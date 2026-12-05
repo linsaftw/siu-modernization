@@ -131,6 +131,14 @@ function statusOf(error: unknown): number | undefined {
   return undefined;
 }
 
+function codigoFastify(error: unknown): string | undefined {
+  if (typeof error === 'object' && error !== null && 'code' in error) {
+    const value = (error as { code: unknown }).code;
+    return typeof value === 'string' ? value : undefined;
+  }
+  return undefined;
+}
+
 function headersDe(error: AppError): Record<string, string> {
   const headers: Record<string, string> = {};
   if (error.retryAfterSeconds !== undefined) {
@@ -193,6 +201,11 @@ export function errorToResponse(error: unknown, ctx: ContextoError = {}): ErrorR
   const sinSesion = !(error instanceof AppError) || error.codigo === 'NO_AUTENTICADO';
   if (statusCode === 401 && sinSesion) {
     return { statusCode, headers };
+  }
+
+  // JSON malformado en /guarani/rest: Jackson falla antes del controlador y Spring responde su error por defecto.
+  if (modulo === 'guarani' && ctx.ruta !== undefined && codigoFastify(error) === 'FST_ERR_CTP_INVALID_JSON_BODY') {
+    return { statusCode: 400, body: cuerpoSpringDefault(400, ctx.ruta), headers };
   }
 
   // Validacion o error generico de Fastify fuera de los modulos ProblemDetail: cuerpo Spring por defecto.

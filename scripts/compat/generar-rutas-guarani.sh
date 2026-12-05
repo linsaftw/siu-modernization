@@ -12,52 +12,6 @@ JAVA_OUT="$ROOT/backend/src/main/java/ar/linsaftw/demo/adaptadores/RutasGuarani.
 MD_OUT="$ROOT/docs/compatibility/guarani-rest-paths.md"
 MODO="${1:-generar}"
 
-# Rutas implementadas (sinteticas, 83 de 83 entre v1 y v2): responden 200 o 400/404 segun parametros. Sin GAP 501.
-# Debe coincidir con GuaraniContratoCompatIntegracionTest (IMPLEMENTADAS_AMBAS + IMPLEMENTADAS_V2).
-IMPLEMENTADAS=$'GET /status
-GET /info
-GET /personas
-GET /personas/{persona}/agenda
-GET /personas/{persona}/datosanalitico
-GET /personas/{persona}/datospersonales
-GET /docentes
-GET /docentes/{id_docente}
-GET /docentes/{id_docente}/comisiones
-GET /docentes/{id_docente}/mesas
-GET /alumnos
-GET /cursos
-POST /cursos
-GET /cursos/{id_curso}
-PUT /cursos/{id_curso}
-DELETE /cursos/{id_curso}
-GET /cursos/{id_curso}/alumnos
-PUT /cursos/{id_curso}/comisiones/{id_comision}
-DELETE /cursos/{id_curso}/comisiones/{id_comision}
-GET /comisiones
-GET /comisiones/{id_comision}
-GET /comisiones/{id_comision}/docentes
-GET /oferta-cursos
-GET /convocatorias
-GET /inscripciones
-GET /inscripciones-mesas
-GET /preinscriptos
-GET /propuestas-formativas
-GET /propuestas-formativas/{id_propuesta}
-GET /planes-versiones
-GET /planes-versiones/{id_plan_version}/actividades
-POST /notificaciones-pagos
-POST /morosos
-PUT /convocatorias/{id_convocatoria}
-GET /convocatorias/{id_convocatoria}/aspirantes
-GET /convocatorias/{id_convocatoria}/definicion
-GET /inscripciones/{id_inscripcion}
-GET /preinscriptos/{id_preinscripcion}/agenda
-GET /alumnos/{alumno}/certificados/{certificado}
-GET /licencias-estudiantiles
-POST /reaperturas-convocatorias
-GET /alumnos-cambios-calidades
-GET /alumnos-no-regulares
-GET /alumnos-pasivos'
 
 # Filas "version<TAB>metodo<TAB>ruta_completa<TAB>plantilla" para ambos specs, ordenadas.
 filas() {
@@ -72,8 +26,29 @@ filas() {
   done | LC_ALL=C sort -t$'\t' -k1,1 -k4,4 -k2,2
 }
 
-estado_de() {  # <version> <metodo> <plantilla> -> IMPLEMENTADO | GAP
-  if grep -qxF "$2 $3" <<<"$IMPLEMENTADAS"; then echo IMPLEMENTADO; else echo GAP; fi
+# Estado real leido del codigo (no de specs ni de una lista manual):
+#   v1: GAP si la ruta figura en RUTAS_GAP_501 (rutas.ts); si no, IMPLEMENTADO.
+#   v2: 'real' -> IMPLEMENTADO; 'parcial' o helper sintetico/reusado -> PARCIAL; sin definicion -> GAP.
+#       Nombres de Definicion declarados aparte (status, info...) se resuelven en su declaracion.
+RUTAS_TS="$ROOT/backend-node/src/modules/compat/rutas.ts"
+OPS_V2_TS="$ROOT/backend-node/src/modules/compat/handlers/v2/operaciones-reales.ts"
+GAP_501=$(sed -n '/RUTAS_GAP_501: readonly/,/;$/p' "$RUTAS_TS" | grep -o "'[^']*'" | tr -d "'" || true)
+
+estado_de() {  # <version> <metodo> <ruta_completa> -> IMPLEMENTADO | PARCIAL | GAP
+  local linea valor
+  if [ "$1" = v1 ]; then
+    if grep -qxF "$3" <<<"$GAP_501"; then echo GAP; else echo IMPLEMENTADO; fi
+    return
+  fi
+  linea=$(grep -F "  '$2 $3': " "$OPS_V2_TS" | head -1 || true)
+  if [ -z "$linea" ]; then echo GAP; return; fi
+  if grep -q "estado: 'real'" <<<"$linea"; then echo IMPLEMENTADO; return; fi
+  valor=$(sed -n -E "s/^  '[^']*': ([A-Za-z_][A-Za-z0-9_]*),.*/\1/p" <<<"$linea")
+  if [ -n "$valor" ] && awk -v n="$valor" 'index($0, "const " n ": Definicion") == 1 { f = 1 } f && /estado:/ { print; exit }' "$OPS_V2_TS" | grep -q "estado: 'real'"; then
+    echo IMPLEMENTADO
+  else
+    echo PARCIAL
+  fi
 }
 
 generar_java() {
@@ -104,18 +79,25 @@ generar_md() {
     echo "# Matriz de paths Guarani REST (generada, no editar a mano)"
     echo
     echo "Generada por \`scripts/compat/generar-rutas-guarani.sh\` desde \`docs/inventory/specs/guarani_v1.json\` y \`guarani_v2.json\`."
-    echo "Alcance real: solo \`GET /status\` y \`GET /info\` (v1 y v2) estan IMPLEMENTADOS. El resto responde 501 \`COMPAT_NO_IMPLEMENTADO\` y **no cuenta como compatibilidad**."
+    echo "Estados segun el codigo de \`backend-node/src/modules/compat\` (v1: \`RUTAS_GAP_501\`; v2: \`estado\` en \`handlers/v2/operaciones-reales.ts\`):"
+    echo "- IMPLEMENTADO: respuesta real (v2 \`real\`; v1 sin 501)."
+    echo "- PARCIAL: responde con datos sinteticos o persistencia compat (v2 \`parcial\`); no cuenta como compatibilidad total."
+    echo "- GAP: responde 501 \`COMPAT_NO_IMPLEMENTADO\`; no cuenta como compatibilidad."
+    echo "Paridad con el oraculo Java por operacion: ver \`scripts/diff\` (diferencial v2)."
     echo "Auth de la instalacion Guarani, formato de error y paginacion: GAP (ver docs/COMPATIBILITY.md sec. 2)."
     echo
     echo "| Version | Metodo | Ruta | Estado |"
     echo "|---|---|---|---|"
     filas | while IFS=$'\t' read -r v m ruta plant; do
-      echo "| $v | $m | \`$ruta\` | $(estado_de "$v" "$m" "$plant") |"
+      echo "| $v | $m | \`$ruta\` | $(estado_de "$v" "$m" "$ruta") |"
     done
     echo
+    estados=$(filas | while IFS=$'\t' read -r v m ruta plant; do estado_de "$v" "$m" "$ruta"; done)
     total=$(filas | wc -l | tr -d ' ')
-    impl=$(filas | while IFS=$'\t' read -r v m ruta plant; do estado_de "$v" "$m" "$plant"; done | grep -c IMPLEMENTADO || true)
-    echo "Total: $total operaciones; IMPLEMENTADO: $impl; GAP: $((total - impl))."
+    impl=$(grep -c '^IMPLEMENTADO$' <<<"$estados" || true)
+    parc=$(grep -c '^PARCIAL$' <<<"$estados" || true)
+    gap=$(grep -c '^GAP$' <<<"$estados" || true)
+    echo "Total: $total operaciones; IMPLEMENTADO: $impl; PARCIAL: $parc; GAP: $gap."
   } > "$MD_OUT"
 }
 

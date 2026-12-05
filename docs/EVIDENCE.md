@@ -361,3 +361,19 @@ tsc 0; vitest backend 835/835 (0 todo; C04 y D04 ya con tests reales); frontend 
 - CLI Toba: 48/60 respaldados por captura PHP (replay, PARTIAL; 44 byte a byte exactos, 4 difieren solo en la linea TIEMPO); 12 BLOCKED_EXTERNAL: c17, c25, c26, c27, c48, c51, c52, c53, c54, c55, c56, c57 (config/instancia/proyecto inexistente, descarga de wiki, phpDocumentor, extension wsf, arbol del checkout).
 - D04: el plan y docs/factory/README.md lo definen distinto (abortos/reintentos vs seguridad); ambos aspectos tienen tests; decision de definicion pendiente del responsable.
 - V602 borra datos de demo sintetica por diseno. Sin baseline Java comparable el -50% de tiempo/RAM no esta demostrado. Disco SDD con 6 GB libres (<12 GB de make doctor).
+
+## Rendimiento: Node (dist-bm, PID 3453126, :18370) vs oraculo Java (siu-diff-java-2, :18090) (2026-12-05)
+
+Medido con `scripts/bench/carga.mjs` (20 s por nivel, 2 rutas catalogo, sesion sintetica) y `scripts/bench/mem.sh`, 3 rondas, bajo `flock heavy.lock`. Errores: 0 en las 18 corridas.
+Composicion de memoria: Node RSS 210.6 / 211.9 / 216.0 MiB (PSS 157.7 / 158.9 / 163.1 MiB por ronda, `smaps_rollup`); Java contenedor 735.4 / 830.1 / 835.7 MiB (`docker stats`, incluye heap JVM y cache; no es PSS).
+
+| VU | Destino | rps (media 3 rondas) | p50 ms (media) | p95 ms (media) | p99 ms (media) |
+|---|---|---|---|---|---|
+| 10 | Java | 2568.9 | 2.99 | 12.4 | 20.2 |
+| 10 | Node | 2907.4 | 3.03 | 6.2 | 11.9 |
+| 100 | Java | 3948.4 | 23.6 | 42.8 | 64.7 |
+| 100 | Node | 2930.2 | 31.3 | 64.9 | 94.9 |
+| 500 | Java | 2684.4 | 176.3 | 303.2 | 434.3 |
+| 500 | Node | 2844.5 | 156.5 | 445.1 | 574.1 |
+
+Veredicto honesto: la RAM de Node (~212 MiB RSS) frente a Java (~836 MiB en contenedor) queda ~75 % menor, pero no es comparacion PSS contra PSS; la cifra es indicativa. El tiempo de verificacion (-50 %) NO se mide aqui: este bench mide latencia de endpoints de catalogo, no duracion de `verify-batch`. Por tanto -50 % RAM no queda demostrado como PSS, y -50 % tiempo queda sin medir. Node no es uniformemente mas rapido: a 100 VU Java tiene mas rps y menor p95.

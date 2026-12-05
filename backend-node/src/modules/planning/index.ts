@@ -26,6 +26,17 @@ import {
   registrarMedicion,
 } from './repositorio.js';
 import { revisarYAprobar } from './review/servicio.js';
+import { hashEntrada } from './calculo/retencion.js';
+import { importarCohorte, MAX_BYTES_IMPORT } from './csv/importarCohorte.js';
+import { exportarCsv } from './csv/exportarCsv.js';
+import { esObsoleto, fechaValida, vistaRetencion } from './csv/cohorteVista.js';
+import {
+  fuenteCohorte,
+  guardarSnapshot,
+  historiaSnapshots,
+  obtenerSnapshot,
+  snapshotAsOf,
+} from './repositorio_cohorte.js';
 
 export const BASE_PLANNING = '/api/demo/v1/planning';
 
@@ -257,6 +268,128 @@ const planningPlugin: FastifyPluginAsync<PlanningOpciones> = async (app: Fastify
       reworkMinutes: minutos(c, 'reworkMinutes'),
     });
     return reply.code(201).send(medicion);
+  });
+
+  // B01: preview del CSV de cohorte. Valida y calcula en memoria; no persiste nada.
+  app.post(`${BASE_PLANNING}/cohortes/preview`, async (request) => {
+    principal(request, ROLES_GESTION);
+    const c = cuerpoDe(request);
+    const r = importarCohorte(texto(c, 'csv', MAX_BYTES_IMPORT));
+    return {
+      ok: r.ok,
+      filasValidas: r.filas.length,
+      duplicadosIdenticos: r.duplicadosIdenticos,
+      errores: r.errores,
+      hash: r.ok ? hashEntrada(r.filas) : null,
+      resultado: r.ok ? vistaRetencion(r.filas) : null,
+    };
+  });
+
+  // B01/B05: importa cohorte validada como snapshot con fecha de corte y hash. Rechaza si hay errores.
+  app.post(`${BASE_PLANNING}/cohortes/importar`, async (request, reply) => {
+    const { tenantId } = principal(request, ROLES_GESTION);
+    const c = cuerpoDe(request);
+    const sourceId = texto(c, 'sourceId', 64);
+    const asOf = texto(c, 'asOf', 10);
+    if (!fechaValida(asOf)) throw invalido('asOf');
+    const r = importarCohorte(texto(c, 'csv', MAX_BYTES_IMPORT));
+    if (!r.ok) {
+      return reply.code(422).type('application/problem+json').send({
+        type: 'about:blank',
+        title: 'IMPORT_RECHAZADO',
+        status: 422,
+        detail: 'El CSV contiene filas o cabeceras invalidas; no se guardo nada.',
+        errores: r.errores,
+      });
+    }
+    const hash = hashEntrada(r.filas);
+    const guardado = await guardarSnapshot(pool, randomUUID(), { tenantId, sourceId, asOf, filas: r.filas, hash });
+    if (guardado === undefined) throw new AppError(404, 'NO_ENCONTRADO', 'Recurso no encontrado');
+    return reply.code(201).send({
+      id: guardado.id,
+      sourceId,
+      asOf: guardado.as_of_date,
+      rowCount: guardado.row_count,
+      hash,
+      duplicadosIdenticos: r.duplicadosIdenticos,
+      resultado: vistaRetencion(r.filas),
+    });
+  });
+
+  // B03: historia de snapshots de una fuente, filtrable por rango de fecha de corte.
+  app.get(`${BASE_PLANNING}/cohortes/:sourceId/historia`, async (request) => {
+    const { tenantId } = principal(request, ROLES_GESTION);
+    const { sourceId } = request.params as { sourceId: string };
+    const q = request.query as Record<string, string | undefined>;
+    const desde = q['desde'] ?? null;
+    const hasta = q['hasta'] ?? null;
+    if (desde !== null && !fechaValida(desde)) throw invalido('desde');
+    if (hasta !== null && !fechaValida(hasta)) throw invalido('hasta');
+    if ((await fuenteCohorte(pool, tenantId, sourceId)) === undefined) {
+      throw new AppError(404, 'NO_ENCONTRADO', 'Recurso no encontrado');
+    }
+    return historiaSnapshots(pool, tenantId, sourceId, desde, hasta);
+  });
+
+  // B03: tablero as-of. Devuelve el snapshot vigente al corte, marca obsoleto y retencion publicable.
+  app.get(`${BASE_PLANNING}/cohortes/:sourceId/corte`, async (request) => {
+    const { tenantId } = principal(request, ROLES_GESTION);
+    const { sourceId } = request.params as { sourceId: string };
+    const asOf = (request.query as Record<string, string | undefined>)['asOf'];
+    if (asOf === undefined || !fechaValida(asOf)) throw invalido('asOf');
+    const fuente = await fuenteCohorte(pool, tenantId, sourceId);
+    if (fuente === undefined) throw new AppError(404, 'NO_ENCONTRADO', 'Recurso no encontrado');
+    const snap = await snapshotAsOf(pool, tenantId, sourceId, asOf);
+    if (snap === undefined) throw new AppError(404, 'SIN_CORTE', 'No hay snapshot vigente a esa fecha');
+    return {
+      fuente: fuente.code,
+      asOf,
+      snapshot: { id: snap.id, asOf: snap.as_of_date, hash: snap.input_hash, rowCount: snap.row_count },
+      obsoleto: esObsoleto(asOf, snap.as_of_date, fuente.stale_after_days),
+      resultado: vistaRetencion(snap.payload),
+    };
+  });
+
+  // B03: export CSV del corte (agregados, sin student_id). Celdas neutralizadas contra CSV injection.
+  app.get(`${BASE_PLANNING}/cohortes/:sourceId/corte/export.csv`, async (request, reply) => {
+    const { tenantId } = principal(request, ROLES_GESTION);
+    const { sourceId } = request.params as { sourceId: string };
+    const asOf = (request.query as Record<string, string | undefined>)['asOf'];
+    if (asOf === undefined || !fechaValida(asOf)) throw invalido('asOf');
+    const fuente = await fuenteCohorte(pool, tenantId, sourceId);
+    if (fuente === undefined) throw new AppError(404, 'NO_ENCONTRADO', 'Recurso no encontrado');
+    const snap = await snapshotAsOf(pool, tenantId, sourceId, asOf);
+    if (snap === undefined) throw new AppError(404, 'SIN_CORTE', 'No hay snapshot vigente a esa fecha');
+    const v = vistaRetencion(snap.payload);
+    const csv = exportarCsv(
+      ['fuente', 'as_of', 'snapshot_as_of', 'estado', 'elegibles', 'continuan', 'desconocidos', 'porcentaje', 'obsoleto', 'hash'],
+      [[
+        fuente.code,
+        asOf,
+        snap.as_of_date,
+        v.estado,
+        v.elegibles,
+        v.continuan,
+        v.desconocidos,
+        v.porcentaje ?? (v.supresion === 'K_MINIMO' ? 'SUPRIMIDO' : ''),
+        esObsoleto(asOf, snap.as_of_date, fuente.stale_after_days) ? 'SI' : 'NO',
+        snap.input_hash,
+      ]],
+    );
+    return reply.type('text/csv; charset=utf-8').send(csv);
+  });
+
+  // B05: reinicio. Reconstruye el calculo desde las filas persistidas y compara el hash con el guardado.
+  app.post(`${BASE_PLANNING}/cohortes/snapshots/:id/reinicio`, async (request) => {
+    const { tenantId } = principal(request, ROLES_GESTION);
+    const { id } = request.params as { id: string };
+    const snap = await obtenerSnapshot(pool, tenantId, id);
+    if (snap === undefined) throw new AppError(404, 'NO_ENCONTRADO', 'Recurso no encontrado');
+    const hash = hashEntrada(snap.payload);
+    if (hash !== snap.input_hash) {
+      throw new AppError(409, 'HASH_DIVERGENTE', 'El hash recalculado no coincide con el guardado');
+    }
+    return { id: snap.id, hash, reproducible: true, resultado: vistaRetencion(snap.payload) };
   });
 };
 

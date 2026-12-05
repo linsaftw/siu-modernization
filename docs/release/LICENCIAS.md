@@ -16,3 +16,7 @@ Generado desde los SBOM CycloneDX en `docs/release/`; incluye dependencias decla
 | frontend | ISC | 2 | declarada; validar obligaciones |
 | frontend | MIT | 112 | declarada; validar obligaciones |
 | frontend | MPL-2.0 | 14 | copyleft; revisar condiciones |
+
+## Nota MPL-2.0
+
+MPL-2.0 es copyleft debil y por archivo: obliga a publicar el codigo fuente de los archivos cubiertos por la licencia que se modifiquen, no al resto del proyecto. Este proyecto usa los paquetes MPL-2.0 (lightningcss, axe-core, playwright y similares) sin modificarlos; las dependencias de build y test no entran en el bundle de produccion. Ver docs/qa/AUDITORIA-SEGURIDAD-PARIDAD.md (B4). No constituye dictamen legal.

@@ -29,3 +29,9 @@ La API sintética, los datos sintéticos y las pruebas internas no demuestran in
 ## Límites y siguiente paso
 
 No se declara cumplimiento completo, ahorro medido para una institución, seguridad absoluta, homologación oficial ni reemplazo de sistemas SIU. Los gates parciales/no verificados y sus causas se mantienen tal como los documentan `docs/STATUS.md`, `docs/PROJECT_STATE.md` y `docs/COMPATIBILITY.md`. Próximo paso: cerrar evidencia de gates internos en un SHA según el plan B2; tratar los contratos, accesos y validaciones institucionales como bloqueos externos, sin publicar ni desplegar a producción (`docs/UNIVERSIDADES_2027_B2_PLAN.md`, §§5–6).
+
+## Operación y SBOM (2026-12-05)
+
+- **Guarda de disco:** `make doctor` sale con exit 2: `MISS disco 3G < 12G` en el volumen SDD (`df`: 4.0G libres, 100% usado). El resto de precondiciones pasa (jq, flock, rg, node, npm, docker daemon, .env, heavy.lock libre). Ningún gate pesado debe correr hasta liberar espacio. Candidatos propios de limpieza: `.artifacts/` (66M, contiene evidencia protegida: no borrar sin revisar `docs/EVIDENCE.md`) y `node_modules` regenerables (`backend-node` 91M, `frontend` 158M). Fuera del repo no se borró nada.
+- **SBOM refrescados:** `docs/release/sbom-backend-node.json` (100 componentes) y `docs/release/sbom-frontend.json` (97 componentes), CycloneDX 1.6, generados el 2026-12-05 con `npx @cyclonedx/cyclonedx-npm`. Inventario de licencias actualizado en `docs/release/LICENCIAS.md`. Las listas de licencias copyleft (MPL-2.0: 2 en backend-node, 4 en frontend) siguen pendientes de revisión legal; no es dictamen.
+- **Pendiente:** Syft/Trivy/gitleaks no están instalados; el escaneo de SBOM con Trivy queda sin regenerar.

@@ -5,6 +5,7 @@ import { validateEvent } from './schema.mts';
 import { RUN_STATES } from './types.mts';
 import type { LedgerEvent, RunState } from './types.mts';
 import { transition } from './runstate.mts';
+import { costOf } from './metrics.mts';
 
 export interface AttemptState {
   run_id: string;
@@ -113,12 +114,23 @@ export function checkLedger(events: readonly LedgerEvent[]): LedgerCheck {
 }
 
 // Agrega un evento tras validarlo contra el ledger existente. Falla sin escribir si rompe las reglas.
-export function appendEvent(file: string, event: unknown): { ok: true } | { ok: false; errors: string[] } {
+// Con presupuesto, un attempt_started nuevo se rechaza si el costo conocido ya supera el limite (D03).
+export function appendEvent(
+  file: string,
+  event: unknown,
+  budget: string | null = null,
+): { ok: true } | { ok: false; errors: string[] } {
   const v = validateEvent(event);
   if (!v.ok) return { ok: false, errors: v.errors };
   const current = readLedger(file);
   if (current.errors.length > 0) {
     return { ok: false, errors: ['el ledger existente ya tiene errores; no se agrega nada', ...current.errors] };
+  }
+  if (budget !== null && v.event.type === 'attempt_started') {
+    const spent = costOf(checkLedger(current.events).attempts, budget);
+    if (spent.exceeded === true) {
+      return { ok: false, errors: [`presupuesto excedido (${spent.known_total} > ${budget}): no se inician intentos nuevos`] };
+    }
   }
   const trial = checkLedger([...current.events, v.event]);
   if (trial.errors.length > 0) return { ok: false, errors: trial.errors };

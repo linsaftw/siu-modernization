@@ -9,7 +9,10 @@ PSQL=(docker exec -i "$PG_CONTAINER" psql -U siu_test -X -q -v ON_ERROR_STOP=1)
 CANON="$ROOT/backend-node/db/canonico"
 FIXTURE="$ROOT/scripts/db/fixtures/v601-historico-sintetico.sql"
 source "$ROOT/scripts/lib/seguro.sh"
-trap 'soltar_db_propia "$D" "${PSQL[@]}"' EXIT
+SEED="$ROOT/scripts/db/fixtures/demo-seed-2027-v1.sql"
+R="upg_restore_$$"
+DUMP_DIR="$ROOT/.artifacts/upg-historico-$$"
+trap 'soltar_db_propia "$R" "${PSQL[@]}"; soltar_db_propia "$D" "${PSQL[@]}"; rm -rf "$DUMP_DIR"' EXIT
 
 export PGPASSWORD="${PGPASSWORD:-siu_test_local}"
 export DATABASE_URL="${SIU_TEST_DB_BASE_URL:-postgresql://siu_test:siu_test_local@127.0.0.1:55432}/$D"
@@ -74,7 +77,27 @@ versiones_tras_fallo="$("${PSQL[@]}" -d "$D" -Atc "SELECT string_agg(version, ',
 test "$parcial" = "0"
 test "$versiones_tras_fallo" = "$versiones"
 
+# 5) Seed demo v1 posterior a V602: verificar checksum, aplicar dos veces (idempotente) y contar.
+(cd "$ROOT/scripts/db/fixtures" && sha256sum --quiet -c "$(basename "$SEED").sha256")
+seed_a="$("${PSQL[@]}" -d "$D" < "$SEED" >/dev/null && "${PSQL[@]}" -d "$D" -Atc "SELECT (SELECT count(*) FROM araucano_institucion)||':'||(SELECT count(*) FROM araucano_titulo)||':'||(SELECT count(*) FROM araucano_fuente_registro)||':'||(SELECT count(*) FROM araucano_exportacion)")"
+"${PSQL[@]}" -d "$D" < "$SEED"
+seed_b="$("${PSQL[@]}" -d "$D" -Atc "SELECT (SELECT count(*) FROM araucano_institucion)||':'||(SELECT count(*) FROM araucano_titulo)||':'||(SELECT count(*) FROM araucano_fuente_registro)||':'||(SELECT count(*) FROM araucano_exportacion)")"
+test "$seed_a" = "$seed_b" || { echo "seed no idempotente: $seed_a vs $seed_b" >&2; exit 1; }
+test "$seed_b" = "2:3:5:3"
+test "$("${PSQL[@]}" -d "$D" -Atc "SELECT count(*) FROM araucano_fuente_registro WHERE institucion='SINT02' AND alumno_id IN (SELECT alumno_id FROM araucano_fuente_registro WHERE institucion='SINT01')")" = "0"
+
+# 6) Backup de la demo completa (pg_dump -Fc + sha256) y restore a base nueva propia; conteos deben coincidir.
+mkdir -p "$DUMP_DIR"
+DUMP="$DUMP_DIR/demo-completa.dump"
+SIU_DB_NAME="$D" bash "$ROOT/scripts/db/backup.sh" "$DUMP" >/dev/null
+bash "$ROOT/scripts/db/restore.sh" "$DUMP" "$R" >/dev/null
+restaurado="$("${PSQL[@]}" -d "$R" -Atc "SELECT (SELECT count(*) FROM araucano_institucion)||':'||(SELECT count(*) FROM araucano_titulo)||':'||(SELECT count(*) FROM araucano_fuente_registro)||':'||(SELECT count(*) FROM araucano_exportacion)||':'||(SELECT count(*) FROM flyway_schema_history)")"
+origen="$("${PSQL[@]}" -d "$D" -Atc "SELECT (SELECT count(*) FROM araucano_institucion)||':'||(SELECT count(*) FROM araucano_titulo)||':'||(SELECT count(*) FROM araucano_fuente_registro)||':'||(SELECT count(*) FROM araucano_exportacion)||':'||(SELECT count(*) FROM flyway_schema_history)")"
+test "$restaurado" = "$origen" || { echo "restore no coincide: $restaurado vs $origen" >&2; exit 1; }
+test "$(cut -d' ' -f1 "$DUMP.sha256")" = "$(sha256sum "$DUMP" | cut -d' ' -f1)"
+
 echo "migraciones_canonicas=$total_migraciones; historico_hasta_601_filas=$hist_n; historico_versiones=$v_hist"
+echo "seed_demo=demo-seed-2027-v1 conteos_inst:tit:fuente:export=$seed_b (idempotente=si); backup_restore=$restaurado (coincide=si)"
 echo "conteos_iniciales=$antes_fuente:$antes_export; tras_upgrade=$fuente:$exportaciones (V602 borra demo sintetica, documentado); columnas_institucion=$instituciones; flyway_filas=$total_hist; fallidas=$fallidas"
 echo "rollback_forzado=sin_tabla_parcial(count=$parcial); versiones_tras_fallo_iguales=si"
 echo "VEREDICTO=UPGRADE_HISTORICO_SINTETICO_OK"

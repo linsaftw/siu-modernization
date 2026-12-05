@@ -24,3 +24,9 @@ Este runbook describe únicamente comandos presentes en el checkout. La demo usa
 Hay un único owner para tareas Docker pesadas y un lock global. No ejecutar `up`/`down` como parte de cada prueba; no usar prune ni borrar volúmenes globalmente. `scripts/lib/seguro.sh` contiene `matar_pid_propio` y `soltar_db_propia` para limpieza de recursos propios; no usar para terminar procesos o bases ajenos.
 
 Si una capacidad no está implementada o sus precondiciones no están satisfechas, marcarla PENDIENTE y aportar evidencia; no inventar resultados ni compatibilidad.
+
+## Guarda de disco y limpieza
+
+- `make doctor` falla (exit 2) si hay menos de 12 GB libres en el volumen del repo (`MIN_GB=12` en `scripts/dev.sh`). Con la guarda en MISS no se lanzan `verify-batch`, `bench` ni Docker pesado.
+- Candidatos de limpieza propia, a revisar antes de borrar: `.artifacts/` (evidencia; conservar lo citado en `docs/EVIDENCE.md`) y `node_modules/` (regenerables con `make bootstrap`). Nada fuera del repo se borra sin listarlo primero.
+- Los SBOM de `docs/release/` se regeneran con `npx @cyclonedx/cyclonedx-npm` desde `backend-node/` y `frontend/`; las licencias se resumen en `docs/release/LICENCIAS.md`.

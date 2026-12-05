@@ -37,6 +37,7 @@ interface Caso {
   verbo: string;
   plantilla: string;
   perfil: string; // 'anonimo' o perfil de SIU_QA_CREDENCIALES
+  variante?: string; // nombre de la variante de cuerpo invalido (clave "VERBO plantilla#nombre")
 }
 
 type Resultado =
@@ -65,17 +66,17 @@ class Cliente {
   async enviar(
     verbo: string,
     ruta: string,
-    opciones: { cuerpo?: unknown; cabeceras?: Record<string, string>; sesion?: boolean } = {},
+    opciones: { cuerpo?: unknown; crudo?: string; cabeceras?: Record<string, string>; sesion?: boolean } = {},
   ): Promise<RespuestaComparable> {
     const cabeceras: Record<string, string> = { accept: 'application/json', ...(opciones.cabeceras ?? {}) };
-    if (opciones.cuerpo !== undefined) cabeceras['content-type'] = 'application/json';
+    if (opciones.cuerpo !== undefined || opciones.crudo !== undefined) cabeceras['content-type'] = 'application/json';
     if (opciones.sesion !== false && this.cookies.size > 0) {
       cabeceras['cookie'] = [...this.cookies].map(([k, v]) => `${k}=${v}`).join('; ');
     }
     const res = await fetch(this.base + ruta, {
       method: verbo,
       headers: cabeceras,
-      body: opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
+      body: opciones.crudo !== undefined ? opciones.crudo : opciones.cuerpo === undefined ? undefined : JSON.stringify(opciones.cuerpo),
       redirect: 'manual',
       signal: AbortSignal.timeout(15_000),
     });
@@ -156,9 +157,25 @@ async function main(): Promise<void> {
   const node = new Cliente(requerirEnv('SIU_QA_NODE'));
   const perfiles = new Map(credenciales.map((c) => [c.perfil, c]));
 
-  const casos: Caso[] = rutasConcretas(filas).map((f: RutaInventario) => ({
-    id: f.id, verbo: f.verbo, plantilla: f.ruta, perfil: perfilPara(f),
-  }));
+  // --filtro <regex>: solo rutas cuya "VERBO plantilla" cumpla la expresion (p.ej. 'v2/' o 'GET /guarani/rest/v2/cursos').
+  const filtro = argumento('--filtro');
+  const reFiltro = filtro === undefined ? undefined : new RegExp(filtro);
+  const casos: Caso[] = rutasConcretas(filas)
+    .filter((f: RutaInventario) => reFiltro === undefined || reFiltro.test(`${f.verbo} ${f.ruta}`))
+    .map((f: RutaInventario) => ({ id: f.id, verbo: f.verbo, plantilla: f.ruta, perfil: perfilPara(f) }));
+  // Variantes de cuerpo invalido: clave "VERBO plantilla#nombre" en bodies.json. Valor {"__crudo": "..."} envia texto literal.
+  for (const clave of Object.keys(bodies)) {
+    const i = clave.indexOf('#');
+    if (i < 0) continue;
+    const base = clave.slice(0, i);
+    const variante = clave.slice(i + 1);
+    for (const caso of casos.filter((c) => `${c.verbo} ${c.plantilla}` === base)) {
+      casos.push({ ...caso, variante });
+    }
+  }
+  const filtradas = casos.filter((c) => reFiltro === undefined || reFiltro.test(`${c.verbo} ${c.plantilla}`));
+  casos.length = 0;
+  casos.push(...filtradas);
 
   const resultados: Resultado[] = [];
   for (const caso of casos) {
@@ -169,13 +186,17 @@ async function main(): Promise<void> {
       resultados.push({ estado: 'sin_fixture', caso });
       continue;
     }
-    const clave = `${caso.verbo} ${caso.plantilla}`;
+    const clave = caso.variante === undefined ? `${caso.verbo} ${caso.plantilla}` : `${caso.verbo} ${caso.plantilla}#${caso.variante}`;
     const esMutacion = caso.verbo !== 'GET';
     if (esMutacion && bodies[clave] === undefined && caso.verbo !== 'DELETE') {
       resultados.push({ estado: 'sin_fixture', caso });
       continue;
     }
-    const cuerpo = bodies[clave];
+    const valor = bodies[clave];
+    const crudo = typeof valor === 'object' && valor !== null && typeof (valor as { __crudo?: unknown }).__crudo === 'string'
+      ? (valor as { __crudo: string }).__crudo
+      : undefined;
+    const cuerpo = crudo === undefined ? valor : undefined;
     const cred = caso.perfil === 'anonimo' ? undefined : perfiles.get(caso.perfil);
     if (caso.perfil !== 'anonimo' && !cred) {
       resultados.push({ estado: 'sin_fixture', caso });
@@ -190,9 +211,9 @@ async function main(): Promise<void> {
         cabeceras['authorization'] = 'Basic ' + Buffer.from(`${cred.usuario}:${cred.clave}`).toString('base64');
       }
       if (esMutacion && caso.verbo === 'POST') {
-        cabeceras['idempotency-key'] = `qa-${caso.id}-${caso.verbo}`;
+        cabeceras['idempotency-key'] = `qa-${caso.id}-${caso.verbo}${caso.variante === undefined ? '' : `-${caso.variante}`}`;
       }
-      return sesion.enviar(caso.verbo, ruta, { cuerpo: esMutacion ? cuerpo : undefined, cabeceras, sesion: !compat });
+      return sesion.enviar(caso.verbo, ruta, { cuerpo: esMutacion ? cuerpo : undefined, crudo: esMutacion ? crudo : undefined, cabeceras, sesion: !compat });
     })) as Promise<[RespuestaComparable, RespuestaComparable]>;
     let [a, b] = await ejecutar();
     // Sesion caducada o invalidada por un caso previo: se renueva una vez y se reintenta.

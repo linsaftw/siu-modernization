@@ -1,37 +1,85 @@
 {
   "POST /api/demo/v1/pagos/ordenes": {},
-  "POST /api/demo/v1/catalogo/certificados": { "planId": 1, "tipo": "ANALITICO", "legajoSintetico": "DEMO-0001" },
-  "POST /api/demo/v1/notas/escalas": { "nombre": "QA-DIFF-ESCALA", "minimo": "0.00", "maximo": "10.00" },
-  "POST /api/demo/v1/notas/actas": { "comisionId": "1", "periodo": "2026-1", "escalaId": "00000000-0000-0000-0000-000000000000" },
+  "POST /api/demo/v1/catalogo/certificados": {
+    "planId": 1,
+    "tipo": "ANALITICO",
+    "legajoSintetico": "DEMO-0001"
+  },
+  "POST /api/demo/v1/notas/escalas": {
+    "nombre": "QA-DIFF-ESCALA",
+    "minimo": "0.00",
+    "maximo": "10.00"
+  },
+  "POST /api/demo/v1/notas/actas": {
+    "comisionId": "1",
+    "periodo": "2026-1",
+    "escalaId": "00000000-0000-0000-0000-000000000000"
+  },
   "PUT /api/demo/v1/notas/actas/{actaId}/calificaciones/{inscripcionId}": {},
   "POST /api/demo/v1/notas/actas/{actaId}/cierre": {},
-  "POST /api/demo/v1/notas/actas/{actaId}/reapertura": { "motivo": "Reapertura sintetica de prueba diferencial" },
+  "POST /api/demo/v1/notas/actas/{actaId}/reapertura": {
+    "motivo": "Reapertura sintetica de prueba diferencial"
+  },
   "POST /api/demo/v1/notas/actas/{actaId}/calificaciones/{inscripcionId}/correcciones": {},
-  "POST /api/demo/v1/pagos/webhooks/sandbox": { "event_id": "QA-DIFF-EVT-SIN-FIRMA" },
-  "POST /api/demo/v1/catalogo/carreras": { "codigo": "CAR-QA-DIFF", "nombre": "Carrera diferencial (sintetica)", "tituloOtorgado": "Tecnicatura diferencial (sintetica)" },
-  "POST /api/demo/v1/catalogo/carreras/{carreraId}/planes": { "codigo": "PLAN-QA-DIFF", "descripcion": "Plan diferencial (sintetico)", "vigenteDesde": "2027-03-01" },
+  "POST /api/demo/v1/pagos/webhooks/sandbox": {
+    "event_id": "QA-DIFF-EVT-SIN-FIRMA"
+  },
+  "POST /api/demo/v1/catalogo/carreras": {
+    "codigo": "CAR-QA-DIFF",
+    "nombre": "Carrera diferencial (sintetica)",
+    "tituloOtorgado": "Tecnicatura diferencial (sintetica)"
+  },
+  "POST /api/demo/v1/catalogo/carreras/{carreraId}/planes": {
+    "codigo": "PLAN-QA-DIFF",
+    "descripcion": "Plan diferencial (sintetico)",
+    "vigenteDesde": "2027-03-01"
+  },
   "POST /api/demo/v1/catalogo/planes/{planId}/materias": {},
-  "POST /api/demo/v1/catalogo/planes/{planId}/correlativas": { "materiaId": 1, "requiereMateriaId": 2, "tipo": "REGULAR" },
+  "POST /api/demo/v1/catalogo/planes/{planId}/correlativas": {
+    "materiaId": 1,
+    "requiereMateriaId": 2,
+    "tipo": "REGULAR"
+  },
   "POST /api/demo/v1/catalogo/planes/{planId}/evaluacion-cursada": {},
-  "POST /api/demo/v1/catalogo/periodos": { "codigo": "2027-1", "anio": 2027, "cuatrimestre": "PRIMERO" },
+  "POST /api/demo/v1/catalogo/periodos": {
+    "codigo": "2027-1",
+    "anio": 2027,
+    "cuatrimestre": "PRIMERO"
+  },
   "POST /api/demo/v1/catalogo/materias/{materiaId}/periodos/{periodoId}/comisiones": {},
   "POST /api/demo/v1/catalogo/comisiones/{id}/cupo/reservas": {},
   "POST /api/demo/v1/catalogo/comisiones/{id}/cupo/liberaciones": {},
-  "POST /api/demo/v1/simulador/escenarios": { "institucion": "INST-SINT-A", "periodo": "2026-1", "nombre": "Escenario diferencial (sintetico)" },
+  "POST /api/demo/v1/simulador/escenarios": {
+    "institucion": "INST-SINT-A",
+    "periodo": "2026-1",
+    "nombre": "Escenario diferencial (sintetico)"
+  },
   "POST /api/demo/v1/simulador/escenarios/{id}/docentes": {},
   "POST /api/demo/v1/simulador/escenarios/{id}/comisiones": {},
   "PUT /api/demo/v1/simulador/escenarios/{id}/comisiones/{comisionId}/docente": {},
   "POST /api/demo/v1/simulador/escenarios/{id}/restricciones": {},
   "POST /api/demo/v1/simulador/escenarios/{id}/corridas": {},
-  "PUT /api/demo/v1/araucano/instituciones/{codigo}": { "nombre": "Institucion sintetica A (diferencial)" },
+  "PUT /api/demo/v1/araucano/instituciones/{codigo}": {
+    "nombre": "Institucion sintetica A (diferencial)"
+  },
   "PUT /api/demo/v1/araucano/titulos/{codigo}": {},
   "POST /api/demo/v1/araucano/periodos/{anio}/exportaciones": {},
   "POST /api/demo/v1/araucano/fuente-sintetica/{anio}": {},
-  "POST /api/demo/v1/inscripcion/solicitudes": { "ofertaId": "OFE-2027-PROG1" },
+  "POST /api/demo/v1/inscripcion/solicitudes": {
+    "ofertaId": "OFE-2027-PROG1"
+  },
   "POST /api/demo/v1/inscripcion/solicitudes/{id}/cancelacion": {},
   "POST /api/demo/v1/inscripcion/solicitudes/{id}/reactivacion": {},
-  "POST /api/demo/v1/interop/lotes/sinteticos": { "fuente": "GUARANI", "institucion": "INST-SINT-A", "periodo": 2026 },
-  "POST /api/demo/v1/interop/lotes": { "fuente": "GUARANI", "institucion": "INST-SINT-A", "periodo": 2026 },
+  "POST /api/demo/v1/interop/lotes/sinteticos": {
+    "fuente": "GUARANI",
+    "institucion": "INST-SINT-A",
+    "periodo": 2026
+  },
+  "POST /api/demo/v1/interop/lotes": {
+    "fuente": "GUARANI",
+    "institucion": "INST-SINT-A",
+    "periodo": 2026
+  },
   "POST /api/demo/v1/interop/lotes/{id}/replay": {},
   "POST /api/demo/v1/preinscripcion/borradores": {},
   "PUT /api/demo/v1/preinscripcion/borradores/{id}/pasos/{paso}": {},
@@ -39,18 +87,93 @@
   "POST /guarani/rest/v1/notificaciones-pagos": {},
   "POST /guarani/rest/v1/morosos": {},
   "PUT /guarani/rest/v1/convocatorias/{id_convocatoria}": {},
-  "POST /guarani/rest/v2/reaperturas-convocatorias": {},
-  "POST /api/demo/v1/acceso/sesiones": { "usuario": "alumno.a", "clave": "Clave-Sintetica-2027!" },
-  "POST /api/demo/v1/acceso/recuperaciones": { "usuario": "QA-DIFF-NOEXISTE" },
-  "POST /api/demo/v1/acceso/recuperaciones/confirmaciones": { "token": "TOKEN-SINTETICO-INVALIDO-0001", "clave": "Clave-Sintetica-2027!" },
+  "POST /guarani/rest/v2/reaperturas-convocatorias": {
+    "id_convocatoria": "1",
+    "cuil": "20-00000000-0"
+  },
+  "POST /api/demo/v1/acceso/sesiones": {
+    "usuario": "alumno.a",
+    "clave": "Clave-Sintetica-2027!"
+  },
+  "POST /api/demo/v1/acceso/recuperaciones": {
+    "usuario": "QA-DIFF-NOEXISTE"
+  },
+  "POST /api/demo/v1/acceso/recuperaciones/confirmaciones": {
+    "token": "TOKEN-SINTETICO-INVALIDO-0001",
+    "clave": "Clave-Sintetica-2027!"
+  },
   "POST /guarani/rest/v1/cursos": {},
   "PUT /guarani/rest/v1/cursos/{id_curso}": {},
   "PUT /guarani/rest/v1/cursos/{id_curso}/comisiones/{id_comision}": {},
-  "POST /api/demo/v1/tickets/runs": { "ticketKey": "QA-DIFF-1", "source": "MANUAL", "module": "demo" },
+  "POST /api/demo/v1/tickets/runs": {
+    "ticketKey": "QA-DIFF-1",
+    "source": "MANUAL",
+    "module": "demo"
+  },
   "POST /api/demo/v1/tickets/runs/{id}/stages/next": {},
   "POST /api/demo/v1/tickets/runs/{id}/stages/run": {},
-  "POST /api/demo/v1/tickets/runs/{id}/decision": { "decision": "APPROVE", "note": "Revision diferencial sintetica" },
-  "POST /guarani/rest/v2/notificaciones-pagos": {},
+  "POST /api/demo/v1/tickets/runs/{id}/decision": {
+    "decision": "APPROVE",
+    "note": "Revision diferencial sintetica"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos": {
+    "transaccion": 1,
+    "estado": "V",
+    "concepto": "C",
+    "fecha": "2027-03-01"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#transaccion-texto": {
+    "transaccion": "QA-DIFF-TXT",
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#transaccion-booleano": {
+    "transaccion": true,
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#transaccion-objeto": {
+    "transaccion": {"valor": 1},
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#transaccion-ausente": {
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#estado-numerico": {
+    "transaccion": 1,
+    "estado": 5,
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#json-malformado": {
+    "__crudo": "{\"transaccion\":1,\"estado\":\"V\""
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#cuerpo-arreglo": {
+    "__crudo": "[1,2,3]"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#cuerpo-vacio": {
+    "__crudo": ""
+  },
+  "POST /guarani/rest/v1/notificaciones-pagos#transaccion-texto": {
+    "transaccion": "QA-DIFF-TXT",
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v1/notificaciones-pagos#json-malformado": {
+    "__crudo": "{\"transaccion\":"
+  },
+  "POST /guarani/rest/v2/morosos#fecha-numerica": {
+    "fecha": 20270301,
+    "transacciones": [1]
+  },
+  "POST /guarani/rest/v2/morosos#transacciones-texto": {
+    "fecha": "2027-03-01",
+    "transacciones": ["uno"]
+  },
+  "POST /guarani/rest/v2/morosos#json-malformado": {
+    "__crudo": "{\"fecha\":"
+  },
   "POST /guarani/rest/v2/morosos": {},
   "POST /guarani/rest/v2/cursos": {},
   "PUT /guarani/rest/v2/cursos/{id_curso}": {},

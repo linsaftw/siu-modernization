@@ -1,7 +1,6 @@
 import type { OperacionCompat } from '../../operaciones.js';
 import { certificadoAlumno } from '../certificados.js';
 import { crearHandlersInscripciones, type OverlayConvocatorias } from '../v1/inscripciones.js';
-import { morosos, notificacionesPagos } from '../v1/propuestas.js';
 import {
   actualizarCurso,
   alumnosDeCurso,
@@ -25,7 +24,8 @@ import {
 } from '../v1/personas.js';
 import type { HandlerCompat } from '../v1/tipos.js';
 import { noEncontrado, parametro, problemaV2 } from './compartido-v2.js';
-import { conDetalleJava, desdeV1, escrituraV1, validacionV1 } from './adaptadorV1.js';
+import { conDetalleJava, desdeV1, escrituraV1 } from './adaptadorV1.js';
+import { persistirMorosoV2, persistirPagoV2 } from './notificacionesV2.js';
 import { definicionesAlumnosV2 } from './alumnosV2.js';
 import {
   aspirantesConvocatoriaV2,
@@ -272,43 +272,9 @@ const reusada = (handler: HandlerCompat, nota = NOTA_V1): Definicion => ({
 const cursoNoExiste = (req: SolicitudV2): string => `El curso ${req.params['id_curso']} no existe.`;
 
 /** Validaciones previas con el orden y los mensajes de ControladorPropuestasGuarani (Java). */
-const notificacionesPagosV2 = validacionV1(notificacionesPagos, 'notificaciones de pago sin persistencia idempotente');
-const morososV2 = validacionV1(morosos, 'morosos sin fuente del proceso');
-
-const pagoV2: Ejecutor = async (ctx, req, op) => {
-  const c = cuerpoRegistro(req.body);
-  if (c === undefined || c['transaccion'] === undefined || c['transaccion'] === null) {
-    return invalidaJava(req, 'Falta el campo transaccion.');
-  }
-  if (c['estado'] !== 'P' && c['estado'] !== 'V') return invalidaJava(req, 'El estado debe ser P o V.');
-  if (c['concepto'] !== 'C' && c['concepto'] !== 'P') return invalidaJava(req, 'El concepto debe ser C o P.');
-  return notificacionesPagosV2(ctx, req, op);
-};
-
-/** Fecha AAAA-MM-DD estricta (como LocalDate.parse de Java): rechaza 2026-02-30. */
-function fechaIsoValida(fecha: string): boolean {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
-  if (m === null) return false;
-  const [anio, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const d = new Date(Date.UTC(anio, mes - 1, dia));
-  return d.getUTCFullYear() === anio && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia;
-}
-
-const moroso: Ejecutor = async (ctx, req, op) => {
-  const c = cuerpoRegistro(req.body);
-  const fecha = c?.['fecha'];
-  if (fecha === undefined || fecha === null || (typeof fecha === 'string' && fecha.trim() === '')) {
-    return invalidaJava(req, 'Falta el campo fecha.');
-  }
-  if (typeof fecha !== 'string' || !fechaIsoValida(fecha)) {
-    return invalidaJava(req, 'La fecha debe tener formato AAAA-MM-DD.');
-  }
-  const txs = c?.['transacciones'];
-  if (!Array.isArray(txs) || txs.length === 0 || txs.some((t) => typeof t !== 'number' || !Number.isInteger(t) || t <= 0)) {
-    return invalidaJava(req, 'transacciones debe ser una lista de enteros positivos.');
-  }
-  return morososV2(ctx, req, op);
-};
+/** Notificaciones de pago y morosos: validacion Java + persistencia idempotente (compat_notificaciones, V1520). */
+const pagoV2: Ejecutor = async (ctx, req) => persistirPagoV2(ctx, req);
+const moroso: Ejecutor = async (ctx, req) => persistirMorosoV2(ctx, req);
 
 /** Validacion previa de plataforma e id_curso_externo (ControladorCursosGuarani.validarEscritura). */
 function escrituraCursoV2(ejecutar: Ejecutor): Ejecutor {
@@ -382,9 +348,9 @@ const DEFINICIONES: Readonly<Record<string, Definicion>> = {
   // Escritura en overlay de convocatorias (proceso), igual que el v1 de Node.
   'PUT /guarani/rest/v2/convocatorias/{id_convocatoria}': { estado: 'parcial', nota: 'definicion mutable en almacen de proceso (semilla Java v2)', ejecutar: modificarConvocatoriaV2 },
   'POST /guarani/rest/v2/reaperturas-convocatorias': { estado: 'parcial', nota: 'reapertura en almacen de proceso; 422 si ya existe (semilla Java v2)', ejecutar: reaperturaConvocatoriaV2 },
-  // Solo validacion: el v1 no persiste; un exito queda 501 (no 2xx sin efecto).
-  'POST /guarani/rest/v2/notificaciones-pagos': { estado: 'gap', nota: 'validacion de notificaciones con mensajes Java; sin persistencia idempotente', ejecutar: pagoV2 },
-  'POST /guarani/rest/v2/morosos': { estado: 'gap', nota: 'validacion de morosos con mensajes Java; sin fuente del proceso', ejecutar: moroso },
+  // Persistencia idempotente por clave (compat_notificaciones); 404 de transaccion inexistente y 201 como Java.
+  'POST /guarani/rest/v2/notificaciones-pagos': { estado: 'parcial', nota: 'validacion y 404 con mensajes Java; alta idempotente por transaccion en compat_notificaciones; 201 sin cuerpo', ejecutar: pagoV2 },
+  'POST /guarani/rest/v2/morosos': { estado: 'parcial', nota: 'validacion con mensajes Java; alta idempotente por transaccion en compat_notificaciones; 201 sin cuerpo', ejecutar: moroso },
 };
 
 export function definicionReal(op: OperacionCompat): Definicion | undefined {

@@ -7,7 +7,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkDag, checkPath, dirtyEntries } from './dag.mts';
 import type { DagOptions, DagSpec } from './dag.mts';
+import { APPROVED_ACTIONS, checkActions } from './allowlist.mts';
 import { appendEvent, checkLedger, readLedger } from './ledger.mts';
+import { checkLicenciasSync, checkLicenses, loadSboms } from './licenses.mts';
 import { computeMetrics } from './metrics.mts';
 import { redGreen, sha256Of } from './runner.mts';
 import type { RedGreenInput } from './runner.mts';
@@ -61,8 +63,11 @@ function cmdCheckBase(): void {
 
 function cmdEvent(args: string[]): void {
   const [ledger, evFile] = args;
-  if (!ledger || !evFile) fail('uso: event <ledger.jsonl> <event.json>');
-  const res = appendEvent(ledger, readJson(evFile));
+  if (!ledger || !evFile) fail('uso: event <ledger.jsonl> <event.json> [--budget <decimal>]');
+  const b = args.indexOf('--budget');
+  const budget = b >= 0 ? (args[b + 1] ?? '') : null;
+  if (budget !== null && !/^\d+(\.\d{1,6})?$/.test(budget)) fail('--budget debe ser decimal no negativo');
+  const res = appendEvent(ledger, readJson(evFile), budget);
   if (!res.ok) {
     out({ appended: false, errors: res.errors });
     process.exit(1);
@@ -122,8 +127,27 @@ function cmdPrDraft(args: string[]): void {
   out({ written: target, artifact_hash: setHash, review: input.review ? (input.review as ReviewRecord).decision : null });
 }
 
+function cmdLicencias(): void {
+  const dir = join(ROOT, 'docs', 'release');
+  const sboms = loadSboms(dir);
+  const actual = readFileSync(join(dir, 'LICENCIAS.md'), 'utf8');
+  const errors = [...checkLicenses(sboms, actual), ...checkLicenciasSync(sboms, actual)];
+  out({ ok: errors.length === 0, sboms: sboms.length, errors });
+  if (errors.length > 0) process.exit(1);
+}
+
 async function main(): Promise<void> {
   const [cmd, ...rest] = process.argv.slice(2);
+  if (cmd === undefined) {
+    process.stderr.write('uso: factory <plan|check-base|event|report|redgreen|pr-draft|licencias> ...\n');
+    process.exit(2);
+  }
+  // D03: solo se ejecutan acciones aprobadas; cualquier otra se rechaza sin efectos.
+  const gate = checkActions([cmd], APPROVED_ACTIONS);
+  if (!gate.ok) {
+    process.stderr.write(`factory: ${gate.errors.join('; ')}\n`);
+    process.exit(3);
+  }
   switch (cmd) {
     case 'plan': return cmdPlan(rest);
     case 'check-base': return cmdCheckBase();
@@ -131,9 +155,8 @@ async function main(): Promise<void> {
     case 'report': return cmdReport(rest);
     case 'redgreen': return await cmdRedGreen(rest);
     case 'pr-draft': return cmdPrDraft(rest);
-    default:
-      process.stderr.write('uso: factory <plan|check-base|event|report|redgreen|pr-draft> ...\n');
-      process.exit(2);
+    case 'licencias': return cmdLicencias();
+    default: process.exit(3);
   }
 }
 

@@ -18,6 +18,8 @@ import { buscarConocimiento, crearCache, type Fragmento } from './memoria/busque
 import { responderConClaims } from './citas/claims.js';
 import { proveedorOffline, type ProveedorIA } from './provider/proveedor.js';
 import type { LimitesCuota } from './jobs/cuota.js';
+import { registrarOperacion, type OperacionAuditada, type ResultadoAuditado } from './auditoria/registro.js';
+import { RepositorioAuditoria } from './auditoria/repositorio-auditoria.js';
 
 export const BASE_KNOWLEDGE = '/api/demo/v1/knowledge';
 
@@ -84,6 +86,25 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
   const limites = opts.limites ?? LIMITES_POR_DEFECTO;
   const timeoutMs = opts.timeoutMs ?? 5_000;
   const ahora = opts.ahora ?? (() => new Date());
+  const auditoria = new RepositorioAuditoria(opts.pool);
+
+  /** C06: registra la operacion (actor hasheado, tokens, costo; sin contenido ni PII). Se espera: sin auditoria no hay respuesta. */
+  async function auditar(
+    p: Principal,
+    operation: OperacionAuditada,
+    outcome: ResultadoAuditado,
+    extra: { scope?: Scope; tokens?: number } = {},
+  ): Promise<void> {
+    await registrarOperacion(auditoria, {
+      tenantId: p.tenantId,
+      operation,
+      memberId: p.memberId,
+      tokens: extra.tokens ?? 0,
+      costMicros: 0,
+      outcome,
+      ...(extra.scope !== undefined ? { scope: extra.scope } : {}),
+    });
+  }
 
   /** Devuelve el principal o responde 401 (la ruta debe cortar si el resultado es undefined). */
   function principalDe(request: FastifyRequest, reply: FastifyReply): Principal | undefined {
@@ -122,8 +143,10 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
     );
     if (!res.ok) {
       if (res.motivo === 'SCOPE_INVALIDO') return reply.code(400).send(err('SCOPE_INVALIDO'));
+      await auditar(p, 'CONSULTA', 'DENEGADA', { scope: sid.scope, tokens: Math.ceil(consulta.length / 4) });
       return reply.code(403).send(err(res.motivo, 'sin membresia activa en el scope'));
     }
+    await auditar(p, 'CONSULTA', 'OK', { scope: sid.scope, tokens: Math.ceil(consulta.length / 4) });
     return reply.code(200).send({
       fragmentos: res.fragmentos.map((f) => ({ ref: f.ref, tituloFuente: f.tituloFuente, doi: f.doi, texto: f.texto })),
       desdeCache: res.desdeCache,
@@ -140,15 +163,23 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
       return reply.code(400).send(err('SOLICITUD_INVALIDA', 'scope, scopeId y consulta son obligatorios'));
     }
     const res = await buscarConocimiento({ acl: repo, recuperacion: repo, cache }, p, sid.scope, sid.scopeId, consulta);
-    if (!res.ok) return reply.code(403).send(err(res.motivo, 'sin membresia activa en el scope'));
+    if (!res.ok) {
+      await auditar(p, 'CONSULTA', 'DENEGADA', { scope: sid.scope, tokens: Math.ceil(consulta.length / 4) });
+      return reply.code(403).send(err(res.motivo, 'sin membresia activa en el scope'));
+    }
     const fragmentos: readonly Fragmento[] = res.fragmentos;
+    // Tokens estimados: ~4 caracteres por token. Costo: el proveedor aun no reporta precio (0).
+    const tokens = Math.ceil((consulta.length + fragmentos.reduce((s, f) => s + f.texto.length, 0)) / 4);
     if (fragmentos.length > 0) {
-      // Cuota antes de llamar al proveedor. Tokens estimados: ~4 caracteres por token.
-      const tokens = Math.ceil((consulta.length + fragmentos.reduce((s, f) => s + f.texto.length, 0)) / 4);
+      // Cuota antes de llamar al proveedor.
       const cuota = await repo.consumirCuotaDiaria(p.tenantId, diaUtc(ahora()), tokens, limites);
-      if (!cuota.ok) return reply.code(429).send(err(cuota.motivo, 'cuota diaria agotada'));
+      if (!cuota.ok) {
+        await auditar(p, 'CONSULTA', 'DENEGADA', { scope: sid.scope, tokens: 0 });
+        return reply.code(429).send(err(cuota.motivo, 'cuota diaria agotada'));
+      }
     }
     const resultado = await responderConClaims(proveedor, consulta, fragmentos, timeoutMs);
+    await auditar(p, 'CONSULTA', 'OK', { scope: sid.scope, tokens });
     return reply.code(200).send(resultado);
   });
 
@@ -242,12 +273,19 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
       return reply.code(400).send(err('SOLICITUD_INVALIDA', 'scope, scopeId, body y license son obligatorios'));
     }
     const rol = await rolEn(p.tenantId, sid.scope, sid.scopeId, p.memberId);
-    if (!esRolPermitido(rol, ROLES_APORTE)) return reply.code(403).send(err('SIN_MEMBRESIA', 'requiere CONTRIBUTOR'));
+    if (!esRolPermitido(rol, ROLES_APORTE)) {
+      await auditar(p, 'APORTE_CREAR', 'DENEGADA', { scope: sid.scope });
+      return reply.code(403).send(err('SIN_MEMBRESIA', 'requiere CONTRIBUTOR'));
+    }
     if (!(LICENCIAS_TEXTO_ABIERTO as readonly string[]).includes(licencia)) {
+      await auditar(p, 'APORTE_CREAR', 'DENEGADA', { scope: sid.scope });
       return reply.code(422).send(err('LICENCIA_NO_PERMITIDA', 'licencia abierta obligatoria'));
     }
     const pii = detectarPii(cuerpo);
-    if (pii !== null) return reply.code(422).send(err('PII_BLOQUEADA', `se detecto ${pii}`));
+    if (pii !== null) {
+      await auditar(p, 'APORTE_CREAR', 'DENEGADA', { scope: sid.scope });
+      return reply.code(422).send(err('PII_BLOQUEADA', `se detecto ${pii}`));
+    }
     const aporte = await repo.insertarAporte({
       id: randomUUID(),
       tenantId: p.tenantId,
@@ -257,6 +295,7 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
       body: cuerpo,
       license: licencia,
     });
+    await auditar(p, 'APORTE_CREAR', 'OK', { scope: sid.scope });
     return reply.code(201).send({ id: aporte.id, status: aporte.status, revision: aporte.revision });
   });
 
@@ -277,14 +316,24 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
     const aporte = await repo.obtenerAporte(p.tenantId, id);
     if (!aporte) return reply.code(404).send(err('NO_ENCONTRADO'));
     const rol = await rolEn(p.tenantId, aporte.scope, aporte.scopeId, p.memberId);
-    if (!esRolPermitido(rol, ROLES_REVISION)) return reply.code(403).send(err('SIN_MEMBRESIA', 'requiere REVIEWER'));
-    if (aporte.authorId === p.memberId) return reply.code(422).send(err('REVISOR_ES_AUTOR', 'el revisor debe ser distinto del autor'));
+    if (!esRolPermitido(rol, ROLES_REVISION)) {
+      await auditar(p, 'APORTE_REVISAR', 'DENEGADA', { scope: aporte.scope });
+      return reply.code(403).send(err('SIN_MEMBRESIA', 'requiere REVIEWER'));
+    }
+    if (aporte.authorId === p.memberId) {
+      await auditar(p, 'APORTE_REVISAR', 'DENEGADA', { scope: aporte.scope });
+      return reply.code(422).send(err('REVISOR_ES_AUTOR', 'el revisor debe ser distinto del autor'));
+    }
     const r = await repo.revisar(p.tenantId, id, p.memberId, decision as 'APPROVE' | 'REJECT' | 'OBJECT', revision);
-    if (!r) return reply.code(409).send(err('CONFLICTO_REVISION', 'revision o estado no coincide, o ya reviso'));
+    if (!r) {
+      await auditar(p, 'APORTE_REVISAR', 'DENEGADA', { scope: aporte.scope });
+      return reply.code(409).send(err('CONFLICTO_REVISION', 'revision o estado no coincide, o ya reviso'));
+    }
     if (r.estado === 'APPROVED') {
       // Un aporte aprobado entra a recuperacion: sube el epoch para no servir cache previa del scope.
       await repo.incrementarEpoch(p.tenantId);
     }
+    await auditar(p, 'APORTE_REVISAR', 'OK', { scope: aporte.scope });
     return reply.code(200).send({ estado: r.estado as EstadoAporte, revision: r.revision });
   });
 
@@ -297,10 +346,15 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
     if (!aporte) return reply.code(404).send(err('NO_ENCONTRADO'));
     const rol = await rolEn(p.tenantId, aporte.scope, aporte.scopeId, p.memberId);
     if (aporte.authorId !== p.memberId && !esRolPermitido(rol, ROLES_ADMIN)) {
+      await auditar(p, 'APORTE_RETRACTAR', 'DENEGADA', { scope: aporte.scope });
       return reply.code(403).send(err('SIN_MEMBRESIA', 'solo el autor u OWNER retracta'));
     }
     const r = await repo.retractar(p.tenantId, id);
-    if (!r) return reply.code(409).send(err('CONFLICTO_REVISION', 'el aporte ya no es retractable'));
+    if (!r) {
+      await auditar(p, 'APORTE_RETRACTAR', 'DENEGADA', { scope: aporte.scope });
+      return reply.code(409).send(err('CONFLICTO_REVISION', 'el aporte ya no es retractable'));
+    }
+    await auditar(p, 'APORTE_RETRACTAR', 'OK', { scope: aporte.scope });
     return reply.code(200).send({ estado: 'RETRACTED', revision: r.revision, epoch: r.epoch });
   });
 

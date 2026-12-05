@@ -1,3 +1,4 @@
+import { cuerpoSpringDefault } from '../../../../platform/http/errors.js';
 import type { RespuestaV2, SolicitudV2 } from './tipos.js';
 import type { OperacionCompat } from '../../operaciones.js';
 
@@ -36,6 +37,15 @@ export function problemaV2(status: number, codigo: string, detail: string, req: 
     title: REASON_V2[status] ?? 'Error',
     codigo,
   };
+}
+
+/**
+ * Cuerpo que Jackson no puede mapear al tipo Java (texto donde va entero, JSON malformado, arreglo en
+ * vez de objeto): Spring responde su error por defecto, application/json con timestamp/status/error/path,
+ * no ProblemDetail. Ver tests/compat/cuerpo-invalido.test.ts.
+ */
+export function cuerpoIlegibleV2(req: SolicitudV2): RespuestaV2 {
+  return { status: 400, body: cuerpoSpringDefault(400, req.ruta), tipo: 'spring' };
 }
 
 /** 501 explicito para operaciones sin fuente o sin semantica verificada. Nunca 2xx. */

@@ -65,7 +65,8 @@ describe('compat v2: cobertura del registro', () => {
 describe('compat v2: GAP explicito, nunca 2xx', () => {
   it('toda operacion gap responde 501 COMPAT_NO_IMPLEMENTADO, incluidas escrituras', async () => {
     const gaps = HANDLERS_V2.filter((h) => h.estado === 'gap');
-    expect(gaps.length).toBeGreaterThan(0);
+    // Sin GAP abiertos: notificaciones-pagos y morosos pasaron a parcial (persistencia en compat_notificaciones, V1520).
+    expect(gaps.map((h) => `${h.op.metodo} ${h.op.ruta}`)).toEqual([]);
     for (const h of gaps) {
       const r = await h.ejecutar(ctx(), sol({ alumno: 'x', id_curso: 'x', id_comision: 'x', id_convocatoria: 'x', id_inscripcion: 'x', id_preinscripcion: 'x', persona: 'x', id_docente: 'x', id_plan_version: 'x', certificado: 'x' }, {}));
       // Validacion-only (notificaciones, morosos): con cuerpo invalido responde 400 de v1; nunca 2xx.
@@ -80,9 +81,11 @@ describe('compat v2: GAP explicito, nunca 2xx', () => {
     }
   });
 
-  it('las escrituras v2 no gap ni simuladas: solo las que persisten en compat_cursos o overlay v1 son parcial', () => {
+  it('las escrituras v2 no gap ni simuladas: solo las que persisten en compat_cursos, overlay v1 o compat_notificaciones son parcial', () => {
     // Lista explicita: cualquier escritura nueva debe agregarse aqui con su persistencia verificada.
     const PERSISTIDAS = new Set([
+      'POST /guarani/rest/v2/notificaciones-pagos',
+      'POST /guarani/rest/v2/morosos',
       'POST /guarani/rest/v2/cursos',
       'PUT /guarani/rest/v2/cursos/{id_curso}',
       'DELETE /guarani/rest/v2/cursos/{id_curso}',

@@ -4,11 +4,12 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { basename, isAbsolute, join, resolve, sep } from 'node:path';
+import { APPROVED_ACTIONS, checkActions } from './allowlist.mts';
 import { LIMITS } from './types.mts';
 
 const ENV_ALLOW = ['PATH', 'LANG', 'TZ'] as const;
 const TEST_NAME_RE = /\.test\.(mjs|mts|ts)$/;
-const SECRET_RE = /(token|secret|password|passwd|api[_-]?key|authorization)(\s*[=:]\s*)\S+/gi;
+const SECRET_RE = /(token|secret|password|passwd|api[_-]?key|authorization)(\s*[=:]\s*)(?:(?:bearer|basic)\s+)?\S+|AKIA[0-9A-Z]{16}/gi;
 
 export interface TapCounts {
   tests: number;
@@ -124,6 +125,8 @@ export interface RedGreenVerdict {
 
 // PASS solo si: baseline rojo con fallos reales, parche verde sin fallos, y el archivo de test tiene el mismo hash en ambos.
 export async function redGreen(input: RedGreenInput): Promise<RedGreenVerdict> {
+  const gate = checkActions(['redgreen'], APPROVED_ACTIONS);
+  if (!gate.ok) return { verdict: 'INVALID', label: input.label, reason: gate.errors.join('; '), test_hash: null, red: null, green: null };
   const redFile = join(input.baselineDir, input.testRel);
   const greenFile = join(input.patchedDir, input.testRel);
   if (!existsSync(redFile) || !existsSync(greenFile)) {

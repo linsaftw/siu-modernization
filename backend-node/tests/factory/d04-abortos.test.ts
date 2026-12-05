@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { acquire, cancel, newSlot, release, type Table } from '../../../scripts/factory/leases.mts';
 import { checkLedger, readLedger } from '../../../scripts/factory/ledger.mts';
+import { validateEvent } from '../../../scripts/factory/schema.mts';
 import { commitOperation, recoverTornTail, type EventoSinClave } from '../../../scripts/factory/operations.mts';
 import type { LedgerEvent } from '../../../scripts/factory/types.mts';
 
@@ -84,6 +85,14 @@ describe('D04 abortos y reintentos idempotentes', () => {
     expect(distinta.ok).toBe(false);
     expect(readLedger(file).events).toHaveLength(1);
     expect(readLedger(file).errors).toEqual([]);
+  });
+
+  it('op_key y op_hash van juntos o ninguno: un solo campo se rechaza', () => {
+    const base = evento(1, 'attempt_started', { attempt_id: 'att-1' });
+    expect(validateEvent({ ...base, op_key: 'op-1' }).ok).toBe(false);
+    expect(validateEvent({ ...base, op_hash: `sha256:${'a'.repeat(64)}` }).ok).toBe(false);
+    expect(validateEvent({ ...base, op_key: 'op-1', op_hash: `sha256:${'a'.repeat(64)}` }).ok).toBe(true);
+    expect(validateEvent(base).ok).toBe(true);
   });
 
   it('aborto a mitad de run deja ledger.jsonl consistente: sin eventos parciales ni attempts OPEN', () => {

@@ -4,7 +4,7 @@ info:
   version: 1.0.0-demo
   description: >
     API propia del demo bajo /api/demo/v1. Datos 100% sinteticos. Errores de dominio en JSON
-    {codigo, mensaje} salvo los modulos que responden RFC 9457 (catalogo, pagos). Nunca bajo /rest/v1 ni /rest/v2.
+    {codigo, mensaje} salvo los modulos que responden RFC 9457 (catalogo, pagos, y acta de notas en 403/404). Nunca bajo /rest/v1 ni /rest/v2.
 servers:
   - url: /api/demo/v1
 security:
@@ -140,6 +140,17 @@ components:
         emitidoAt: { type: string, format: date-time }
         contenido: { type: string, description: Texto del recibo (sintetico). }
         sha256: { type: string, description: Hash del contenido. }
+    ProblemaNotas:
+      type: object
+      description: RFC 9457 (application/problem+json) del modulo notas con la propiedad codigo de dominio. Sin campo mensaje (el texto va en detail).
+      required: [type, title, detail, status, instance, codigo]
+      properties:
+        type: { type: string, description: 'urn:demo:notas:<codigo en minusculas con guiones>.' }
+        instance: { type: string, description: Ruta de la solicitud que fallo. }
+        title: { type: string, description: Reason phrase HTTP del estado. }
+        detail: { type: string, description: Mensaje legible. }
+        status: { type: integer }
+        codigo: { type: string, description: Codigo de dominio estable. }
     ProblemaInscripcion:
       type: object
       description: RFC 9457 (application/problem+json) con la propiedad codigo de dominio.
@@ -278,15 +289,15 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ActaComision' }
         '403':
-          description: Rol no permitido o comision no asignada al docente
+          description: Rol no permitido o comision no asignada al docente (COMISION_NO_ASIGNADA), RFC 9457
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaNotas' }
         '404':
-          description: La comision no tiene acta (ACTA_NO_ENCONTRADA)
+          description: La comision no tiene acta (ACTA_NO_ENCONTRADA), RFC 9457
           content:
-            application/json:
-              schema: { $ref: '#/components/schemas/Error' }
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaNotas' }
   /catalogo/docentes/me/comisiones:
     get:
       summary: Oferta del docente autenticado

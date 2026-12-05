@@ -17,6 +17,8 @@ import {
   type FiltroJava,
 } from './datosOraculoG12.js';
 import {
+  CODIGO_CUERPO_ILEGIBLE,
+  ErrorCompat,
   type HandlerCompat,
   filtrar,
   noExisteRecurso,
@@ -145,9 +147,17 @@ export const actividadesPlanVersion: HandlerCompat = async (ctx) => {
  * notificacion; no hay store de pagos compat, por lo que no se persiste ni se concilia.
  */
 export const notificacionesPagos: HandlerCompat = async (ctx) => {
+  const crudo = ctx.cuerpo;
+  if (crudo !== undefined && crudo !== null && (typeof crudo !== 'object' || Array.isArray(crudo))) {
+    throw new ErrorCompat(400, CODIGO_CUERPO_ILEGIBLE, 'cuerpo no mapeable');
+  }
   const cuerpo = cuerpoObjetoOpcional(ctx.cuerpo);
   const transaccion = cuerpo['transaccion'];
   if (transaccion === undefined || transaccion === null) throw solicitudInvalida('Falta el campo transaccion.');
+  if (typeof transaccion === 'boolean' || (typeof transaccion === 'object' && transaccion !== null)
+    || (typeof transaccion === 'string' && !/^\s*-?\d+\s*$/.test(transaccion))) {
+    throw new ErrorCompat(400, CODIGO_CUERPO_ILEGIBLE, 'transaccion no mapeable');
+  }
   if (typeof transaccion !== 'number' || !Number.isInteger(transaccion)) {
     throw solicitudInvalida('transaccion debe ser entero');
   }

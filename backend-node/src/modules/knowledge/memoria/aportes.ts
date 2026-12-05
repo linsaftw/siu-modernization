@@ -101,13 +101,17 @@ export async function revisarAporte(
   return ok ? { ok: true, valor: nuevo } : { ok: false, error: 'CONFLICTO_REVISION' };
 }
 
-/** Retractar: solo el autor o un OWNER. Devuelve el aporte; el llamador debe invalidar cache (ACL epoch). */
+/**
+ * Retractar: solo el autor o un OWNER. Tras persistir sube el ACL epoch del tenant (`subirEpoch`),
+ * para que las entradas de cache anteriores dejen de coincidir (C03).
+ */
 export async function retractarAporte(
   store: AlmacenAportes,
   acl: AlmacenAcl,
   principal: Principal,
   aporteId: string,
   revisionEsperada: number,
+  subirEpoch: (tenantId: string) => Promise<number>,
 ): Promise<Resultado<Aporte>> {
   const aporte = await store.obtener(aporteId);
   if (!aporte || aporte.tenantId !== principal.tenantId) return { ok: false, error: 'NO_ENCONTRADO' };
@@ -116,5 +120,7 @@ export async function retractarAporte(
   if (principal.memberId !== aporte.autorId && dec.rol !== 'OWNER') return { ok: false, error: 'NO_AUTORIZADO' };
   const nuevo: Aporte = { ...aporte, estado: 'RETRACTED', revision: aporte.revision + 1 };
   const ok = await store.actualizar(nuevo, revisionEsperada);
-  return ok ? { ok: true, valor: nuevo } : { ok: false, error: 'CONFLICTO_REVISION' };
+  if (!ok) return { ok: false, error: 'CONFLICTO_REVISION' };
+  await subirEpoch(principal.tenantId);
+  return { ok: true, valor: nuevo };
 }

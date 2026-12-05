@@ -94,4 +94,37 @@ describe('C04 memoria privada opt-in', () => {
     expect(await guardarMemoria(pool, cruzado, NOTA)).toEqual({ ok: false, error: 'SIN_OPT_IN' });
     expect(await recuperarMemoria(pool, propietario)).toBe(NOTA);
   });
+
+  it('PII_BLOQUEADA: correo, DNI o telefono no se guardan y la memoria previa queda intacta', async () => {
+    const sujeto: SujetoMemoria = { institucionId: INST_A, usuarioId: 208 };
+
+    await fijarOptIn(pool, sujeto, true);
+    expect(await guardarMemoria(pool, sujeto, NOTA)).toEqual({ ok: true });
+
+    const aportes = [
+      'Sintetico: escribir a alumno.prueba@ejemplo.test para avisos.',
+      'Sintetico: el DNI de referencia es 30123456.',
+      'Sintetico: llamar al +54 11 5555 1234 por la tarde.',
+    ];
+    for (const aporte of aportes) {
+      expect(await guardarMemoria(pool, sujeto, aporte)).toEqual({ ok: false, error: 'PII_BLOQUEADA' });
+    }
+    expect(await recuperarMemoria(pool, sujeto)).toBe(NOTA);
+  });
+
+  it('PII_BLOQUEADA se resuelve antes de tocar la base de datos', async () => {
+    const llamadas: string[] = [];
+    const consultorEspia = {
+      query: async (text: string) => {
+        llamadas.push(text);
+        return { rows: [] as Record<string, unknown>[] };
+      },
+    };
+    const sujeto: SujetoMemoria = { institucionId: INST_A, usuarioId: 209 };
+
+    expect(
+      await guardarMemoria(consultorEspia, sujeto, 'Sintetico: correo de prueba alumno@ejemplo.test'),
+    ).toEqual({ ok: false, error: 'PII_BLOQUEADA' });
+    expect(llamadas).toEqual([]);
+  });
 });

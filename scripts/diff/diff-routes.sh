@@ -21,7 +21,10 @@ fi
 
 mkdir -p "$SALIDA"
 set +e
-node "$ROOT/scripts/diff/diff-routes.ts" --salida "$SALIDA" 2>&1 | tee "$SALIDA/stdout.log"
+# SIU_QA_FILTRO (regex sobre "VERBO plantilla") acota el diferencial, p.ej. 'GET /guarani/rest/v2/cursos$'.
+FILTRO_ARGS=()
+if [[ -n "${SIU_QA_FILTRO:-}" ]]; then FILTRO_ARGS=(--filtro "$SIU_QA_FILTRO"); fi
+node "$ROOT/scripts/diff/diff-routes.ts" --salida "$SALIDA" "${FILTRO_ARGS[@]}" 2>&1 | tee "$SALIDA/stdout.log"
 rc=${PIPESTATUS[0]}
 set -e
 (cd "$SALIDA" && sha256sum report.json stdout.log > sha256sums.txt)

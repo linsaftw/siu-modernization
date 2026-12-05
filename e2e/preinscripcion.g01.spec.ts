@@ -56,7 +56,7 @@ test('G01 wizard completo hasta recibo con numero PRE', async ({ page }, testInf
   await avanzar(page, 'Paso 2 de 5')
 
   // Paso 2: contacto y domicilio.
-  await page.getByLabel('Correo electrónico', { exact: false }).fill('maria.gomez@ejemplo.com.ar')
+  await page.getByLabel('Correo electrónico', { exact: false }).fill('maria.gomez@example.invalid')
   await page.getByLabel('Teléfono', { exact: true }).fill('+54 11 5555-0100')
   await page.getByLabel('Calle', { exact: true }).fill('Av. Siempre Viva')
   await page.getByLabel('Altura o número', { exact: true }).fill('742')
