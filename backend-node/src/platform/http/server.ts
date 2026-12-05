@@ -36,6 +36,7 @@ import compatPlugin, { type CompatOpciones } from '../../modules/compat/index.js
 import { identidadAlumnoDesde } from '../../modules/acceso/identidad.js';
 
 export const HEALTH_PATH = '/api/demo/v1/health';
+export const READY_PATH = '/api/demo/v1/health/ready';
 
 const PREFIJO_API = '/api/demo/v1/';
 const PREFIJO_WEBHOOKS_PAGOS = '/api/demo/v1/pagos/webhooks/';
@@ -104,7 +105,7 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
   // rutas dentro de su plugin; aqui cubrimos el resto de la API propia.
   app.addHook('onRequest', async (request: FastifyRequest, reply: FastifyReply) => {
     const ruta = pathOnly(request.url);
-    if (!ruta.startsWith(PREFIJO_API) || ruta === HEALTH_PATH || ruta.startsWith(PREFIJO_WEBHOOKS_PAGOS) || ruta === BASE_ACCESO || ruta.startsWith(`${BASE_ACCESO}/`)) {
+    if (!ruta.startsWith(PREFIJO_API) || ruta === HEALTH_PATH || ruta === READY_PATH || ruta.startsWith(PREFIJO_WEBHOOKS_PAGOS) || ruta === BASE_ACCESO || ruta.startsWith(`${BASE_ACCESO}/`)) {
       return;
     }
     const registro = almacen.obtener(leerCookie(request.headers.cookie, NOMBRE_COOKIE_SESION));
@@ -153,6 +154,27 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
     estado: 'ok',
     servicio: 'siu-backend-node',
   }));
+
+  // Ready: la base responde y hay migraciones aplicadas. Sin detalle de error hacia afuera (no filtra DSN ni SQL).
+  app.get(READY_PATH, async (_request, reply) => {
+    if (options.pool === undefined) {
+      return reply.code(503).send({ estado: 'no-listo', motivo: 'sin base de datos configurada' });
+    }
+    try {
+      const r = await options.pool.query(
+        "SELECT count(*)::int AS total, max(version::int) AS ultima FROM flyway_schema_history WHERE success AND version ~ '^[0-9]+$'",
+        [],
+      );
+      const fila = r.rows[0] as { total: number; ultima: number | null } | undefined;
+      if (fila === undefined || fila.total === 0) {
+        return reply.code(503).send({ estado: 'no-listo', motivo: 'sin migraciones aplicadas' });
+      }
+      return { estado: 'ok', servicio: 'siu-backend-node', baseDatos: 'ok', migraciones: { total: fila.total, ultima: fila.ultima } };
+    } catch (error) {
+      registrarFalloReady(app, error);
+      return reply.code(503).send({ estado: 'no-listo', motivo: 'base de datos no disponible' });
+    }
+  });
 
   if (options.pool !== undefined) {
     registrarModulos(app, options.pool, almacen, options.compat);
@@ -284,4 +306,8 @@ function loggerDe(options: BuildServerOptions): NonNullable<FastifyServerOptions
       },
     },
   };
+}
+
+function registrarFalloReady(app: FastifyInstance, error: unknown): void {
+  app.log.error({ errorName: error instanceof Error ? error.name : 'unknown' }, 'ready: base no disponible');
 }

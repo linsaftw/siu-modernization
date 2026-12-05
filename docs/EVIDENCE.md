@@ -342,3 +342,9 @@ Cubierto por el E2E 231/231 sobre 88ccad8f170d (proyectos movil-360, tablet-768,
   - Diferencial: Node por defecto, SIN `ARAUCANO_*` ni `LOGIN_MAX_*` (el oraculo Java los tiene desactivados); DB limpia (`nodo.sh down` + `up`), Java reiniciado y `delete from acc_limite_tasa`.
   - E2E: Node CON `LOGIN_MAX_IP/USUARIO` altos y `ARAUCANO_SINTETICO_HABILITADO=true`, `ARAUCANO_EXPORT_PERMITIR_LAYOUT_PROVISIONAL=true`, y `scripts/e2e/limpiar-alumnos-e2e.sh` antes.
   - Vitest en lote: `--maxWorkers=4` (PG compartido con 100 conexiones).
+
+## B2: pruebas operativas (SHA siguiente a 502f071)
+- Instalacion limpia SIN JDK: PATH con shims java/javac/mvn/php que abortan con exit 99 y registran la invocacion; `scripts/demo/instalar-limpio.sh` -> rc=0, 74 tablas, login 200, VEREDICTO=PASS, y el log de invocaciones no existe (ningun JDK/PHP invocado).
+- Backup/restore reales (`scripts/db/backup.sh`/`restore.sh`): dump de dif_pers restaurado a base nueva: 75 tablas = origen; acc_usuario 8/8, inscripcion_solicitud 3/3, araucano_fuente_registro 145/145; 20 filas de flyway_schema_history. Guardas: base existente rechazada, nombre ajeno (siu_diff_java) rechazado, dump manipulado -> "checksum NO coincide".
+- `GET /api/demo/v1/health/ready`: 200 con DB y migraciones (total 20, ultima 1100); 503 sin pool (test `tests/platform/ready.test.ts`).
+- Benchmark smoke (scripts/bench/smoke.mjs, 3 ventanas de 1 s, ruta ready, Node unico): VU10 p50 1.78/p95 3.52 ms RSS 114 MB; VU100 16.6/34.2 ms RSS 117 MB; VU500 98.5/175.8 ms RSS 154 MB; 0 errores. Fixture sintetica, carga local, sin comparacion con baseline.
