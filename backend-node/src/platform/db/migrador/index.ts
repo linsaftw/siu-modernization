@@ -68,7 +68,7 @@ export async function migrate(pool: ConnectablePool, migrations: Migration[]): P
       }
       let rank = applied.rows.length ? Math.max(...applied.rows.map((_, index) => index + 1)) + 1 : 1;
       for (const migration of pending) {
-        if (!/^\s*(CREATE|ALTER|INSERT|UPDATE|DELETE|DROP|DO|COMMENT|GRANT|REVOKE|SET|SELECT)\b/i.test(migration.sql)) {
+        if (!/^(CREATE|ALTER|INSERT|UPDATE|DELETE|DROP|DO|COMMENT|GRANT|REVOKE|SET|SELECT|WITH)\b/i.test(sinComentariosIniciales(migration.sql))) {
           throw new Error(`SQL no reconocido en V${migration.version}`);
         }
         await inTransaction(client, async () => {
@@ -108,5 +108,14 @@ async function inTransaction(client: TxClient, action: () => Promise<void>): Pro
   } catch (error) {
     await client.query('ROLLBACK');
     throw error;
+  }
+}
+
+function sinComentariosIniciales(sql: string): string {
+  let resto = sql.replace(/^﻿/, '');
+  for (;;) {
+    const siguiente = resto.replace(/^\s+/, '').replace(/^(--[^\n]*\n?|\/\*[\s\S]*?\*\/)/, '');
+    if (siguiente === resto.replace(/^\s+/, '')) return siguiente;
+    resto = siguiente;
   }
 }
