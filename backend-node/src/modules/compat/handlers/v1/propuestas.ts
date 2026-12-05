@@ -7,6 +7,7 @@
 import type { TxClient } from '../../../../platform/db/pool.js';
 import { crearPropuestasStore, type PropuestaCompat } from '../../store/propuestasStore.js';
 import { PROPUESTAS, type Fila } from './datos.js';
+import { enteroComoJackson } from '../entero-jackson.js';
 import {
   ACTIVIDADES_PLAN_JAVA,
   PLANES_VERSIONES_JAVA,
@@ -154,17 +155,12 @@ export const notificacionesPagos: HandlerCompat = async (ctx) => {
   const cuerpo = cuerpoObjetoOpcional(ctx.cuerpo);
   const transaccion = cuerpo['transaccion'];
   if (transaccion === undefined || transaccion === null) throw solicitudInvalida('Falta el campo transaccion.');
-  if (typeof transaccion === 'boolean' || (typeof transaccion === 'object' && transaccion !== null)
-    || (typeof transaccion === 'string' && !/^\s*-?\d+\s*$/.test(transaccion))) {
-    throw new ErrorCompat(400, CODIGO_CUERPO_ILEGIBLE, 'transaccion no mapeable');
-  }
-  if (typeof transaccion !== 'number' || !Number.isInteger(transaccion)) {
-    throw solicitudInvalida('transaccion debe ser entero');
-  }
+  const numero = enteroComoJackson(transaccion);
+  if (numero === undefined) throw new ErrorCompat(400, CODIGO_CUERPO_ILEGIBLE, 'transaccion no mapeable');
   if (cuerpo['estado'] !== 'P' && cuerpo['estado'] !== 'V') throw solicitudInvalida('El estado debe ser P o V.');
   if (cuerpo['concepto'] !== 'C' && cuerpo['concepto'] !== 'P') throw solicitudInvalida('El concepto debe ser C o P.');
-  if (!TRANSACCIONES_SINTETICAS.has(transaccion)) {
-    throw noExisteRecurso(`La inscripcion con Nº transaccion ${transaccion} no existe.`);
+  if (!TRANSACCIONES_SINTETICAS.has(numero)) {
+    throw noExisteRecurso(`La inscripcion con Nº transaccion ${numero} no existe.`);
   }
   return { status: 201 };
 };

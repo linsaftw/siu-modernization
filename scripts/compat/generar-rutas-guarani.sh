@@ -101,6 +101,24 @@ generar_md() {
   } > "$MD_OUT"
 }
 
+# Specs declaradas como fuente de verdad en docs/CONTRACTS.md (seccion "Specs fuente de verdad"):
+# deben existir, y deben incluir demo-v1.yaml y las dos specs Guarani.
+verificar_specs() {
+  local doc="${SIU_CONTRATOS_DOC:-$ROOT/docs/CONTRACTS.md}" declaradas rutas faltan=0 requeridas
+  declaradas=$(awk '/^## Specs fuente de verdad/{s=1; next} /^## /{s=0} s' "$doc" \
+    | grep -oE '`(contracts|docs/inventory/specs)/[^`]+\.(yaml|json)`' | tr -d '`' | sort -u)
+  if [ -z "$declaradas" ]; then echo "CONTRACTS.md: no declara specs fuente de verdad" >&2; return 1; fi
+  for requeridas in contracts/demo-v1.yaml docs/inventory/specs/guarani_v1.json docs/inventory/specs/guarani_v2.json; do
+    grep -qxF "$requeridas" <<<"$declaradas" || { echo "spec no declarada en CONTRACTS.md: $requeridas" >&2; faltan=1; }
+  done
+  while IFS= read -r rutas; do
+    [ -f "$ROOT/$rutas" ] || { echo "spec declarada no existe: $rutas" >&2; faltan=1; }
+  done <<<"$declaradas"
+  return "$faltan"
+}
+
+verificar_specs || exit 1
+
 if [ "$MODO" = --check ]; then
   tmp=$(mktemp -d)
   JAVA_OUT="$tmp/RutasGuarani.java"; MD_OUT="$tmp/guarani-rest-paths.md"

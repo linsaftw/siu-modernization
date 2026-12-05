@@ -377,3 +377,14 @@ Composicion de memoria: Node RSS 210.6 / 211.9 / 216.0 MiB (PSS 157.7 / 158.9 / 
 | 500 | Node | 2844.5 | 156.5 | 445.1 | 574.1 |
 
 Veredicto honesto: la RAM de Node (~212 MiB RSS) frente a Java (~836 MiB en contenedor) queda ~75 % menor, pero no es comparacion PSS contra PSS; la cifra es indicativa. El tiempo de verificacion (-50 %) NO se mide aqui: este bench mide latencia de endpoints de catalogo, no duracion de `verify-batch`. Por tanto -50 % RAM no queda demostrado como PSS, y -50 % tiempo queda sin medir. Node no es uniformemente mas rapido: a 100 VU Java tiene mas rps y menor p95.
+
+## PARIDAD-100: lote sobre SHA 6328a28 (6328a286f8705b556035394fb9d26e50569f9c84), 2026-12-05
+Evidencia: `.artifacts/b2-6328a28/` (resumen.json veredicto PASS, e2e.json, e2e.xml, logs por paso).
+| Paso | Resultado |
+|---|---|
+| tsc estricto | exit 0 |
+| vitest backend | 127 archivos, 933/933 |
+| vitest frontend | 20 archivos, 225/225 |
+| diferencial vs oraculo Java (RUN_ID b2-6328a28) | 445 pass, 0 diff, 0 gap, 0 sin_fixture (antes 180) |
+| E2E Playwright | 267/267, 0 inesperados, 0 omitidos, 0 flaky (incluye 27 rutas-axe 360/768/1440, 0 serious/critical) |
+Alcance: este lote NO prueba todavia paridad 100%. Siguen abiertos: matriz B/C/D fusionada con auditorias (B05 a confirmar), H5/H6/H8, coercion numerica de `transaccion`, CLI Toba con handler real 14/60 (captura PHP 60/60), Toba 3.5.2 drop-in real, -50% tiempo/RAM sin demostrar.

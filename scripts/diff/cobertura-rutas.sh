@@ -53,4 +53,26 @@ nfalt="$(printf '%s\n' "$faltan" | awk 'NF==3' | wc -l)"
 echo "rutas_fuente=$total faltantes=$nfalt inventario=$(printf '%s\n' "$inv" | wc -l)"
 if [[ -n "$SALIDA" ]]; then printf '%s\n' "$faltan" | awk 'NF==3' > "$SALIDA"; fi
 printf '%s\n' "$faltan" | awk 'NF==3'
-[[ "$nfalt" -eq 0 ]]
+
+# Codigos de respuesta: cada codigo de errores_conocidos (routes.tsv, columna 10) de una ruta demo
+# debe estar declarado en las responses de su operacion en el YAML. Rutas sin entrada en el YAML
+# no tienen contrato y se cuentan aparte (sin_contrato), no fallan.
+ERR_TSV="$(awk -F'\t' -v p='/api/demo/v1' 'NR>1 && $2 ~ /^(GET|POST|PUT|PATCH|DELETE)$/ && index($3, p"/")==1 {
+  e=$10; gsub(/[,\/]/, " ", e); n=split(e, a, " ")
+  for (i=1; i<=n; i++) if (a[i] ~ /^[1-5][0-9][0-9]$/) print $2"\t"substr($3, length(p)+1)"\t"a[i]
+}' "$INV" | sort -u)"
+YAML_RESP="$(awk '
+  /^  \/[^ ]*:/ { ruta=$1; sub(/:$/,"",ruta); next }
+  /^    (get|post|put|patch|delete):/ { v=$1; sub(/:$/,"",v); verbo=toupper(v); next }
+  /^      responses:/ { enresp=1; next }
+  /^      [a-zA-Z]/ { enresp=0 }
+  enresp && /^        [\x27"]?[1-5][0-9][0-9][\x27"]?:/ { c=$1; gsub(/[\x27":]/,"",c); printf "%s\t%s\t%s\n", verbo, ruta, c }
+' "$YAML" 2>/dev/null | sort -u || true)"
+ncontratos="$(awk -F'\t' 'NR==FNR {op[$1"\t"$2]=1; next} (($1"\t"$2) in op) {print}' <(printf '%s\n' "$YAML_RESP") <(printf '%s\n' "$ERR_TSV") | cut -f1,2 | sort -u | wc -l)"
+codigos_faltan="$(awk -F'\t' 'NR==FNR {ok[$1"\t"$2"\t"$3]=1; op[$1"\t"$2]=1; next}
+  ($1"\t"$2) in op && !(($1"\t"$2"\t"$3) in ok) {print "codigo\t"$1"\t"$2"\t"$3}' \
+  <(printf '%s\n' "$YAML_RESP") <(printf '%s\n' "$ERR_TSV"))"
+ncod="$(printf '%s\n' "$codigos_faltan" | awk 'NF==4' | wc -l)"
+echo "codigos_faltan=$ncod operaciones_con_contrato=$ncontratos"
+printf '%s\n' "$codigos_faltan" | awk 'NF==4'
+[[ "$nfalt" -eq 0 && "$ncod" -eq 0 ]]

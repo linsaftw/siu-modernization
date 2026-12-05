@@ -38,3 +38,12 @@ Implementado en `backend-node/src/platform/http/errors.ts` (`errorToResponse(err
 - **`{ "codigo", "mensaje" }`** (`application/json`) para el resto (`acceso`, `interop`, `tablero`, `tickets`, `pagos`, `araucano`, rutas desconocidas).
 - Los modulos que llaman `errorToResponse(error)` sin `ruta` reciben el formato `codigo` (comportamiento anterior); pasar `{ ruta }` para el formato por modulo.
 - Fuera de esta regla (no son de formato de error): codigos de estado de rutas inexistentes con sesion (Java responde 400 en `pagos`, 406 en `notas/exportacion`), y cabeceras `WWW-Authenticate`/`Cache-Control` (capa de cabeceras).
+
+## Specs fuente de verdad (H6, 2026-12-05)
+
+Cada spec listada abajo es la fuente de verdad de su superficie. `scripts/compat/generar-rutas-guarani.sh --check` falla si la lista no tiene al menos una spec, si una spec declarada no existe en disco, o si la matriz generada (`docs/compatibility/guarani-rest-paths.md`) o `RutasGuarani.java` difieren de lo que sale de las specs y del codigo.
+
+- API propia demo: `contracts/demo-v1.yaml` (OpenAPI 3, `/api/demo/v1`).
+- Conocimiento: `contracts/knowledge-v1.yaml` (OpenAPI 3, fuera de la auditoria de paridad).
+- Guarani /rest v1: `docs/inventory/specs/guarani_v1.json` (Swagger 2.0, basePath `/guarani/rest/v1`).
+- Guarani /rest v2: `docs/inventory/specs/guarani_v2.json` (Swagger 2.0, basePath `/guarani/rest/v2`).

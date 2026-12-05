@@ -1,4 +1,5 @@
 import type { TxClient } from '../../../../platform/db/pool.js';
+import { enteroComoJackson } from '../entero-jackson.js';
 import { cuerpoIlegibleV2, problemaV2 } from './compartido-v2.js';
 import type { ContextoV2, RespuestaV2, SolicitudV2 } from './tipos.js';
 
@@ -55,10 +56,7 @@ export function validarPagoV2(req: SolicitudV2): RespuestaV2 | undefined {
   if (c === undefined || c['transaccion'] === undefined || c['transaccion'] === null) {
     return invalida(req, 'Falta el campo transaccion.');
   }
-  if (noMapeaAEntero(c['transaccion'])) return cuerpoIlegibleV2(req);
-  if (typeof c['transaccion'] !== 'number' || !Number.isInteger(c['transaccion'])) {
-    return invalida(req, 'transaccion debe ser entero');
-  }
+  if (enteroComoJackson(c['transaccion']) === undefined) return cuerpoIlegibleV2(req);
   if (c['estado'] !== 'P' && c['estado'] !== 'V') return invalida(req, 'El estado debe ser P o V.');
   if (c['concepto'] !== 'C' && c['concepto'] !== 'P') return invalida(req, 'El concepto debe ser C o P.');
   return undefined;
@@ -88,7 +86,7 @@ export async function persistirPagoV2(ctx: ContextoV2, req: SolicitudV2): Promis
   const invalido = validarPagoV2(req);
   if (invalido !== undefined) return invalido;
   const c = cuerpoObjeto(req.body) as Record<string, unknown>;
-  const transaccion = c['transaccion'] as number;
+  const transaccion = enteroComoJackson(c['transaccion']) as number;
   if (!TRANSACCIONES_SINTETICAS.has(transaccion)) {
     return {
       status: 404,
