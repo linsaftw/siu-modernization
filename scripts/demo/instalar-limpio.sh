@@ -10,7 +10,7 @@ trap 'matar_pid_propio "${PID:-}" "dist/main.js"; soltar_db_propia "$DB" docker 
 git clone -q "$ROOT" "$W/repo"; cd "$W/repo"; echo "sha=$(git rev-parse --short=12 HEAD)"
 ( cd backend-node && npm ci --no-audit --no-fund >/dev/null 2>&1 && npx tsc --noEmit -p tsconfig.json && npm run build >/dev/null 2>&1 ) && echo "ci+tsc+build OK"
 PGX -d postgres -c "CREATE DATABASE $DB"
-for f in $(ls backend/src/main/resources/db/migration/V*.sql backend-node/db/migrations/V*.sql | awk -F'/V' '{n=$NF; sub(/__.*/,"",n); print n"\t"$0}' | sort -n | cut -f2); do PGX -d "$DB" < "$f" >/dev/null; done
+for f in $(ls backend-node/db/canonico/V*.sql | awk -F'/V' '{n=$NF; sub(/__.*/,"",n); print n"\t"$0}' | sort -n | cut -f2); do PGX -d "$DB" < "$f" >/dev/null; done
 echo "migraciones OK ($(PGX -d "$DB" -Atc "select count(*) from pg_tables where schemaname='public'") tablas)"
 export DATABASE_URL="postgres://siu_test:siu_test_local@127.0.0.1:55432/$DB"
 node scripts/demo/sembrar.mjs

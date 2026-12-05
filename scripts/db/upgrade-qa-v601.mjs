@@ -20,7 +20,7 @@ fs.mkdirSync(EV, { recursive: true });
 const ADMIN = process.env.SIU_QA_ADMIN_URL || 'postgresql://siu_test:siu_test_local@127.0.0.1:55432/postgres';
 const TENANT = 'QA-SINT-1';
 const TAG = 'baseline-java-b1v1';
-const MIGDIR = 'backend/src/main/resources/db/migration';
+const MIGDIR = 'backend-node/db/canonico';
 const ROLLDIR = path.join(ROOT, 'backend/src/main/resources/db/rollback');
 const ident = RUN.replace(/-/g, '_');
 const DB = { old: `${ident}_old`, ref: `${ident}_ref`, destr: `${ident}_destr`, pre: `${ident}_prerest`, post: `${ident}_postrest`, rb: `${ident}_rb`, v1500: `${ident}_v1500` };

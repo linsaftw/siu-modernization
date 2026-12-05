@@ -28,7 +28,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-MIG_DIR="$ROOT/backend/src/main/resources/db/migration"
+MIG_DIR="$ROOT/backend-node/db/canonico"
 TARGET_URL="${SIU_DB_URL:-}"
 REF_URL="${SIU_REF_DB_URL:-}"
 TENANT="${SIU_TENANT_DEFAULT:-}"

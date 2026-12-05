@@ -32,8 +32,8 @@ case "$ACCION" in
   up)
     "${PG[@]}" -d postgres -c "DROP DATABASE IF EXISTS $DB WITH (FORCE)" -c "CREATE DATABASE $DB"
     docker exec siu-test-pg bash -c "pg_dump -U siu_test siu_diff_java | psql -U siu_test -q -d $DB" >/dev/null
-    for f in "$ROOT"/backend/src/main/resources/db/migration/V1200__planning_esquema.sql \
-             "$ROOT"/backend/src/main/resources/db/migration/V1300__knowledge_esquema.sql \
+    for f in "$ROOT"/backend-node/db/canonico/V1200__planning_esquema.sql \
+             "$ROOT"/backend-node/db/canonico/V1300__knowledge_esquema.sql \
              "$ROOT"/backend-node/db/migrations/V15*.sql; do
       "${PG[@]}" -d "$DB" < "$f" >/dev/null 2>&1 || echo "aviso: $f dio error (puede ya estar aplicada)" >&2
     done
