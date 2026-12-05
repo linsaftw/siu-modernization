@@ -40,6 +40,12 @@
 }
 
 .ui-skip-link:focus {
+  /* En flujo, en su propia fila sobre el encabezado: nunca solapa la marca ni otros objetivos
+     (axe target-offset, WCAG 2.2 2.5.8) en 360/768/1440 px. */
+  position: static;
+  display: block;
+  width: max-content;
+  margin: var(--ui-space-2);
   transform: none;
 }
 

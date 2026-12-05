@@ -117,7 +117,8 @@ test.describe('teclado: G01 wizard de preinscripcion (alumno)', () => {
     await expect(page.getByRole('heading', { level: 1, name: /preinscripci/i })).toBeVisible()
     const siguiente = page.getByRole('button', { name: 'Siguiente' })
     await expect(siguiente).toBeVisible()
-    await siguiente.focus()
+    for (let i = 0; i < 60 && (await nombreDelFoco(page)) !== 'Siguiente'; i++) await page.keyboard.press('Tab')
+    await expect(siguiente).toBeFocused()
     expect(esFocoVisible(await medirFoco(siguiente)), 'foco visible en Siguiente').toBeTruthy()
     await page.keyboard.press('Enter')
     await expect(page.getByRole('alert').filter({ hasText: 'Revisá estos datos para seguir' })).toBeVisible()
@@ -161,3 +162,19 @@ test.describe('reflujo 320 px', () => {
     })
   }
 })
+
+// Regresion: con foco, "Saltar al contenido" no debe solaparse con la marca (axe target-size).
+for (const ancho of [360, 768, 1440]) {
+  test(`el enlace de salto enfocado no solapa la marca a ${ancho}px`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: 800 })
+    await page.goto('/ingresar')
+    await page.keyboard.press('Tab')
+    const salto = page.locator('.ui-skip-link')
+    await expect(salto).toBeFocused()
+    const a = await salto.boundingBox()
+    const b = await page.locator('.ui-shell__brand').first().boundingBox()
+    expect(a !== null && b !== null).toBe(true)
+    const solapa = a !== null && b !== null && a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y
+    expect(solapa, 'el enlace de salto enfocado no debe cubrir la marca').toBe(false)
+  })
+}
