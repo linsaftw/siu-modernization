@@ -162,6 +162,25 @@ components:
         detail: { type: string }
         status: { type: integer }
         codigo: { type: string }
+    ProblemaCatalogo:
+      type: object
+      description: RFC 9457 (application/problem+json) del modulo catalogo. Sin propiedad codigo.
+      required: [title, detail, status]
+      properties:
+        type: { type: string, description: 'about:blank (omitido por Spring).' }
+        instance: { type: string, description: Ruta de la solicitud que fallo. }
+        title: { type: string, description: Reason phrase del estado. }
+        detail: { type: string }
+        status: { type: integer }
+    ErrorPorDefecto:
+      type: object
+      description: Cuerpo por defecto de Spring Boot (timestamp, status, error, path). error lleva el codigo de dominio.
+      required: [timestamp, status, error, path]
+      properties:
+        timestamp: { type: string, format: date-time }
+        status: { type: integer }
+        error: { type: string }
+        path: { type: string }
 paths:
   /inscripcion/ofertas:
     get:
@@ -191,6 +210,11 @@ paths:
                 items: { $ref: '#/components/schemas/OfertaInscripcion' }
         '400':
           description: page o size fuera de rango (pagina_invalida, tamano_pagina_invalido)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
+        '401':
+          description: Sin sesion (cuerpo vacio) o sesion sin identidad de alumno (sin_identidad_alumno)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
@@ -235,14 +259,31 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
+        '401':
+          description: Sin sesion (cuerpo vacio) o sesion sin identidad de alumno (sin_identidad_alumno)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
+        '403':
+          description: Token CSRF ausente o invalido en el POST (CSRF_INVALIDO)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
         '409':
-          description: Ya inscripto, ya en lista de espera o cupo agotado (ya_inscripto, ya_en_lista_espera, cupo_agotado)
+          description: Ya inscripto, ya en lista de espera, cupo agotado o peticion con la clave todavia en proceso (ya_inscripto, ya_en_lista_espera, cupo_agotado, idempotencia_en_curso)
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
         '422':
           description: >
             Regla de negocio: oferta_de_otra_carrera, oferta_cerrada, requisitos_no_cumplidos o clave_con_otro_cuerpo.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
+        '503':
+          description: Bloqueo de fila no disponible; reintentar (bloqueo_no_disponible)
+          headers:
+            Retry-After: { schema: { type: string, enum: ['2'] }, description: Segundos antes de reintentar. }
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
@@ -262,6 +303,16 @@ paths:
               schema:
                 type: array
                 items: { $ref: '#/components/schemas/ReciboInscripcion' }
+        '400':
+          description: UUID de path invalido (error por defecto de Spring, sin codigo de dominio)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorPorDefecto' }
+        '401':
+          description: Sin sesion (cuerpo vacio) o sesion sin identidad de alumno (sin_identidad_alumno)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaInscripcion' }
         '404':
           description: La solicitud no existe para el alumno (solicitud_no_encontrada)
           content:
@@ -288,6 +339,8 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ActaComision' }
+        '401':
+          description: Sin sesion; cuerpo vacio y header WWW-Authenticate (filtro de seguridad)
         '403':
           description: Rol no permitido o comision no asignada al docente (COMISION_NO_ASIGNADA), RFC 9457
           content:
@@ -314,8 +367,16 @@ paths:
                   comisiones:
                     type: array
                     items: { $ref: '#/components/schemas/ComisionDocente' }
+        '401':
+          description: Sin sesion (NO_AUTENTICADO), RFC 9457 sin propiedad codigo
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaCatalogo' }
         '403':
           description: El rol de la sesion no es DOCENTE (RFC 9457)
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/ProblemaCatalogo' }
   /tablero/agregados:
     get:
       summary: Agregados de retencion por carrera (W02)
@@ -369,6 +430,8 @@ paths:
                   operaciones:
                     type: array
                     items: { $ref: '#/components/schemas/OperacionSandbox' }
+        '401':
+          description: Sin sesion; cuerpo vacio
         '403':
           description: Rol no permitido
   /pagos/sandbox/asientos:
@@ -387,5 +450,7 @@ paths:
                   asientos:
                     type: array
                     items: { $ref: '#/components/schemas/AsientoSandbox' }
+        '401':
+          description: Sin sesion; cuerpo vacio
         '403':
           description: Rol no permitido

@@ -12,6 +12,9 @@ export const OPERACIONES_AUDITADAS = [
   'APORTE_REVISAR',
   'APORTE_RETRACTAR',
   'BORRADO_SUJETO',
+  'FUENTE_REGISTRAR',
+  'EDICION_REGISTRAR',
+  'MEMBRESIA_REVOCAR',
 ] as const;
 export type OperacionAuditada = (typeof OPERACIONES_AUDITADAS)[number];
 

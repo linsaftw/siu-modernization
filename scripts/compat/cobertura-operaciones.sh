@@ -15,29 +15,22 @@ HANDLERS="$ROOT/backend-node/src/modules/compat/handlers"
 SALIDA="${1:-$ROOT/docs/compatibility/cobertura-operaciones.md}"
 GENERICOS='^(contrato-operaciones\.db|rutas|contrato-specs)\.test\.ts$'
 
-ops="$(sed -nE 's/^\{ id: ([0-9]+), metodo: "([A-Z]+)", ruta: "([^"]+)", version: "(v[12])".*/\1\t\2\t\3\t\4/p' "$OPS")"
+ops="$(sed -nE 's/^ *\{ id: ([0-9]+), metodo: "([A-Z]+)", ruta: "([^"]+)", version: "(v[12])".*/\1\t\2\t\3\t\4/p' "$OPS")"
 
 # Regex de la ruta: {x} -> segmento; escapa el resto.
-regex_de() {
-  awk '{
-    s = $0; out = ""
-    while (match(s, /\{[^}]+\}/)) {
-      out = out gensub(/[][.^$*+?()|\\]/, "\\\\&", "g", substr(s, 1, RSTART-1)) "[^/\x27\"`?]+"
-      s = substr(s, RSTART+RLENGTH)
-    }
-    out = out gensub(/[][.^$*+?()|\\]/, "\\\\&", "g", s)
-    print out
-  }' <<<"$1"
+regex_de() {  # ruta -> regex: {x} = segmento; resto escapado
+  local q="'" d='"' b='`'
+  sed -E 's/\{[^}]+\}/@@/g; s/[].^$*+?()|\\[]/\\&/g; s/@@/[^\/'"$q$d$b"'?]+/g' <<<"$1"
 }
 
 archivos_dedicados() {  # $1 metodo, $2 ruta -> archivos de test que la cubren
-  local re f base
+  local re f base q="'" d='"'
   re="$(regex_de "$2")"
   for f in "$TESTS"/*.ts; do
     base="$(basename "$f")"
     [[ "$base" =~ $GENERICOS ]] && continue
-    rg -q -e "$re[\x27\"\`?]" -e "$re\$" "$f" 2>/dev/null || continue
-    rg -q -F -e "'$1'" -e "\"$1\"" "$f" 2>/dev/null || continue
+    rg -q -e "${re}[${q}${d}\`?]" -e "${re}\$" "$f" 2>/dev/null || continue
+    rg -q -F -e "${q}$1${q}" -e "${d}$1${d}" "$f" 2>/dev/null || continue
     echo "$base"
   done
 }

@@ -20,6 +20,7 @@ import { proveedorOffline, type ProveedorIA } from './provider/proveedor.js';
 import type { LimitesCuota } from './jobs/cuota.js';
 import { registrarOperacion, type OperacionAuditada, type ResultadoAuditado } from './auditoria/registro.js';
 import { RepositorioAuditoria } from './auditoria/repositorio-auditoria.js';
+import { estimarCostoMicros } from './auditoria/costo.js';
 
 export const BASE_KNOWLEDGE = '/api/demo/v1/knowledge';
 
@@ -93,16 +94,18 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
     p: Principal,
     operation: OperacionAuditada,
     outcome: ResultadoAuditado,
-    extra: { scope?: Scope; tokens?: number } = {},
+    extra: { scope?: Scope; tokens?: number; subjectMemberId?: string } = {},
   ): Promise<void> {
+    const tokens = extra.tokens ?? 0;
     await registrarOperacion(auditoria, {
       tenantId: p.tenantId,
       operation,
       memberId: p.memberId,
-      tokens: extra.tokens ?? 0,
-      costMicros: 0,
+      tokens,
+      costMicros: estimarCostoMicros(tokens),
       outcome,
       ...(extra.scope !== undefined ? { scope: extra.scope } : {}),
+      ...(extra.subjectMemberId !== undefined ? { subjectMemberId: extra.subjectMemberId } : {}),
     });
   }
 
@@ -222,10 +225,17 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
       });
     }
     const rol = await rolEn(p.tenantId, sid.scope, sid.scopeId, p.memberId);
-    if (!esRolPermitido(rol, ROLES_ADMIN)) return reply.code(403).send(err('SIN_MEMBRESIA', 'requiere OWNER del scope'));
+    if (!esRolPermitido(rol, ROLES_ADMIN)) {
+      await auditar(p, 'FUENTE_REGISTRAR', 'DENEGADA', { scope: sid.scope });
+      return reply.code(403).send(err('SIN_MEMBRESIA', 'requiere OWNER del scope'));
+    }
     const ingesta = ingerirRegistros(registros);
-    if (!ingesta.ok) return reply.code(422).send(err(ingesta.motivo, ingesta.doi ? `doi ${ingesta.doi}` : undefined));
+    if (!ingesta.ok) {
+      await auditar(p, 'FUENTE_REGISTRAR', 'ERROR', { scope: sid.scope });
+      return reply.code(422).send(err(ingesta.motivo, ingesta.doi ? `doi ${ingesta.doi}` : undefined));
+    }
     const nuevas = await repo.insertarFuentes(p.tenantId, disciplina, ingesta.versiones, registros, () => randomUUID());
+    await auditar(p, 'FUENTE_REGISTRAR', 'OK', { scope: sid.scope });
     return reply.code(201).send({ versionesNuevas: nuevas, descartados: ingesta.descartados });
   });
 
@@ -243,7 +253,10 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
       return reply.code(400).send(err('SOLICITUD_INVALIDA', 'scope, scopeId, disciplina y versiones (1-200) son obligatorios'));
     }
     const rol = await rolEn(p.tenantId, sid.scope, sid.scopeId, p.memberId);
-    if (!esRolPermitido(rol, ROLES_LECTURA)) return reply.code(403).send(err('SIN_MEMBRESIA'));
+    if (!esRolPermitido(rol, ROLES_LECTURA)) {
+      await auditar(p, 'EDICION_REGISTRAR', 'DENEGADA', { scope: sid.scope });
+      return reply.code(403).send(err('SIN_MEMBRESIA'));
+    }
     const { edicion, creada } = await obtenerEdicionComun(repo, {
       id: randomUUID(),
       tenantId: p.tenantId,
@@ -252,6 +265,7 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
       disciplina,
       versiones: versiones as string[],
     });
+    await auditar(p, 'EDICION_REGISTRAR', 'OK', { scope: sid.scope });
     return reply.code(creada ? 201 : 200).send({
       id: edicion.id,
       claveEdicion: edicion.claveEdicion,
@@ -370,8 +384,12 @@ const plugin: FastifyPluginAsync<OpcionesKnowledge> = async (app: FastifyInstanc
       return reply.code(400).send(err('SOLICITUD_INVALIDA', 'scope, scopeId y memberId son obligatorios'));
     }
     const rol = await rolEn(p.tenantId, sid.scope, sid.scopeId, p.memberId);
-    if (!esRolPermitido(rol, ROLES_ADMIN)) return reply.code(403).send(err('SIN_MEMBRESIA', 'requiere OWNER del scope'));
+    if (!esRolPermitido(rol, ROLES_ADMIN)) {
+      await auditar(p, 'MEMBRESIA_REVOCAR', 'DENEGADA', { scope: sid.scope, subjectMemberId: memberId });
+      return reply.code(403).send(err('SIN_MEMBRESIA', 'requiere OWNER del scope'));
+    }
     const epoch = await repo.revocarMembresia(p.tenantId, sid.scope, sid.scopeId, memberId);
+    await auditar(p, 'MEMBRESIA_REVOCAR', 'OK', { scope: sid.scope, subjectMemberId: memberId });
     return reply.code(200).send({ epoch });
   });
 };

@@ -27,3 +27,17 @@ Nota de nombres: el test E2E `C0N: ...` no prueba el criterio de la fila (solo n
 ## Pendiente para el responsable de la matriz
 - Elegir la fila C06 "auditoria y borrado" como implementacion nueva (no como test) o recortar su criterio.
 - Los tests nuevos no estan en `resumen.json` ni en un lote `verify-batch`; las filas siguen sin "passed" en el lote hasta que se corran por el gate.
+
+## Cierre C06 (2026-12-05): costo, auditoria y decision PURGE
+
+Evidencia: `tsc --noEmit` exit 0; `npx vitest run tests/knowledge tests/planning` exit 0 (17 archivos, 146/146). Test nuevo: `backend-node/tests/knowledge/C06-costo-auditoria.test.ts` (6, PostgreSQL real y HTTP real).
+
+- Costo: `auditoria/costo.ts` deriva el costo de los tokens estimados (`ceil(caracteres/4)`, la misma estimacion de cuota) con tarifa documentada `TARIFA_MICROS_POR_TOKEN = 2`. Ya no es 0 fijo. Es una estimacion de referencia, no un precio contratado; se reemplaza cuando haya tarifa real del proveedor.
+- Auditoria: `FUENTE_REGISTRAR` (`POST /sources`), `EDICION_REGISTRAR` (`POST /editions`) y `MEMBRESIA_REVOCAR` (`POST /memberships/revoke`) registran OK, DENEGADA o ERROR. El actor y el sujeto van como hash SHA-256 de tenant + miembro. No se guarda texto, DOI, titulo ni member_id en claro. Requiere V1311 (`db/canonico/V1311__knowledge_auditoria_operaciones.sql`, con `U1311` en `db/rollback/`), que amplia el CHECK de `kn_audit.operation`.
+- PURGE: decision = no implementar. `kn_job.kind = 'PURGE'` queda en V1300 (migracion ya aplicada, no se reescribe) pero ningun codigo lo encola. El borrado de sujeto (`borrado/supresion.ts`) es sincrono, en una sola transaccion:
+  - Se borran fisicamente: revisiones y aportes del sujeto (`kn_review`, `kn_contribution`) y sus membresias (`kn_membership`).
+  - Se anonimiza a `ANON` en `kn_audit`: `actor_hash` y `subject_hash` del sujeto. Las filas de auditoria no se borran (append-only, V1310).
+  - Queda una fila `BORRADO_SUJETO` con `ANON` en ambos hashes.
+  - Se conservan sin cambios las fuentes y citas (`kn_source`, `kn_claim_citation`): son publicas y no se derivan del sujeto. Los embeddings no existen en V1300/V1310.
+  - Se sube el ACL epoch para invalidar cache de recuperacion.
+- Respaldo del test: el caso (3) de `C06-costo-auditoria.test.ts` comprueba que el borrado no crea jobs PURGE, que no quedan hashes del sujeto en `kn_audit` y que la fila de borrado tiene `ANON`.

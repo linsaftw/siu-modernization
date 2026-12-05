@@ -12,6 +12,7 @@ import { buildServer } from '../../src/platform/http/server.js';
 import { ClaveHasher } from '../../src/modules/acceso/clave-hasher.js';
 import { sembrarAccesoDemo } from '../../src/modules/acceso/semilla.js';
 import { hashSujeto, VALOR_ANONIMO } from '../../src/modules/knowledge/auditoria/registro.js';
+import { TARIFA_MICROS_POR_TOKEN } from '../../src/modules/knowledge/auditoria/costo.js';
 import { prepararDbAislada, type DbAislada } from '../soporte/dbAislada.js';
 import { testConfig } from '../helpers/config.js';
 
@@ -101,7 +102,7 @@ describe('C06 HTTP: auditoria y borrado extremo a extremo (PostgreSQL real)', ()
     const fila = rows[0]!;
     expect(fila.outcome).toBe('OK');
     expect(Number(fila.tokens)).toBeGreaterThan(0);
-    expect(Number(fila.cost_micros)).toBe(0);
+    expect(Number(fila.cost_micros)).toBe(Number(fila.tokens) * TARIFA_MICROS_POR_TOKEN);
     expect(JSON.stringify(rows)).not.toContain('alumno.a');
     expect(JSON.stringify(rows)).not.toContain(consulta);
   }, 30_000);

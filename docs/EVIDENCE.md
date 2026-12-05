@@ -385,6 +385,9 @@ Evidencia: `.artifacts/b2-6328a28/` (resumen.json veredicto PASS, e2e.json, e2e.
 | tsc estricto | exit 0 |
 | vitest backend | 127 archivos, 933/933 |
 | vitest frontend | 20 archivos, 225/225 |
-| diferencial vs oraculo Java (RUN_ID b2-6328a28) | 445 pass, 0 diff, 0 gap, 0 sin_fixture (antes 180) |
+| diferencial vs oraculo Java (RUN_ID b2-6328a28) | CORREGIDO: el contador 445 estaba inflado por un bug de expansion de variantes (2^k por ruta, corregido en scripts/diff/lib/casos.ts); total real 193 casos (180 rutas base + 13 variantes), 0 diff, 0 gap, 0 sin_fixture. La cobertura de rutas sigue siendo 180, no se amplio |
 | E2E Playwright | 267/267, 0 inesperados, 0 omitidos, 0 flaky (incluye 27 rutas-axe 360/768/1440, 0 serious/critical) |
 Alcance: este lote NO prueba todavia paridad 100%. Siguen abiertos: matriz B/C/D fusionada con auditorias (B05 a confirmar), H5/H6/H8, coercion numerica de `transaccion`, CLI Toba con handler real 14/60 (captura PHP 60/60), Toba 3.5.2 drop-in real, -50% tiempo/RAM sin demostrar.
+
+### Nota sobre contadores del diferencial (2026-12-05)
+El generador de casos de `scripts/diff/diff-routes.ts` multiplicaba cada variante `VERBO plantilla#nombre` (2^k copias por ruta). Corregido en `scripts/diff/lib/casos.ts` con test `scripts/diff/lib/casos.test.ts` (run de verificacion `b2-par-coer-3`: notificaciones-pagos 8256 -> 21 casos, 0 diff). Los recuentos de corridas anteriores con variantes (`b2-6328a28` 445, `b2-par-inv-2` 269, `b2-par-inv-3` 348, `b2-par-coer-2` 8256) NO son cifras de cobertura y no deben citarse. Vale de ellas el resultado 0 diff, porque cada caso se comparaba de verdad contra el oraculo. Cobertura real: 180 rutas base + variantes. Un lote nuevo sobre el SHA final dara el recuento correcto.

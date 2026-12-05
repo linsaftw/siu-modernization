@@ -17,7 +17,8 @@
 
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { parsearRoutesTsv, rutasConcretas, instanciarRuta, type RutaInventario } from './lib/routes.ts';
+import { parsearRoutesTsv, instanciarRuta } from './lib/routes.ts';
+import { generarCasos, perfilPara, type Caso } from './lib/casos.ts';
 import {
   normalizarCabecera,
   normalizarCuerpo,
@@ -31,14 +32,6 @@ const CABECERAS_COMPARADAS = [
 ] as const;
 
 interface Credencial { perfil: string; usuario: string; clave: string }
-
-interface Caso {
-  id: string;
-  verbo: string;
-  plantilla: string;
-  perfil: string; // 'anonimo' o perfil de SIU_QA_CREDENCIALES
-  variante?: string; // nombre de la variante de cuerpo invalido (clave "VERBO plantilla#nombre")
-}
 
 type Resultado =
   | { estado: 'pass'; caso: Caso }
@@ -121,16 +114,6 @@ class Cliente {
   }
 }
 
-/** Perfil de prueba segun el rol y la autenticacion declarados en docs/node/routes.tsv. */
-function perfilPara(f: RutaInventario): string {
-  if (f.auth.includes('Basic')) return 'compat';
-  if (f.auth.includes('publica') || /\/(status|info)$/.test(f.ruta)) return 'anonimo';
-  if (f.rol.includes('ADMIN') || f.rol.includes('MAINTAINER')) return 'admin';
-  if (f.rol.includes('ANALISTA')) return 'analista';
-  if (f.rol.includes('DOCENTE')) return 'docente';
-  return 'alumno';
-}
-
 /** Sesiones cacheadas por destino y perfil: un login por perfil, no uno por ruta. */
 const sesiones = new Map<string, Cliente>();
 
@@ -151,31 +134,25 @@ async function main(): Promise<void> {
   const filas = parsearRoutesTsv(await readFile(routesPath, 'utf8'));
   const params = JSON.parse(await readFile(join(import.meta.dirname, 'fixtures', 'params.json'), 'utf8')) as Record<string, string>;
   const bodies = JSON.parse(await readFile(join(import.meta.dirname, 'fixtures', 'bodies.json'), 'utf8')) as Record<string, unknown>;
-  const credenciales = JSON.parse(await readFile(requerirEnv('SIU_QA_CREDENCIALES'), 'utf8')) as Credencial[];
-
-  const oraculo = new Cliente(requerirEnv('SIU_QA_ORACLE'));
-  const node = new Cliente(requerirEnv('SIU_QA_NODE'));
-  const perfiles = new Map(credenciales.map((c) => [c.perfil, c]));
 
   // --filtro <regex>: solo rutas cuya "VERBO plantilla" cumpla la expresion (p.ej. 'v2/' o 'GET /guarani/rest/v2/cursos').
   const filtro = argumento('--filtro');
   const reFiltro = filtro === undefined ? undefined : new RegExp(filtro);
-  const casos: Caso[] = rutasConcretas(filas)
-    .filter((f: RutaInventario) => reFiltro === undefined || reFiltro.test(`${f.verbo} ${f.ruta}`))
-    .map((f: RutaInventario) => ({ id: f.id, verbo: f.verbo, plantilla: f.ruta, perfil: perfilPara(f) }));
-  // Variantes de cuerpo invalido: clave "VERBO plantilla#nombre" en bodies.json. Valor {"__crudo": "..."} envia texto literal.
-  for (const clave of Object.keys(bodies)) {
-    const i = clave.indexOf('#');
-    if (i < 0) continue;
-    const base = clave.slice(0, i);
-    const variante = clave.slice(i + 1);
-    for (const caso of casos.filter((c) => `${c.verbo} ${c.plantilla}` === base)) {
-      casos.push({ ...caso, variante });
-    }
+  // Variantes de cuerpo invalido: clave "VERBO plantilla#nombre" en bodies.json (generador en lib/casos.ts).
+  const casos: Caso[] = generarCasos(filas, bodies, reFiltro);
+
+  // --listar: imprime los casos y sale. No llama a oraculo ni a nodo, no pide credenciales.
+  if (process.argv.includes('--listar')) {
+    const porPerfil: Record<string, number> = {};
+    for (const c of casos) porPerfil[c.perfil] = (porPerfil[c.perfil] ?? 0) + 1;
+    console.log(JSON.stringify({ casos: casos.length, rutas_base: casos.filter((c) => c.variante === undefined).length, por_perfil: porPerfil }));
+    return;
   }
-  const filtradas = casos.filter((c) => reFiltro === undefined || reFiltro.test(`${c.verbo} ${c.plantilla}`));
-  casos.length = 0;
-  casos.push(...filtradas);
+
+  const credenciales = JSON.parse(await readFile(requerirEnv('SIU_QA_CREDENCIALES'), 'utf8')) as Credencial[];
+  const oraculo = new Cliente(requerirEnv('SIU_QA_ORACLE'));
+  const node = new Cliente(requerirEnv('SIU_QA_NODE'));
+  const perfiles = new Map(credenciales.map((c) => [c.perfil, c]));
 
   const resultados: Resultado[] = [];
   for (const caso of casos) {

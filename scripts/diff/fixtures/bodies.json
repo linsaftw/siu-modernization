@@ -155,6 +155,51 @@
   "POST /guarani/rest/v2/notificaciones-pagos#cuerpo-vacio": {
     "__crudo": ""
   },
+  "POST /guarani/rest/v1/notificaciones-pagos#transaccion-string-numerico": {
+    "transaccion": "1",
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v1/notificaciones-pagos#transaccion-decimal-entero": {
+    "transaccion": 1.0,
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v1/notificaciones-pagos#transaccion-decimal-fraccion": {
+    "transaccion": 1.7,
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v1/notificaciones-pagos#transaccion-enorme": {
+    "transaccion": 3000000000,
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#transaccion-string-numerico": {
+    "transaccion": "1",
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#transaccion-decimal-entero": {
+    "transaccion": 1.0,
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#transaccion-decimal-fraccion": {
+    "transaccion": 1.7,
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#transaccion-string-decimal": {
+    "transaccion": "1.5",
+    "estado": "V",
+    "concepto": "C"
+  },
+  "POST /guarani/rest/v2/notificaciones-pagos#transaccion-enorme": {
+    "transaccion": 3000000000,
+    "estado": "V",
+    "concepto": "C"
+  },
   "POST /guarani/rest/v1/notificaciones-pagos#transaccion-texto": {
     "transaccion": "QA-DIFF-TXT",
     "estado": "V",
