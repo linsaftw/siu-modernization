@@ -84,12 +84,28 @@
     "sha256": "382dedd9ea24dbf161bd093db12b7bf552fe72ac92de54b1e1d225e33627da89"
   },
   {
+    "file": "V1210__planning_escenarios.sql",
+    "sha256": "d8537542d5b1e941e0fca320eec7a0a8da6a85ba5a0e13b958ff0ecf5987a767"
+  },
+  {
+    "file": "V1220__planning_cohorte_snapshot.sql",
+    "sha256": "b3d7cd9b1e3c864d9be3d257892f36c99a9a1c6c941fc660150ffe2c34bd323b"
+  },
+  {
     "file": "V1300__knowledge_esquema.sql",
     "sha256": "64bdee0fd72d89d6fd44da75d9a1b524d57becd8a4ae708869816cd3734bede8"
   },
   {
     "file": "V1301__knowledge_memoria_optin.sql",
     "sha256": "f22552158b5d4b81f80ee9030d863412bb3f5db0e687bfca383ab8ac9b828d16"
+  },
+  {
+    "file": "V1310__knowledge_auditoria_borrado.sql",
+    "sha256": "6aaa6c621681cf269ab577091f60d301f4a693cb1be9032190711d4dcb7ec2c6"
+  },
+  {
+    "file": "V1311__knowledge_auditoria_operaciones.sql",
+    "sha256": "58d9d3812b79503f92e0887253a7db9c864ca7b24f429dda9a56fe10571a4a5b"
   },
   {
     "file": "V1500__compat_guarani_stores.sql",
@@ -102,17 +118,5 @@
   {
     "file": "V1520__compat_notificaciones.sql",
     "sha256": "e81b92dc313becbeb3bb2cb2afe6ae5056808bb98b8ff1b02676ec1fa4f23a42"
-  },
-  {
-    "file": "V1220__planning_cohorte_snapshot.sql",
-    "sha256": "b3d7cd9b1e3c864d9be3d257892f36c99a9a1c6c941fc660150ffe2c34bd323b"
-  },
-  {
-    "file": "V1210__planning_escenarios.sql",
-    "sha256": "d8537542d5b1e941e0fca320eec7a0a8da6a85ba5a0e13b958ff0ecf5987a767"
-  },
-  {
-    "file": "V1310__knowledge_auditoria_borrado.sql",
-    "sha256": "6aaa6c621681cf269ab577091f60d301f4a693cb1be9032190711d4dcb7ec2c6"
   }
 ]
