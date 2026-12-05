@@ -348,3 +348,8 @@ Cubierto por el E2E 231/231 sobre 88ccad8f170d (proyectos movil-360, tablet-768,
 - Backup/restore reales (`scripts/db/backup.sh`/`restore.sh`): dump de dif_pers restaurado a base nueva: 75 tablas = origen; acc_usuario 8/8, inscripcion_solicitud 3/3, araucano_fuente_registro 145/145; 20 filas de flyway_schema_history. Guardas: base existente rechazada, nombre ajeno (siu_diff_java) rechazado, dump manipulado -> "checksum NO coincide".
 - `GET /api/demo/v1/health/ready`: 200 con DB y migraciones (total 20, ultima 1100); 503 sin pool (test `tests/platform/ready.test.ts`).
 - Benchmark smoke (scripts/bench/smoke.mjs, 3 ventanas de 1 s, ruta ready, Node unico): VU10 p50 1.78/p95 3.52 ms RSS 114 MB; VU100 16.6/34.2 ms RSS 117 MB; VU500 98.5/175.8 ms RSS 154 MB; 0 errores. Fixture sintetica, carga local, sin comparacion con baseline.
+
+## B2: lote final sobre SHA f94dc9b (HEAD completo: f94dc9b04858ce1e95a212322d6d88a608fe3832)
+tsc 0; vitest backend 828 pass / 0 fail / 7 it.todo (C04 x5, D04 x2 son huecos reales, no pasan como PASS); vitest frontend 225/225; diferencial 180/180 (0 diff, 0 gap); E2E 240/240 (0 skipped, 0 flaky; JSON/JUnit). Artefactos: .artifacts/b2-f94dc9b/ (resumen.json, e2e.json, e2e.xml, vitest-*.json, diff/).
+Otras pruebas del mismo SHA: upgrade historico V601->24 migraciones con rollback real (OK), backup/restore (75 tablas, checksum), instalacion limpia sin JDK (shims), health/ready 200, bench 10/100/500 VU.
+Limitaciones: CLI Toba 39/60 por replay de capturas (21 BLOCKED_EXTERNAL, PARTIAL); C04 memoria opt-in no implementada; D04 definicion en conflicto; V602 borra demo sintetica por diseno; no se verifico compatibilidad institucional real.
