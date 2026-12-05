@@ -353,3 +353,11 @@ Cubierto por el E2E 231/231 sobre 88ccad8f170d (proyectos movil-360, tablet-768,
 tsc 0; vitest backend 828 pass / 0 fail / 7 it.todo (C04 x5, D04 x2 son huecos reales, no pasan como PASS); vitest frontend 225/225; diferencial 180/180 (0 diff, 0 gap); E2E 240/240 (0 skipped, 0 flaky; JSON/JUnit). Artefactos: .artifacts/b2-f94dc9b/ (resumen.json, e2e.json, e2e.xml, vitest-*.json, diff/).
 Otras pruebas del mismo SHA: upgrade historico V601->24 migraciones con rollback real (OK), backup/restore (75 tablas, checksum), instalacion limpia sin JDK (shims), health/ready 200, bench 10/100/500 VU.
 Limitaciones: CLI Toba 39/60 por replay de capturas (21 BLOCKED_EXTERNAL, PARTIAL); C04 memoria opt-in no implementada; D04 definicion en conflicto; V602 borra demo sintetica por diseno; no se verifico compatibilidad institucional real.
+
+## B2: lote final sobre SHA a03d1b5 (a03d1b5737dc7bdf715a692d91028e7151e05e35) - DONE_INTERNAL
+tsc 0; vitest backend 835/835 (0 todo; C04 y D04 ya con tests reales); frontend 225/225; diferencial 180/180 (0 diff, 0 gap); E2E 240/240 (0 skipped, 0 flaky; JSON/JUnit). Artefactos: .artifacts/b2-a03d1b5/. Upgrade historico (25 migraciones, rollback real) y backup/restore verificados en este arbol.
+### Inventario BLOCKED_EXTERNAL / limitaciones
+- Compatibilidad institucional Toba/Guarani real: sin instalacion, DB ni codigo/licencias autorizados no se afirma drop-in. Peticion exacta: instalacion Toba 3.5.2 con proyecto/instancia y DB sintetica autorizada.
+- CLI Toba: 48/60 respaldados por captura PHP (replay, PARTIAL; 44 byte a byte exactos, 4 difieren solo en la linea TIEMPO); 12 BLOCKED_EXTERNAL: c17, c25, c26, c27, c48, c51, c52, c53, c54, c55, c56, c57 (config/instancia/proyecto inexistente, descarga de wiki, phpDocumentor, extension wsf, arbol del checkout).
+- D04: el plan y docs/factory/README.md lo definen distinto (abortos/reintentos vs seguridad); ambos aspectos tienen tests; decision de definicion pendiente del responsable.
+- V602 borra datos de demo sintetica por diseno. Sin baseline Java comparable el -50% de tiempo/RAM no esta demostrado. Disco SDD con 6 GB libres (<12 GB de make doctor).
