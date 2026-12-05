@@ -24,7 +24,7 @@ Criterio: test dedicado = archivo de tests/compat que no es enumerador generico 
 | 101 | PUT | `/guarani/rest/v1/convocatorias/{id_convocatoria}` | v1 | - | handlers-v1.test.ts |
 | 102 | GET | `/guarani/rest/v1/convocatorias/{id_convocatoria}/definicion` | v1 | - | handlers-v1.test.ts |
 | 103 | GET | `/guarani/rest/v1/convocatorias/{id_convocatoria}/aspirantes` | v1 | - | handlers-v1.test.ts |
-| 104 | POST | `/guarani/rest/v2/reaperturas-convocatorias` | v2 | operaciones-reales.ts | **SIN CASO** |
+| 104 | POST | `/guarani/rest/v2/reaperturas-convocatorias` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
 | 105 | GET | `/guarani/rest/v1/preinscriptos/{id_preinscripcion}/agenda` | v1 | - | handlers-v1.test.ts |
 | 106 | GET | `/guarani/rest/v1/inscripciones/{id_inscripcion}` | v1 | - | handlers-v1.test.ts |
 | 107 | GET | `/guarani/rest/v1/personas` | v1 | - | handlers-v1.test.ts |
@@ -51,72 +51,46 @@ Criterio: test dedicado = archivo de tests/compat que no es enumerador generico 
 | 137 | GET | `/guarani/rest/v2/alumnos-cambios-calidades` | v2 | operaciones-reales.ts | certificados-y-v2-lectura.test.ts, propuestas-alumnos.db.test.ts |
 | 138 | GET | `/guarani/rest/v2/alumnos-no-regulares` | v2 | operaciones-reales.ts | certificados-y-v2-lectura.test.ts, propuestas-alumnos.db.test.ts |
 | 139 | GET | `/guarani/rest/v2/alumnos-pasivos` | v2 | operaciones-reales.ts | certificados-y-v2-lectura.test.ts, equivalencias-adaptadores.db.test.ts, propuestas-alumnos.db.test.ts, resto-namespace.db.test.ts, seguridad.db.test.ts |
-| 145 | GET | `/guarani/rest/v2/convocatorias` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 146 | GET | `/guarani/rest/v2/inscripciones` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 147 | GET | `/guarani/rest/v2/inscripciones-mesas` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 148 | GET | `/guarani/rest/v2/preinscriptos` | v2 | operaciones-reales.ts | **SIN CASO** |
+| 145 | GET | `/guarani/rest/v2/convocatorias` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 146 | GET | `/guarani/rest/v2/inscripciones` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 147 | GET | `/guarani/rest/v2/inscripciones-mesas` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 148 | GET | `/guarani/rest/v2/preinscriptos` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
 | 149 | GET | `/guarani/rest/v2/alumnos/{alumno}/certificados/{certificado}` | v2 | operaciones-reales.ts | certificados-y-v2-lectura.test.ts, handlers-v2.test.ts |
 | 150 | GET | `/guarani/rest/v2/planes-versiones` | v2 | operaciones-reales.ts | propuestas-alumnos.db.test.ts |
 | 151 | GET | `/guarani/rest/v2/planes-versiones/{id_plan_version}/actividades` | v2 | operaciones-reales.ts | propuestas-alumnos.db.test.ts |
 | 152 | POST | `/guarani/rest/v2/notificaciones-pagos` | v2 | operaciones-reales.ts | propuestas-alumnos.db.test.ts |
 | 153 | POST | `/guarani/rest/v2/morosos` | v2 | operaciones-reales.ts | handlers-v1.test.ts, propuestas-alumnos.db.test.ts |
-| 154 | GET | `/guarani/rest/v2/personas` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 155 | GET | `/guarani/rest/v2/personas/{persona}/agenda` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 156 | GET | `/guarani/rest/v2/personas/{persona}/datosanalitico` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 157 | GET | `/guarani/rest/v2/personas/{persona}/datospersonales` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 158 | GET | `/guarani/rest/v2/docentes` | v2 | operaciones-reales.ts | **SIN CASO** |
+| 154 | GET | `/guarani/rest/v2/personas` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 155 | GET | `/guarani/rest/v2/personas/{persona}/agenda` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 156 | GET | `/guarani/rest/v2/personas/{persona}/datosanalitico` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 157 | GET | `/guarani/rest/v2/personas/{persona}/datospersonales` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 158 | GET | `/guarani/rest/v2/docentes` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
 | 159 | GET | `/guarani/rest/v2/docentes/{id_docente}` | v2 | operaciones-reales.ts | certificados-y-v2-lectura.test.ts |
-| 160 | GET | `/guarani/rest/v2/docentes/{id_docente}/comisiones` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 161 | GET | `/guarani/rest/v2/docentes/{id_docente}/mesas` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 162 | GET | `/guarani/rest/v2/alumnos` | v2 | operaciones-reales.ts | **SIN CASO** |
+| 160 | GET | `/guarani/rest/v2/docentes/{id_docente}/comisiones` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 161 | GET | `/guarani/rest/v2/docentes/{id_docente}/mesas` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 162 | GET | `/guarani/rest/v2/alumnos` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
 | 163 | GET | `/guarani/rest/v2/cursos` | v2 | operaciones-reales.ts | handlers-v2.test.ts, seguridad.db.test.ts |
 | 164 | POST | `/guarani/rest/v2/cursos` | v2 | operaciones-reales.ts | seguridad.db.test.ts |
-| 165 | GET | `/guarani/rest/v2/cursos/{id_curso}` | v2 | operaciones-reales.ts | handlers-v2.test.ts |
-| 166 | PUT | `/guarani/rest/v2/cursos/{id_curso}` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 167 | DELETE | `/guarani/rest/v2/cursos/{id_curso}` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 168 | GET | `/guarani/rest/v2/cursos/{id_curso}/alumnos` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 169 | PUT | `/guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 170 | DELETE | `/guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 171 | GET | `/guarani/rest/v2/comisiones` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 172 | GET | `/guarani/rest/v2/comisiones/{id_comision}` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 173 | GET | `/guarani/rest/v2/comisiones/{id_comision}/docentes` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 174 | GET | `/guarani/rest/v2/oferta-cursos` | v2 | operaciones-reales.ts | **SIN CASO** |
+| 165 | GET | `/guarani/rest/v2/cursos/{id_curso}` | v2 | operaciones-reales.ts | handlers-v2.test.ts, operaciones-sin-caso.test.ts |
+| 166 | PUT | `/guarani/rest/v2/cursos/{id_curso}` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 167 | DELETE | `/guarani/rest/v2/cursos/{id_curso}` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 168 | GET | `/guarani/rest/v2/cursos/{id_curso}/alumnos` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 169 | PUT | `/guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 170 | DELETE | `/guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 171 | GET | `/guarani/rest/v2/comisiones` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 172 | GET | `/guarani/rest/v2/comisiones/{id_comision}` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 173 | GET | `/guarani/rest/v2/comisiones/{id_comision}/docentes` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 174 | GET | `/guarani/rest/v2/oferta-cursos` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
 | 175 | GET | `/guarani/rest/v2/status` | v2 | operaciones-reales.ts | handlers-v2.test.ts, status-info.db.test.ts |
 | 176 | GET | `/guarani/rest/v2/info` | v2 | operaciones-reales.ts | handlers-v2.test.ts, status-info.db.test.ts |
-| 177 | PUT | `/guarani/rest/v2/convocatorias/{id_convocatoria}` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 178 | GET | `/guarani/rest/v2/convocatorias/{id_convocatoria}/definicion` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 179 | GET | `/guarani/rest/v2/convocatorias/{id_convocatoria}/aspirantes` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 180 | GET | `/guarani/rest/v2/preinscriptos/{id_preinscripcion}/agenda` | v2 | operaciones-reales.ts | **SIN CASO** |
-| 181 | GET | `/guarani/rest/v2/inscripciones/{id_inscripcion}` | v2 | operaciones-reales.ts | **SIN CASO** |
+| 177 | PUT | `/guarani/rest/v2/convocatorias/{id_convocatoria}` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 178 | GET | `/guarani/rest/v2/convocatorias/{id_convocatoria}/definicion` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 179 | GET | `/guarani/rest/v2/convocatorias/{id_convocatoria}/aspirantes` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 180 | GET | `/guarani/rest/v2/preinscriptos/{id_preinscripcion}/agenda` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
+| 181 | GET | `/guarani/rest/v2/inscripciones/{id_inscripcion}` | v2 | operaciones-reales.ts | operaciones-sin-caso.test.ts |
 
-Total: 83 operaciones; con test dedicado: 56; sin caso explicito: 27.
+Total: 83 operaciones; con test dedicado: 83; sin caso explicito: 0.
 
 ## Sin caso explicito
 
-- 104 POST /guarani/rest/v2/reaperturas-convocatorias
-- 145 GET /guarani/rest/v2/convocatorias
-- 146 GET /guarani/rest/v2/inscripciones
-- 147 GET /guarani/rest/v2/inscripciones-mesas
-- 148 GET /guarani/rest/v2/preinscriptos
-- 154 GET /guarani/rest/v2/personas
-- 155 GET /guarani/rest/v2/personas/{persona}/agenda
-- 156 GET /guarani/rest/v2/personas/{persona}/datosanalitico
-- 157 GET /guarani/rest/v2/personas/{persona}/datospersonales
-- 158 GET /guarani/rest/v2/docentes
-- 160 GET /guarani/rest/v2/docentes/{id_docente}/comisiones
-- 161 GET /guarani/rest/v2/docentes/{id_docente}/mesas
-- 162 GET /guarani/rest/v2/alumnos
-- 166 PUT /guarani/rest/v2/cursos/{id_curso}
-- 167 DELETE /guarani/rest/v2/cursos/{id_curso}
-- 168 GET /guarani/rest/v2/cursos/{id_curso}/alumnos
-- 169 PUT /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}
-- 170 DELETE /guarani/rest/v2/cursos/{id_curso}/comisiones/{id_comision}
-- 171 GET /guarani/rest/v2/comisiones
-- 172 GET /guarani/rest/v2/comisiones/{id_comision}
-- 173 GET /guarani/rest/v2/comisiones/{id_comision}/docentes
-- 174 GET /guarani/rest/v2/oferta-cursos
-- 177 PUT /guarani/rest/v2/convocatorias/{id_convocatoria}
-- 178 GET /guarani/rest/v2/convocatorias/{id_convocatoria}/definicion
-- 179 GET /guarani/rest/v2/convocatorias/{id_convocatoria}/aspirantes
-- 180 GET /guarani/rest/v2/preinscriptos/{id_preinscripcion}/agenda
-- 181 GET /guarani/rest/v2/inscripciones/{id_inscripcion}
+Ninguna.

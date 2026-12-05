@@ -399,3 +399,5 @@ Evidencia: `.artifacts/b2-d51c368/` (resumen.json PASS).
 - E2E Playwright: 267/267, 0 omitidos, 0 flaky (incluye rutas-axe 360/768/1440).
 - Migraciones: 30 canonicas, upgrade historico OK.
 Pendiente (no PASS): REST Toba 3.5.2 real 0/26 (agente portando auth y errores), CLI Toba 31/60 real, -50% tiempo/RAM sin demostrar, B05 sin definicion del usuario.
+
+Nota: comparativa acotada Java vs Node de 2026-12-05 (RAM -74% a -82%; latencia p50 -19% a -35%; verificacion no comparable): ver docs/perf/COMPARATIVA-JAVA-NODE.md.
