@@ -49,6 +49,8 @@ export interface LedgerEvent {
   outcome?: Outcome;
   cost?: string; // decimal no negativo en USD con hasta 6 decimales; ausente = unknown
   state?: RunState; // solo en run_state
+  op_key?: string; // clave de idempotencia de la operacion que escribio el evento (operations.mts)
+  op_hash?: string; // sha256:<64 hex> del payload canonico de la operacion
 }
 
 export const LIMITS = {

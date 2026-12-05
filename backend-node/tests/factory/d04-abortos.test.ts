@@ -1,7 +1,14 @@
 // D04: abortos y reintentos idempotentes. Cubre leases de scripts/factory (funciones puras, sin DB).
-// Huecos reales (it.todo): no hay clave de idempotencia en la fabrica ni prueba de aborto a mitad de run.
+// Idempotencia por clave y aborto a mitad de run: scripts/factory/operations.mts (ver docs/factory/README.md).
+import { mkdtempSync } from 'node:fs';
+import { appendFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { acquire, cancel, newSlot, release, type Table } from '../../../scripts/factory/leases.mts';
+import { checkLedger, readLedger } from '../../../scripts/factory/ledger.mts';
+import { commitOperation, recoverTornTail, type EventoSinClave } from '../../../scripts/factory/operations.mts';
+import type { LedgerEvent } from '../../../scripts/factory/types.mts';
 
 const AHORA = 1_000_000;
 const TTL = 60_000;
@@ -64,6 +71,75 @@ describe('D04 abortos y reintentos idempotentes', () => {
     expect(b.ok).toBe(false);
   });
 
-  it.todo('idempotencia por clave: repetir POST/run con la misma clave no duplica efectos (motivo: la fabrica no define clave idempotente; no existe en src/modules/factory ni scripts/factory)');
-  it.todo('aborto a mitad de run deja ledger.jsonl consistente (motivo: checkLedger valida el archivo, pero no hay prueba de aborto a mitad de run ni de reanudacion)');
+  it('idempotencia por clave: misma clave + mismo payload no duplica el ledger; payload distinto se rechaza', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'factory-d04-')), 'ledger.jsonl');
+    const payload = { task: 'T1', intento: 1 };
+    const eventos = [evento(1, 'attempt_started', { attempt_id: 'att-1' })];
+    const primera = commitOperation(file, { key: 'op-1', payload, events: eventos });
+    expect(primera.ok && primera.replayed).toBe(false);
+    const repetida = commitOperation(file, { key: 'op-1', payload: { intento: 1, task: 'T1' }, events: eventos });
+    expect(repetida.ok && repetida.replayed).toBe(true);
+    expect(readLedger(file).events).toHaveLength(1);
+    const distinta = commitOperation(file, { key: 'op-1', payload: { task: 'T2' }, events: eventos });
+    expect(distinta.ok).toBe(false);
+    expect(readLedger(file).events).toHaveLength(1);
+    expect(readLedger(file).errors).toEqual([]);
+  });
+
+  it('aborto a mitad de run deja ledger.jsonl consistente: sin eventos parciales ni attempts OPEN', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'factory-d04-')), 'ledger.jsonl');
+    const r1 = commitOperation(file, { key: 'run-planned', payload: {}, events: [evento(1, 'run_state', { state: 'PLANNED' })] });
+    expect(r1.ok).toBe(true);
+    const r2 = commitOperation(file, { key: 'run-running', payload: {}, events: [evento(2, 'run_state', { state: 'RUNNING' })] });
+    expect(r2.ok).toBe(true);
+    // Intento 1 completo: start + finish en un solo lote.
+    const att1 = commitOperation(file, {
+      key: 'att-1',
+      payload: { task: 'T1', attempt: 1 },
+      events: [
+        evento(3, 'attempt_started', { attempt_id: 'att-1' }),
+        evento(4, 'attempt_finished', { attempt_id: 'att-1', outcome: 'ok' }),
+      ],
+    });
+    expect(att1.ok).toBe(true);
+    // Intento 2: el proceso muere a mitad de escritura (fragmento sin salto de linea).
+    appendFileSync(file, '{"schema":1,"run_id":"run-1","task_id":"T1","attempt_id":"att-2","seq":5,"ty', 'utf8');
+
+    expect(recoverTornTail(file).truncated).toBeGreaterThan(0);
+    const leido = readLedger(file);
+    expect(leido.errors).toEqual([]);
+    expect(leido.events.map((e) => e.seq)).toEqual([1, 2, 3, 4]);
+    expect(checkLedger(leido.events).open).toEqual([]);
+
+    // Reanudacion: el intento 2 se reescribe completo con la misma clave y el mismo payload.
+    const retry = commitOperation(file, {
+      key: 'att-2',
+      payload: { task: 'T1', attempt: 2 },
+      events: [
+        evento(5, 'attempt_started', { attempt_id: 'att-2' }),
+        evento(6, 'attempt_finished', { attempt_id: 'att-2', outcome: 'cancelled' }),
+        evento(7, 'run_state', { state: 'CANCELLED' }),
+      ],
+    });
+    expect(retry.ok).toBe(true);
+    const final = readLedger(file);
+    expect(final.errors).toEqual([]);
+    expect(final.events).toHaveLength(7);
+    expect(final.events.at(-1)?.state).toBe('CANCELLED');
+  });
 });
+
+function evento(seq: number, type: LedgerEvent['type'], extra: Partial<LedgerEvent> = {}): EventoSinClave {
+  const base = {
+    schema: 1 as const,
+    run_id: 'run-1',
+    task_id: 'T1',
+    attempt_id: 'att-0',
+    agent_id: 'agente-a',
+    seq,
+    ts: '2026-12-04T10:00:00Z',
+    event_id: `ev-${seq}`,
+    type,
+  };
+  return { ...base, ...extra } as EventoSinClave;
+}

@@ -10,7 +10,7 @@ const COST_RE = /^\d{1,12}(\.\d{1,6})?$/;
 
 const KEYS = [
   'schema', 'run_id', 'task_id', 'attempt_id', 'agent_id', 'seq', 'ts', 'event_id', 'type',
-  'sha', 'artifact_hash', 'outcome', 'cost', 'state',
+  'sha', 'artifact_hash', 'outcome', 'cost', 'state', 'op_key', 'op_hash',
 ] as const;
 
 export type Validated = { ok: true; event: LedgerEvent } | { ok: false; errors: string[] };
@@ -48,7 +48,16 @@ export function validateEvent(raw: unknown): Validated {
   if (o['artifact_hash'] !== undefined && (typeof o['artifact_hash'] !== 'string' || !HASH_RE.test(o['artifact_hash']))) {
     errors.push('artifact_hash debe ser sha256:<64 hex>');
   }
-  if (o['outcome'] !== undefined && (typeof o['outcome'] !== 'string' || !(OUTCOMES as readonly string[]).includes(o['outcome']))) {
+  if (o['op_key'] !== undefined && (typeof o['op_key'] !== 'string' || !ID_RE.test(o['op_key']))) {
+    errors.push('op_key invalido');
+  }
+  if (o['op_hash'] !== undefined && (typeof o['op_hash'] !== 'string' || !HASH_RE.test(o['op_hash']))) {
+    errors.push('op_hash debe ser sha256:<64 hex>');
+  }
+  if ((o['op_key'] === undefined) !== (o['op_hash'] === undefined)) {
+    errors.push('op_key y op_hash van juntos');
+  }
+  if (o['outcome'] !== undefined &&(typeof o['outcome'] !== 'string' || !(OUTCOMES as readonly string[]).includes(o['outcome']))) {
     errors.push('outcome invalido');
   }
   if (o['cost'] !== undefined && (typeof o['cost'] !== 'string' || !COST_RE.test(o['cost']))) {

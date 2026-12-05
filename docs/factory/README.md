@@ -33,6 +33,20 @@ Campos: `schema, run_id, task_id, attempt_id, agent_id, seq, ts (UTC, Z), event_
 
 Un intento sin `attempt_finished` queda `OPEN`: no entra en pico, wall ni agent-seconds.
 
+## Idempotencia y aborto (D04, `operations.mts`)
+
+Decision (la opcion mas simple, sin tabla nueva ni servicio): cada operacion escribe su lote de eventos en el mismo JSONL, con dos campos opcionales en cada evento: `op_key` (clave de idempotencia, mismo formato que ids) y `op_hash` (`sha256:` del payload canonico, claves ordenadas). Ambos van juntos o ninguno.
+
+- `commitOperation(file, {key, payload, events})`:
+  - misma clave + mismo payload: devuelve `replayed: true` con los eventos ya escritos; no escribe nada.
+  - misma clave + payload distinto: rechazo; no escribe nada.
+  - clave nueva: valida cada evento, comprueba el ledger completo (seq, event_id, transiciones) y escribe el lote en una sola llamada `appendFileSync`.
+- Aborto a mitad de run: una operacion no comprometida no deja eventos. Si el corte dejo bytes sin salto de linea, `recoverTornTail(file)` los trunca (solo esa cola; las lineas confirmadas no se tocan). Un intento sin cierre queda OPEN, como antes.
+- Reanudar = reintentar la misma operacion con la misma clave y el mismo payload.
+- Limite conocido: la atomicidad del lote depende del `write` del proceso; un corte de energia que persista un prefijo de lineas dentro de una sola escritura no se detecta. Para cubrirlo habria que agregar un marcador de cierre por lote; no se hizo por simplicidad.
+
+Pruebas: `backend-node/tests/factory/d04-abortos.test.ts` (idempotencia por clave, aborto con cola truncada y reanudacion).
+
 ## Cobertura D01–D06 (tests en `scripts/factory/tests/`)
 
 Ejecucion: `node --test --test-reporter=tap scripts/factory/tests/*.test.mts` (36 casos, todos pasan; ver salida abajo).
