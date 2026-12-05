@@ -391,3 +391,11 @@ Alcance: este lote NO prueba todavia paridad 100%. Siguen abiertos: matriz B/C/D
 
 ### Nota sobre contadores del diferencial (2026-12-05)
 El generador de casos de `scripts/diff/diff-routes.ts` multiplicaba cada variante `VERBO plantilla#nombre` (2^k copias por ruta). Corregido en `scripts/diff/lib/casos.ts` con test `scripts/diff/lib/casos.test.ts` (run de verificacion `b2-par-coer-3`: notificaciones-pagos 8256 -> 21 casos, 0 diff). Los recuentos de corridas anteriores con variantes (`b2-6328a28` 445, `b2-par-inv-2` 269, `b2-par-inv-3` 348, `b2-par-coer-2` 8256) NO son cifras de cobertura y no deben citarse. Vale de ellas el resultado 0 diff, porque cada caso se comparaba de verdad contra el oraculo. Cobertura real: 180 rutas base + variantes. Un lote nuevo sobre el SHA final dara el recuento correcto.
+
+### PARIDAD-100: lote sobre SHA d51c368 (2026-12-05)
+Evidencia: `.artifacts/b2-d51c368/` (resumen.json PASS).
+- tsc exit 0; vitest backend 129 archivos / 940 tests; vitest frontend 20 / 225.
+- Diferencial vs oraculo Java: 202 casos (180 rutas base + 22 variantes), 0 diff, 0 gap, 0 sin_fixture. Cifra corregida tras arreglar la expansion exponencial de variantes.
+- E2E Playwright: 267/267, 0 omitidos, 0 flaky (incluye rutas-axe 360/768/1440).
+- Migraciones: 30 canonicas, upgrade historico OK.
+Pendiente (no PASS): REST Toba 3.5.2 real 0/26 (agente portando auth y errores), CLI Toba 31/60 real, -50% tiempo/RAM sin demostrar, B05 sin definicion del usuario.
