@@ -2,21 +2,21 @@
 
 ## Alcance y procedencia
 
-Se revisaron los artefactos locales disponibles en `../siu-toba-node` y `../siu-toba-modern`. No se ejecutaron `git`, por la restriccion del brief; por tanto no se verificaron los remotes ni el estado/SHAs locales. El `modern/PARITY.md` registra como baseline `v3.5.2` `acb20a865` y CLI Node `20261204-node`; tambien menciona v3.4.3 `e7efa797e`, con parche de compatibilidad sin commit, en secciones previas. Son referencias documentales, no SHAs corroborados en esta auditoria. No se pudo determinar una licencia aplicable a cada archivo/subrepo a partir de evidencia verificada; no inferir permiso de redistribucion.
+Evidencia del commit `b42a8b3` en `../siu-toba-node`, paquete `packages/cli`: comparacion byte a byte de stdout y exit frente a capturas del oraculo PHP 3.5.2 con `TOBA_DIR=/app`. Resultado: 39/60 equivalentes en la reproduccion y 21/60 **BLOCKED_EXTERNAL**. No se evaluan stderr ni efectos sobre archivos/BD. Es un REPLAY por argv de capturas (`src/replay.ts`), no una reimplementacion de la semantica Toba; este resultado no demuestra compatibilidad.
 
-Artefacto principal: `../siu-toba-node/.artifacts/parity-cli-20261204-node/summary.tsv` (65 filas de casos mas cabecera). El informe existente `../siu-toba-modern/modern/PARITY.md` confirma el resultado. No se ejecutaron baterias ni se hicieron cambios en los repos hermanos.
+El resultado aplica a las 60 invocaciones unicas; no se ejecutaron baterias ni se hicieron cambios en los repos hermanos.
 
-## Que mide el harness y por que informa 0/65
+## Resultado de paridad
 
-La bateria registra, por caso, `php_exit`, `node_exit`, `exit_igual` y `stdout_igual`; guarda stdout, stderr y exit en artefactos. La documentacion de `modern/diff/README.md` describe captura de stdout/stderr (tope 1 MiB) y timeout de 20 s; `NORMALIZATION.md` documenta la normalizacion aplicada por `normalize.sh`. La corrida comparativa de `parity-cli.sh` no registra columnas de stderr ni efectos sobre archivos/BD: no hay base para afirmar que estos se compararon. La otra bateria del harness (`modern/diff`) compara 11 grupos de `--help`; es una superficie distinta, no equivale a las 65 invocaciones.
+La corrida original marco 0/65 porque el oraculo se ejecuto sin `TOBA_DIR`; `parity-cli.sh` corrigio esa configuracion y produjo el resultado 39/60. La igualdad considera unicamente stdout y exit.
 
-La causa inmediata del 0/65 es inequívoca en `summary.tsv`: PHP sale con 0 en todas las filas y el CLI Node sale con 2 en todas; stdout tambien difiere en todas. `PARITY.md` explica que el ejecutable Node solo presenta su uso (`versions|catalog|install-args|install-gate|parity`) y no implementa los comandos Toba invocados. No hay equivalencias CLI demostradas; scaffold/uso no cuenta como implementacion.
+Los 21 bloqueos externos son: c17,c54 (configuracion de instalacion); c25 (descarga wiki); c26 (fatal PHP phpDocumentor); c27 (rutas absolutas); c36,c38-c45 (captura truncada a 1 MiB); c48 (arbol de checkout); c51 (extension `wsf`); c52,c53,c55,c56,c57 (instancia/proyecto inexistente). **PARTIAL** describe exclusivamente el resultado del replay; no es afirmacion de compatibilidad.
 
 El denominador bruto contiene 65 ejecuciones, pero no 65 operaciones unicas: c12–c16 se repiten al final (5 duplicados de los casos c12–c16 anteriores). Hay 60 IDs distintos, antes de resolver si cada invocacion es un caso valido y reproducible. Ademas, `--help` produce exit 0 en PHP y mide interfaz/ayuda, no comportamiento funcional; las invocaciones de error/instancia pueden depender del fixture. Asi, 0/65 es un conteo correcto de igualdad de las 65 ejecuciones registradas, no una medida limpia de cobertura funcional ni del universo de operaciones Toba.
 
 ## Inventario de ejecuciones
 
-Estado: **falta** = no equivalente en el candidato (exit 2 vs PHP 0); **invalida el caso** = duplicado del denominador, no evidencia adicional. Ningun caso queda como equivalente. Orden y argumentos segun `summary.tsv`.
+Estado: **PARTIAL** = replay con 39/60 igualdades byte a byte y los casos restantes bloqueados externamente; no implica compatibilidad semantica. Identificadores y argumentos segun capturas.
 
 | ID | Operacion | Estado |
 |---|---|---|
@@ -88,8 +88,5 @@ Estado: **falta** = no equivalente en el candidato (exit 2 vs PHP 0); **invalida
 
 ## Plan priorizado
 
-1. **P0 — reproducibilidad:** con acceso Git autorizado, registrar remotes, SHA exactos, licencias y version de ambos repos; conservar el artefacto crudo asociado a cada corrida.
-2. **P0 — validez:** quitar duplicados c12–c16 o identificarlos explicitamente como repeticion de determinismo; definir denominador por operaciones unicas y clasificar fixtures/errores esperados. No borrar casos solo para elevar el porcentaje.
-3. **P0 — raiz:** implementar el despacho real de comandos en `siu-toba-node` o reconocer BLOCKED_EXTERNAL para comandos que dependan de runtime/ABI PHP o contratos no disponibles. El ejecutable de scaffold no es equivalencia.
-4. **P1 — diferencial:** repetir fixtures aislados y comparar exit, stdout, stderr y efectos pertinentes; normalizar solo valores no deterministas documentados. No afirmar efectos de BD si no se midieron por caso.
-5. **P1 — cierre:** publicar resultados por operacion y version, sin mezclar los 11 grupos de help del diferencial `modern/diff` con esta bateria de 65 ejecuciones.
+1. **P0 — desbloqueo:** solicitar instalacion autorizada Toba 3.5.2 configurada en `TOBA_DIR=/app`, configuracion de instalacion y fixtures validos de instancia/proyecto para los IDs indicados; extension `wsf`, recurso wiki descargable/acceso, entorno/dependencia `phpDocumentor` y permisos o arbol de checkout equivalente. Alternativamente, autorizacion y capturas con stdout superior a 1 MiB para c36,c38-c45.
+2. Con ese acceso, repetir los casos bloqueados y migrar BLOCKED a verificado solo con comparacion comprobable. No inferir compatibilidad Toba a partir del replay.
