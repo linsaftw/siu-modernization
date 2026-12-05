@@ -13,7 +13,7 @@ ARGS ?=
         verify-batch verify-batch-sha _verify-batch-run stop-demo restore-demo stop
 
 help:
-	@echo "make doctor            herramientas, JDK 25, disco, lock, estado del repo"
+	@echo "make doctor            herramientas Node, disco, Docker opcional, lock y estado"
 	@echo "make bootstrap         .env sintetico + npm ci del frontend (con lock)"
 	@echo "make status            rama, SHA, dirty y gates por SHA (PASS/FAIL/STALE/DIRTY/NONE)"
 	@echo "make status-json       lo mismo en JSON"

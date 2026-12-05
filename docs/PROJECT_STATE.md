@@ -1,5 +1,7 @@
 # Estado vivo del proyecto
 
+El dossier B2 consolidado está en `docs/release/DOSSIER-B2.md`; conserva límites de evidencia, compatibilidad PARTIAL y bloqueos externos.
+
 Actualizado: 2026-12-04. SHAs de las pruebas de hoy: `5a7de33` (seguridad, benchmark, UI axe), `8ea2c0e` (upgrade V601/V602). Ambos difieren; cada gate cita su propio SHA.
 
 Regla: lo que figura como `NOT_RUN`, `NO_VERIFICADO` o `PARCIAL` no esta probado. Ningun gate se declara PASS sin corrida registrada y con exit real. Detalle por gate: `docs/STATUS.md` (matriz) y `docs/EVIDENCE.md`. Node es el runtime operativo por defecto; Java es oráculo de referencia, no afirmación de compatibilidad.

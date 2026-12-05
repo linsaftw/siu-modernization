@@ -1,5 +1,7 @@
 # Estado de gates (2026-12-04)
 
+El resumen presentable B2 está en `docs/release/DOSSIER-B2.md`; no cambia los veredictos individuales ni sus SHA.
+
 Datos sinteticos. Cada veredicto cita fuente y exit. Vocabulario: `PASS` (exit 0 y conteo completo, con corrida registrada), `PARCIAL` (corrida real con fallos, alcance parcial o causa abierta), `NO_VERIFICADO` (no corrido o sin evidencia), `BLOCKED_EXTERNAL` (depende de un recurso externo al repo; ninguno quedo asi en esta pasada).
 
 ## Matriz de gates (contra el gate final, no cerrado)

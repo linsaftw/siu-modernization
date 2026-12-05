@@ -8,9 +8,23 @@ if (!url) {
 } else {
   const pool = new pg.Pool({ connectionString: url, max: 1 });
   try {
-    const migrations = await loadMigrations(new URL('../../backend-node/db/canonico/', import.meta.url).pathname);
-    await migrate(pool, migrations);
-    console.log(`Migraciones verificadas/aplicadas: ${migrations.length}`);
+    const todas = await loadMigrations(new URL('../../backend-node/db/canonico/', import.meta.url).pathname);
+    const tope = process.env.SIU_MIGRAR_HASTA;
+    let migrations = todas;
+    if (tope !== undefined && tope !== '') {
+      if (!/^\d+$/.test(tope)) {
+        console.error(`SIU_MIGRAR_HASTA debe ser un entero de version; recibido '${tope}'.`);
+        process.exitCode = 2;
+        migrations = null;
+      } else {
+        migrations = todas.filter((m) => m.version <= Number(tope));
+      }
+    }
+    if (migrations !== null) {
+      await migrate(pool, migrations);
+      const hasta = tope ? ` (hasta V${tope})` : '';
+      console.log(`Migraciones verificadas/aplicadas${hasta}: ${migrations.length} de ${todas.length}`);
+    }
   } finally {
     await pool.end();
   }
