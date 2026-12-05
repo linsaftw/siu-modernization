@@ -2,6 +2,26 @@
 
 Corte: 2026-12-03. Commits tomados de `git log` del repo (HEAD al momento de esta revisión: `e427d3d`; `941232e` y `d70d7e5` existen en el historial). Los resultados vienen de `.artifacts/` y de `backend/target/surefire-reports/`, no de corridas nuevas: esta pasada no ejecutó tests ni la demo. Cuando un campo dice "no ejecutado", es eso.
 
+## B2: lote final sobre SHA `aabc7ef` (2026-12-05)
+
+Todo sobre el mismo SHA `aabc7efb257cbe7ebe8cb5e42fc1150dbde00594`. Evidencia en `.artifacts/b2-aabc7ef/` (no versionada).
+
+| Gate | Comando | Resultado |
+|---|---|---|
+| tsc estricto | `make verify-batch RUN_ID=b2-aabc7ef` | exit 0 |
+| Vitest backend-node | idem | 110 archivos, 823/823 |
+| Vitest frontend | idem | 20 archivos, 225/225 |
+| Diferencial vs oraculo Java | idem (Node sin `ARAUCANO_*`/`LOGIN_MAX_*`, DB fresca) | 180/180 pass |
+| E2E Playwright | `playwright test --reporter=line,json,junit`, Node con `LOGIN_MAX_*=100000` y flags Araucano, DB limpia | 240/240, 0 skipped, 0 flaky, 0 unexpected (`e2e.json`, `e2e.xml`) |
+
+Cambios que explican 240 (antes 231): 9 casos nuevos de regresion del enlace de salto (360/768/1440 x 3 proyectos).
+
+- Enlace de salto: con foco ocupa su propia fila (`position: static`); a 360 px el arreglo anterior (a la derecha) seguia tapando la marca. La prueba fallaba 3/3 antes y pasa 9/9 despues.
+- La prueba G01 de foco visible dependia de `focus()` programatico; ahora llega a "Siguiente" con Tab real (54/54 en 2 repeticiones). Fallaba igual con el CSS original.
+- Migrador canonico: `flywayChecksum` validado 20/20 contra `flyway_schema_history` real del oraculo (test `tests/migrador/flyway-checksums.test.ts`).
+- Hallazgo Toba: el 0/65 del harness `siu-toba-node/scripts/parity-cli.sh` era invalido, el oraculo PHP corria sin `TOBA_DIR` y respondia "No se encuentra la carpeta de Toba" con exit 0. Corregido; capturas validas en `siu-toba-node/.artifacts/parity-cli-b2-captura-toba-dir/`. El despacho CLI Node sigue SIN portar (ver `docs/qa/TOBA-CLI-AUDIT-B2.md`).
+- Limitacion: `make doctor` marca disco 6 GB < 12 GB en `/run/media/linsaftw/SDD` (disco completo al 100% por datos ajenos a este repo).
+
 ## Corte 2026-12-04 (medido hoy, sin run ID de la pasada salvo donde se indica)
 
 Fuente de verdad de esta pasada: `docs/STATUS.md` (matriz de gates) y los reportes de `docs/qa/`. Cada cifra abajo tiene exit o fuente.
