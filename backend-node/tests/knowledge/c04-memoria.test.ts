@@ -1,16 +1,97 @@
-import { describe, it } from 'vitest';
+import pg from 'pg';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import {
+  fijarOptIn,
+  guardarMemoria,
+  recuperarMemoria,
+  type SujetoMemoria,
+} from '../../src/modules/knowledge/memoria/optin.js';
+import { prepararDbAislada, type DbAislada } from '../soporte/dbAislada.js';
 
-// C04 Memoria privada opt-in.
-// Hueco real: en src/modules/knowledge no existe el concepto de memoria de conversacion
-// con opt-in por usuario (no hay flag de activacion, ni almacenamiento de memoria de
-// conversacion, ni recuperacion condicionada al opt-in). Lo unico cercano es el scope
-// PRIVATE de acl/alcance.ts (solo OWNER del scope) sobre fragmentos y aportes de
-// conocimiento, que no es memoria opt-in. Por eso no se afirma comportamiento.
+// C04 Memoria privada opt-in sobre PostgreSQL real (V1301__knowledge_memoria_optin.sql).
+// Datos sinteticos: institucion 1/2 y usuarios 101/102/201 son ids inventados.
+
+const NOTA = 'Sintetico: prefiere resumenes de cursada en formato lista.';
+const INST_A = 1;
+const INST_B = 2;
 
 describe('C04 memoria privada opt-in', () => {
-  it.todo('sin opt-in del usuario no se guarda memoria de la conversacion (motivo: feature no implementada en knowledge/)');
-  it.todo('sin opt-in no se recupera memoria en una nueva conversacion (motivo: feature no implementada)');
-  it.todo('con opt-in activado, solo el propietario ve su memoria (motivo: feature no implementada; scope PRIVATE existe pero no es memoria opt-in)');
-  it.todo('otro usuario de la misma institucion no ve la memoria privada (motivo: feature no implementada)');
-  it.todo('usuario de otra institucion/tenant no ve la memoria privada (motivo: feature no implementada)');
+  let db: DbAislada | undefined;
+  let pool: pg.Pool;
+
+  beforeAll(async () => {
+    db = await prepararDbAislada();
+    pool = new pg.Pool({ connectionString: db.url, max: 4 });
+  });
+
+  afterAll(async () => {
+    await pool?.end();
+    await db?.cerrar();
+  });
+
+  it('sin opt-in del usuario no se guarda memoria de la conversacion', async () => {
+    const sujeto: SujetoMemoria = { institucionId: INST_A, usuarioId: 201 };
+
+    const resultado = await guardarMemoria(pool, sujeto, NOTA);
+    expect(resultado).toEqual({ ok: false, error: 'SIN_OPT_IN' });
+
+    const filas = await pool.query<{ n: string }>(
+      'SELECT count(*)::text AS n FROM kn_memoria_privada WHERE institucion_id = $1 AND usuario_id = $2',
+      [INST_A, 201],
+    );
+    expect(filas.rows[0]?.n).toBe('0');
+  });
+
+  it('sin opt-in no se recupera memoria en una nueva conversacion', async () => {
+    const sujeto: SujetoMemoria = { institucionId: INST_A, usuarioId: 202 };
+
+    await fijarOptIn(pool, sujeto, true);
+    expect(await guardarMemoria(pool, sujeto, NOTA)).toEqual({ ok: true });
+    expect(await recuperarMemoria(pool, sujeto)).toBe(NOTA);
+
+    // Al desactivar, la memoria se borra: reactivar no la devuelve.
+    await fijarOptIn(pool, sujeto, false);
+    expect(await recuperarMemoria(pool, sujeto)).toBeUndefined();
+    await fijarOptIn(pool, sujeto, true);
+    expect(await recuperarMemoria(pool, sujeto)).toBeUndefined();
+  });
+
+  it('con opt-in activado, solo el propietario ve su memoria', async () => {
+    const propietario: SujetoMemoria = { institucionId: INST_A, usuarioId: 203 };
+    const otroDeMismaInstitucion: SujetoMemoria = { institucionId: INST_A, usuarioId: 204 };
+
+    await fijarOptIn(pool, propietario, true);
+    expect(await guardarMemoria(pool, propietario, NOTA)).toEqual({ ok: true });
+
+    expect(await recuperarMemoria(pool, propietario)).toBe(NOTA);
+    expect(await recuperarMemoria(pool, otroDeMismaInstitucion)).toBeUndefined();
+  });
+
+  it('otro usuario de la misma institucion no ve la memoria privada', async () => {
+    const propietario: SujetoMemoria = { institucionId: INST_A, usuarioId: 205 };
+    const otro: SujetoMemoria = { institucionId: INST_A, usuarioId: 206 };
+    const notaOtro = 'Sintetico: otra nota propia del usuario 206.';
+
+    await fijarOptIn(pool, propietario, true);
+    await guardarMemoria(pool, propietario, NOTA);
+    // El otro usuario sin opt-in no ve nada, y con opt-in solo ve su propio contenido.
+    expect(await recuperarMemoria(pool, otro)).toBeUndefined();
+    await fijarOptIn(pool, otro, true);
+    await guardarMemoria(pool, otro, notaOtro);
+    expect(await recuperarMemoria(pool, otro)).toBe(notaOtro);
+    expect(await recuperarMemoria(pool, propietario)).toBe(NOTA);
+  });
+
+  it('usuario de otra institucion/tenant no ve la memoria privada', async () => {
+    const propietario: SujetoMemoria = { institucionId: INST_A, usuarioId: 207 };
+    // Mismo usuarioId en otra institucion: la clave compuesta lo separa.
+    const cruzado: SujetoMemoria = { institucionId: INST_B, usuarioId: 207 };
+
+    await fijarOptIn(pool, propietario, true);
+    await guardarMemoria(pool, propietario, NOTA);
+
+    expect(await recuperarMemoria(pool, cruzado)).toBeUndefined();
+    expect(await guardarMemoria(pool, cruzado, NOTA)).toEqual({ ok: false, error: 'SIN_OPT_IN' });
+    expect(await recuperarMemoria(pool, propietario)).toBe(NOTA);
+  });
 });

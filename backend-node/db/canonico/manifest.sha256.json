@@ -88,6 +88,10 @@
     "sha256": "64bdee0fd72d89d6fd44da75d9a1b524d57becd8a4ae708869816cd3734bede8"
   },
   {
+    "file": "V1301__knowledge_memoria_optin.sql",
+    "sha256": "f22552158b5d4b81f80ee9030d863412bb3f5db0e687bfca383ab8ac9b828d16"
+  },
+  {
     "file": "V1500__compat_guarani_stores.sql",
     "sha256": "b4352a003a7fa1095925b5dad09a17508113af812690fe9e89fd5d343410acf2"
   },
