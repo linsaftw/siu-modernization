@@ -1,1 +1,0 @@
-{"version":3,"file":"globalSetup.js","sourceRoot":"","sources":["../../../tests/soporte/globalSetup.ts"],"names":[],"mappings":"AAAA,OAAO,EAAE,iBAAiB,EAAkB,MAAM,gBAAgB,CAAC;AAEnE,IAAI,EAAyB,CAAC;AAE9B,oGAAoG;AACpG,MAAM,CAAC,KAAK,UAAU,KAAK;IACzB,EAAE,GAAG,MAAM,iBAAiB,EAAE,CAAC;AACjC,CAAC;AAED,MAAM,CAAC,KAAK,UAAU,QAAQ;IAC5B,MAAM,EAAE,EAAE,MAAM,EAAE,CAAC;AACrB,CAAC"}
