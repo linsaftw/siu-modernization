@@ -90,3 +90,8 @@ Estado: **PARTIAL** = replay con 39/60 igualdades byte a byte y los casos restan
 
 1. **P0 — desbloqueo:** solicitar instalacion autorizada Toba 3.5.2 configurada en `TOBA_DIR=/app`, configuracion de instalacion y fixtures validos de instancia/proyecto para los IDs indicados; extension `wsf`, recurso wiki descargable/acceso, entorno/dependencia `phpDocumentor` y permisos o arbol de checkout equivalente. Alternativamente, autorizacion y capturas con stdout superior a 1 MiB para c36,c38-c45.
 2. Con ese acceso, repetir los casos bloqueados y migrar BLOCKED a verificado solo con comparacion comprobable. No inferir compatibilidad Toba a partir del replay.
+
+## Actualizacion: recaptura c36,c38-c45 (siu-toba-node, tras b42a8b3)
+- Causa del "bucle de 1 MiB": en PHP `consola.php::dialogo_ingresar_texto` repite el prompt "Id. del Proyecto:" indefinidamente ante EOF (stdin cerrado por el harness, `</dev/null`). No era un fatal de PHP ni un limite real. Con una linea de stdin ("desarrollo") la ejecucion termina con rc 0 y 258-563 bytes.
+- Resultado: 48/60 casos respaldados por captura (replay por argv, PARTIAL: no es reimplementacion de la semantica Toba); 12 BLOCKED_EXTERNAL (c17, c25, c26, c27, c48, c51, c52, c53, c54, c55, c56, c57).
+- Paridad en vivo (PHP vs Node replay, 9 casos nuevos): exit 9/9 identico; stdout identico 5/9; en c36, c42, c43, c44 difiere SOLO la linea 4 "TIEMPO: n segundos" (reloj de pared de PHP). No se normalizo para no relajar el gate: esos 4 NO cuentan como byte a byte contra una nueva ejecucion de PHP. Cifra honesta de byte a byte exacto: 44/60; 48/60 con 4 equivalentes salvo TIEMPO.
