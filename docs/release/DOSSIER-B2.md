@@ -20,7 +20,7 @@ Este dossier consolida evidencia documental disponible; no certifica una instala
 |---|---|---|
 | API propia `/api/demo/v1` | VERIFIED para las rutas/casos cubiertos por sus pruebas, no para integración institucional | Los resultados diferenciales y E2E del corte B2 están en `docs/EVIDENCE.md`; el alcance por caso se documenta en `docs/COMPATIBILITY.md`, §4. |
 | Adaptadores REST Guaraní v1/v2 | PARTIAL | 83 operaciones implementadas con forma sintética y pruebas, pero sin baseline real ni autenticación institucional verificada (`docs/COMPATIBILITY.md`, §§1–2 y matriz B2). |
-| SIU-Toba y CLI | BLOCKED_EXTERNAL | No se afirma paridad: `docs/COMPATIBILITY.md`, §§1 y 7; el audit registra diferencias del CLI Node y límites del conteo en `docs/qa/TOBA-CLI-AUDIT-B2.md`. Requiere acceso autorizado, contratos y fixtures pertinentes. |
+| SIU-Toba y CLI | PARTIAL (solo replay; sin afirmación de compatibilidad) | El CLI comparó byte a byte stdout+exit en 39/60 casos; 21/60 siguen BLOCKED_EXTERNAL. `src/replay.ts` reproduce argv de capturas, no semántica Toba. Evidencia y solicitud externa concreta: `docs/qa/TOBA-CLI-AUDIT-B2.md`; alcance general: `docs/COMPATIBILITY.md`, §1. |
 | Araucano oficial | BLOCKED_EXTERNAL | La exportación local/provisional es PARTIAL; homologación oficial no verificada (`docs/COMPATIBILITY.md`, §3 y matriz B2). |
 | Wichi, Mapuche, Pilagá, SSO y firma/HSM | BLOCKED_EXTERNAL | Faltan contratos, fixtures, autorización o entorno institucional según cada integración (`docs/COMPATIBILITY.md`, matriz B2). No se conectó a servicios reales. |
 

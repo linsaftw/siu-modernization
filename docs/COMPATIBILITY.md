@@ -53,7 +53,8 @@ Fuente de requisito: `docs/SPEC.md` §4.1 (compat-first).
 | Fork del framework SIU-Toba (PHP) | NO IMPLEMENTADO | No hay archivos `*.php` en el repo fuera de `upstream/`. |
 | `upstream/` (clones de referencia: framework, rest, jwt-session, jwt-util, docker-php, js-app-launcher, template-proyecto-toba) | Referencia local, no versionada | `.gitignore` excluye `upstream/`. `git ls-files upstream` no devuelve nada. Se lee, no se modifica. |
 | Harness diferencial baseline vs fork | NO IMPLEMENTADO | No hay scripts ni fixtures golden de Toba. |
-| Preservación de firmas, APIs públicas, plugins, rutas, hooks, CLI | NO IMPLEMENTADO / NO VERIFICADO | Sin código fork ni pruebas de paridad. |
+| CLI Toba: replay de capturas | PARTIAL (sin afirmación de compatibilidad) | `docs/qa/TOBA-CLI-AUDIT-B2.md`: commit `b42a8b3` de `../siu-toba-node`, `packages/cli`; 39/60 comparaciones byte a byte de stdout+exit frente a PHP 3.5.2 con `TOBA_DIR=/app`. `src/replay.ts` reproduce argv de capturas; no reimplementa semántica. Los 21 restantes son BLOCKED_EXTERNAL. |
+| Preservación de firmas, APIs públicas, plugins, rutas y hooks | NO IMPLEMENTADO / NO VERIFICADO | El replay del CLI no prueba estas superficies. |
 | Licencia del framework (`licencia.txt`) | Inventariada | `docs/inventory/licencias-repos.md`. No aplicada a artefactos del repo porque no hay fork. |
 | Baseline PHP 8.1 / 8.3 | NO VERIFICADO | `docs/inventory/toba-baseline.md` describe el baseline. No se levantó ninguna imagen. |
 
