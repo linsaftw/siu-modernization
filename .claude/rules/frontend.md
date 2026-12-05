@@ -5,6 +5,8 @@ paths:
 ---
 # Reglas frontend (React + TypeScript + Vite)
 
+- No iniciar ni detener stacks Docker por test individual; coordinar el único owner y lock pesado cuando el gate lo requiera.
+- Reportar PASS solo con corrida real y evidencia asociada; no convertir resultados parciales en PASS.
 - Un directorio por modulo: `frontend/src/features/<modulo>` (acceso, admin, alumno, curricula, docente, interop, catalogo...). Rutas y shell solo los toca el coordinador.
 - Sesion y CSRF: `frontend/src/features/acceso/csrf.ts` y `sesion.tsx`. Una respuesta 401 vence la sesion y vuelve a login; no tratarla como 200 vacio.
 - Marca: "Campus Abierto Demo". Sin logos, CSS ni assets de SIU.

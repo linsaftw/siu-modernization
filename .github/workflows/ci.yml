@@ -14,21 +14,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  backend:
-    name: backend (mvn verify, Testcontainers PostgreSQL 17)
+  backend-node:
+    name: backend-node (TypeScript + Vitest)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: backend/pom.xml
-      - name: Maven verify
-        working-directory: backend
-        run: ./mvnw -B verify
+          node-version: "26"
+          cache: npm
+          cache-dependency-path: backend-node/package-lock.json
+      - name: Install and test Node backend
+        working-directory: backend-node
+        run: npm ci --no-audit --no-fund && npm test
 
   frontend:
     name: frontend (build + test)
@@ -53,7 +52,7 @@ jobs:
 
   images:
     name: compose config and image build
-    needs: [backend, frontend]
+    needs: [backend-node, frontend]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -77,4 +76,16 @@ jobs:
         run: docker compose logs --no-color --tail=300
       - name: Tear down
         if: always()
-        run: docker compose down -v --remove-orphans
+        run: docker compose down --remove-orphans
+
+  oraculo:
+    name: Java oracle (optional)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: cd backend && ./mvnw -B verify

@@ -62,9 +62,14 @@ qr() {
 
 echo "== 1. Historial Flyway de la base destino"
 HIST_EXISTE="$(q "select to_regclass('public.flyway_schema_history') is not null")"
+echo "== Preflight del esquema observado"
+q "select 'encoding=' || pg_encoding_to_char(encoding) || '; collation=' || datcollate || '; ctype=' || datctype from pg_database where datname=current_database()"
+q "show timezone"
+q "select 'extension=' || coalesce(string_agg(extname || ':' || extversion, ',' order by extname), '(ninguna)') from pg_extension"
+q "select 'tables=' || coalesce(string_agg(table_name, ',' order by table_name), '(ninguna)') from information_schema.tables where table_schema='public'"
 if [ "$HIST_EXISTE" != "t" ]; then
-  echo "no hay flyway_schema_history: base vacia o nunca migrada. No aplica este upgrade."
-  exit 0
+  echo "NO-MIGRAR: esquema desconocido; no hay flyway_schema_history."
+  exit 3
 fi
 
 FILAS_FALLIDAS="$(q "select count(*) from flyway_schema_history where success = false")"
@@ -82,6 +87,10 @@ for v in $APLICADAS; do
 done
 echo "mayor version aplicada: V$MAX_APLICADA"
 echo "versiones aplicadas: $(echo "$APLICADAS" | tr '\n' ' ')"
+if [ "$MAX_APLICADA" -eq 0 ]; then
+  echo "NO-MIGRAR: historial sin versiones reconocidas."
+  exit 3
+fi
 
 echo
 echo "== 2. Faltantes bajo la mayor version aplicada"

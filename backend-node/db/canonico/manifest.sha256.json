@@ -1,0 +1,98 @@
+[
+  {
+    "file": "V100__acceso_esquema.sql",
+    "sha256": "72e6a3f43e43bd21f8d45eeb6fe4a7b746a71c78ed6446655504bbd601894a29"
+  },
+  {
+    "file": "V200__catalogo_curriculas.sql",
+    "sha256": "510c878914535b14cc91205309c48d56f69563372ea0d28aa9d7e80c49e517a3"
+  },
+  {
+    "file": "V201__catalogo_correlatividades.sql",
+    "sha256": "a2fdee774ccda741acd9dde090767fc5fff62678e5b0932e0abe12e0822c68e6"
+  },
+  {
+    "file": "V202__catalogo_oferta.sql",
+    "sha256": "7e6289ba598ecaad060816af3925e261ee5eb78bc265873cef00d6ea197f5d15"
+  },
+  {
+    "file": "V203__catalogo_certificados.sql",
+    "sha256": "c7c5e276913d1a2644b69e01cc5e859b79020dfc604512a1b8cdd5dd2b139dac"
+  },
+  {
+    "file": "V204__catalogo_comision_docente.sql",
+    "sha256": "86c475cdd243642e0e8c35a2ae6ee011f73360f87f8e8cf94a513bd1ad2dc0f2"
+  },
+  {
+    "file": "V300__preinscripcion_borrador.sql",
+    "sha256": "0118561285fd3ad6c3d4ea05a22d3700bc91ced567bc6055c14810c956f5dc8a"
+  },
+  {
+    "file": "V400__inscripcion_esquema.sql",
+    "sha256": "36838e2657e86d682b3676b2abedddf66375f1ab183c4171ed2eef44c0c3f636"
+  },
+  {
+    "file": "V401__inscripcion_auditoria_inmutable.sql",
+    "sha256": "aa0eb689e8ee1823d76af32ab776b362d779e9a3176faf0d941a18ce4a6ca58d"
+  },
+  {
+    "file": "V402__inscripcion_carrera_recibo_numero.sql",
+    "sha256": "4c927690da88fe28b66d9edcd551e440f09d5f9735358f8e9833486ebdc7aa05"
+  },
+  {
+    "file": "V500__notas_actas.sql",
+    "sha256": "e0e9b1c6aa8e269facaa3b426d80e7b8eb72a2f7801cd6b66cc745ab22df5b58"
+  },
+  {
+    "file": "V600__araucano_catalogos_exportacion.sql",
+    "sha256": "7317912d67a7b66d2f22d001f5494c502c12f5809da09c4f185dd25530e251ab"
+  },
+  {
+    "file": "V601__araucano_tenant_sesion.sql",
+    "sha256": "e674829ca065505eff7c26d929ee71436e070b4790861bc340977f1fd71cecd0"
+  },
+  {
+    "file": "V602__araucano_catalogos_tenant.sql",
+    "sha256": "823431d45d798200b5fa480dcccd224f5dce7d37fd8606b088e2dbc8e59a1322"
+  },
+  {
+    "file": "V700__interop_base.sql",
+    "sha256": "20ecc6bdf56189eae0aade533db41f16a229cc4d303b2a0342219cfcf2871612"
+  },
+  {
+    "file": "V800__tablero_schema.sql",
+    "sha256": "d01c85c52cdc375c06aa9768cc1137a8a59a8b8f6f4d7553795acdc6cfb898f8"
+  },
+  {
+    "file": "V900__simulador_esquema.sql",
+    "sha256": "6c91b07666608c4d3ba3d53b484bf655edda36c0575ba38feb444047b133e4d7"
+  },
+  {
+    "file": "V1000__pagos_sandbox_esquema.sql",
+    "sha256": "40844c533c18cf93b42d04b507f0c48ed7c0484583057627e48c795a3fc84c34"
+  },
+  {
+    "file": "V1001__pagos_cuentas_contables.sql",
+    "sha256": "5691f203de774f15c08391a63320c34106b3e830c2d94690e578ec72d41aa806"
+  },
+  {
+    "file": "V1100__tickets_pipeline.sql",
+    "sha256": "979db01a4db9e0304d220c946a29c20c74a17013438f17571aa62b6776911285"
+  },
+  {
+    "file": "V1200__planning_esquema.sql",
+    "sha256": "382dedd9ea24dbf161bd093db12b7bf552fe72ac92de54b1e1d225e33627da89"
+  },
+  {
+    "file": "V1300__knowledge_esquema.sql",
+    "sha256": "64bdee0fd72d89d6fd44da75d9a1b524d57becd8a4ae708869816cd3734bede8"
+  },
+  {
+    "file": "V1500__compat_guarani_stores.sql",
+    "sha256": "b4352a003a7fa1095925b5dad09a17508113af812690fe9e89fd5d343410acf2"
+  },
+  {
+    "file": "V1510__compat_cursos_semilla.sql",
+    "sha256": "692fcf6e34e259dcf5022f455099c3b709519a0bdf6d748fd63655c20d9e0359"
+  }
+]

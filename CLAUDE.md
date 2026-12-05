@@ -34,6 +34,7 @@ Ademas: compatibilidad drop-in con Toba (repo hermano `../siu-toba-modern`). Idi
 - Java y PHP salen del runtime principal solo cuando la equivalencia funcional este verificada. Quedan como perfiles opcionales de compatibilidad y referencia.
 - Bun, Rust o Go: solo con benchmark reproducible de compatibilidad, rendimiento o RAM que muestre ventaja real. Hasta entonces, Node.
 - Inferencia: ARK AI (`https://ai.arkflame.com`) por env, con timeout, cancelacion, backoff y concurrencia acotada. Nada de modelos locales. Es proveedor de la app, no reemplaza a los subagentes de Claude.
+- Node.js es el runtime operativo por defecto; Java queda como oraculo de referencia congelado, no como runtime alternativo activo.
 - Sin limite fijo de RAM. Sin tope fijo de subagentes (ni 3, 5, 10, 20 o 50): lanzar tantos como tareas independientes existan, con colas dinamicas si el proveedor limita. Un agente no es una compilacion ni un contenedor.
 - Un `verify-batch` por SHA: integrar todos los cambios primero, correr el batch una vez por SHA (`make verify-batch`), corregir por cluster y repetir el batch final. No compilar ni testear por cada modificacion. No Docker para unit tests que corran directo.
 - Un heavy owner, un flock global. Sin `down`, `volume rm` ni `prune` por test. Reutilizar contenedores, dependencias, imagenes y caches.
@@ -85,6 +86,7 @@ Ademas: compatibilidad drop-in con Toba (repo hermano `../siu-toba-modern`). Idi
 - Agentes: `.claude/agents/` (compat, ui, integration, qa). Skills: `.claude/skills/siu-*`.
 
 ## Gates y lote de integracion (2026-12-04)
+- Operacion e instalacion: seguir `docs/runbook/RUNBOOK.md`; Docker pesado tiene un owner y un lock global. No ejecutar ciclos `up`/`down` por prueba ni limpieza global.
 - Estado real por gate: `docs/STATUS.md`. Estado vivo: `docs/PROJECT_STATE.md`. Nada es PASS sin corrida con exit real.
 - Lote: `make verify-batch [RUN_ID=<id>] [E2E=1]`: tsc, Vitest backend-node y frontend, diferencial; un flock (`HEAVY_LOCK`), evidencia en `.artifacts/<RUN_ID>/resumen.json`. E2E=1 suma `verify-e2e` (requiere docker).
 - Diferencial: exportar `SIU_QA_ORACLE`, `SIU_QA_NODE`, `SIU_QA_CREDENCIALES`; sin ellas el paso queda FAIL.

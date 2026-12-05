@@ -7,6 +7,8 @@ paths:
   - "scripts/dev.sh"
 ---
 # Compatibilidad Toba y Guarani (drop-in)
+- No declarar compatibilidad real por analogía o por forma del API: identificar producto/versión y exigir contrato/prueba autorizados; si faltan, registrar BLOCKED_EXTERNAL con la evidencia faltante.
+- No inventar endpoints ni contratos; mantener separado el namespace propio `/api/demo/v1` del adaptador de compatibilidad.
 
 - Compat primero (ADR 0005): la demo no reemplaza Toba. Toba y Guarani son la fuente de verdad del comportamiento legacy.
 - Los endpoints `/rest/v1` y `/rest/v2` solo existen como adaptadores de compat. La API propia va en `/api/demo/v1`.

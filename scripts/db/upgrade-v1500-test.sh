@@ -6,7 +6,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 ORIGEN="${ORIGEN:-siu_diff_java}"; D="upg_v1500_$$"
 psqlc() { docker exec -i siu-test-pg psql -U siu_test -q -v ON_ERROR_STOP=1 "$@"; }
-trap 'psqlc -d postgres -c "DROP DATABASE IF EXISTS $D WITH (FORCE)" >/dev/null 2>&1 || true' EXIT
+source "$ROOT/scripts/lib/seguro.sh"
+trap 'soltar_db_propia "$D" docker exec -i siu-test-pg psql -U siu_test -q' EXIT
 psqlc -d postgres -c "CREATE DATABASE $D"
 docker exec siu-test-pg bash -c "pg_dump -U siu_test $ORIGEN | psql -U siu_test -q -d $D" >/dev/null 2>&1
 # conteo exacto (no estadistico) de las tablas ajenas a compat_*

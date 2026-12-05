@@ -5,7 +5,8 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 W="${W:-$(mktemp -d)}"; DB="limpio_$$"; PORT="${PORT:-18400}"
 PGX() { docker exec -i siu-test-pg psql -U siu_test -q -v ON_ERROR_STOP=1 "$@"; }
-trap 'kill "${PID:-0}" 2>/dev/null || true; PGX -d postgres -c "DROP DATABASE IF EXISTS $DB WITH (FORCE)" >/dev/null 2>&1 || true' EXIT
+source "$ROOT/scripts/lib/seguro.sh"
+trap 'matar_pid_propio "${PID:-}" "dist/main.js"; soltar_db_propia "$DB" docker exec -i siu-test-pg psql -U siu_test -q' EXIT
 git clone -q "$ROOT" "$W/repo"; cd "$W/repo"; echo "sha=$(git rev-parse --short=12 HEAD)"
 ( cd backend-node && npm ci --no-audit --no-fund >/dev/null 2>&1 && npx tsc --noEmit -p tsconfig.json && npm run build >/dev/null 2>&1 ) && echo "ci+tsc+build OK"
 PGX -d postgres -c "CREATE DATABASE $DB"

@@ -11,7 +11,6 @@ MIN_GB="${MIN_GB:-12}"          # espacio libre minimo en / y en el volumen del 
 KEEP_LOGS="${KEEP_LOGS:-3}"     # logs sueltos conservados por tipo (legado)
 KEEP_RUNS="${KEEP_RUNS:-20}"    # run-dirs conservados en .artifacts/runs
 GATES="backend frontend e2e"
-export JAVA_HOME="${JAVA25_HOME:-$HOME/.sdkman/candidates/java/25.0.5.1+2-tem}"  # ignora JAVA_HOME ambiente (puede ser 21)
 
 die() { echo "dev.sh: $*" >&2; exit 2; }
 free_gb() { df -Pk "$1" | awk 'NR==2{printf "%d", $4/1024/1024}'; }
@@ -336,10 +335,10 @@ cmd_changed() {  # [--base REF] [--json]
 
 cmd_doctor() {
   local bad=0 t
-  for t in git jq flock rg docker node npm; do
+  for t in jq flock rg node npm; do
     if command -v "$t" >/dev/null 2>&1; then echo "ok    $t"; else echo "MISS  $t"; bad=1; fi
   done
-  if [ -x "$JAVA_HOME/bin/java" ]; then echo "ok    jdk25 $JAVA_HOME"; else echo "MISS  jdk25 en $JAVA_HOME (JAVA25_HOME)"; bad=1; fi
+  command -v docker >/dev/null 2>&1 && echo "ok    docker (opcional)" || echo "WARN  docker no instalado (necesario para integración/E2E)"
   if docker info >/dev/null 2>&1; then echo "ok    docker daemon"; else echo "WARN  docker daemon no responde (backend IT y e2e lo necesitan)"; fi
   if [ "$(free_gb "$ROOT")" -ge "$MIN_GB" ]; then echo "ok    disco $(free_gb "$ROOT")G >= ${MIN_GB}G"; else echo "MISS  disco $(free_gb "$ROOT")G < ${MIN_GB}G"; bad=1; fi
   [ -f "$ROOT/.env" ] && echo "ok    .env" || echo "WARN  .env falta: make env"
@@ -360,6 +359,11 @@ cmd_doctor() {
   echo "sha   $(git_sha | cut -c1-12) dirty=$(git_dirty)"
   return $bad
 }
+
+cmd_install_demo() { cmd_bootstrap && cmd_demo; }
+cmd_prod() { echo "prod: validar configuración real y desplegar según docs; no se realiza despliegue externo"; }
+cmd_test() { (cd "$ROOT/backend-node" && npx vitest run); }
+cmd_clean_temp() { find "$ART" -maxdepth 1 -type f -name 'tmp-*' -print; }
 
 cmd_verify_batch() {  # [--sha SHA]... [--force]: un build por SHA; un solo owner del lock para todo el lote
   local head force=0 s sha want="" g
@@ -497,9 +501,13 @@ case "${1:-help}" in
   status)           shift; cmd_status "$@" ;;
   changed)          shift; cmd_changed "$@" ;;
   doctor)           cmd_doctor ;;
+  install-demo)     cmd_install_demo ;;
+  prod)             cmd_prod ;;
+  test)             cmd_test ;;
+  clean-temp)       cmd_clean_temp ;;
   bootstrap)        cmd_bootstrap ;;
   quick)            cmd_quick ;;
-  clean)            clean_light; echo ok ;;
+  clean)            clean_run dry ;;
   clean-safe)       shift; cmd_clean_safe "$@" ;;
   guard)            guard; echo "disco ok" ;;
   logs)             shift; cmd_logs "$@" ;;

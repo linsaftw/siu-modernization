@@ -24,6 +24,26 @@ Corte: 2026-12-03. Referencia de código: `HEAD` = `941232e`, más cambios sin c
 
 Último resultado de E2E: **fallido**. Ver la sección 6 y `docs/EVIDENCE.md`.
 
+## Matriz B2 por producto y versión
+
+Estados según evidencia disponible en este repositorio; una prueba del adaptador sintético no demuestra interoperabilidad con una instalación oficial. `BLOCKED_EXTERNAL` identifica el insumo autorizado exacto que falta.
+
+| Producto / versión | Operación | Esquema / contrato | Auth | Personalización | Evidencia | Estado |
+|---|---|---|---|---|---|---|
+| SIU-Toba 3.4.3 | ABI, CLI, rutas, hooks, persistencia | No hay contrato/fixture de esta versión incorporado | No verificada | No verificada | `docs/compatibility/matrix.yml`; `docs/inventory/toba-baseline.md`; no existe prueba Toba en `backend/src/test` | BLOCKED_EXTERNAL — solicitar acceso autorizado al código/licencia de Toba 3.4.3, contratos ABI/CLI y una copia anonimizada con configuración/extensiones para pruebas diferenciales. |
+| SIU-Toba 3.5.2 | ABI, CLI, rutas, hooks, persistencia | No hay contrato/fixture de esta versión incorporado | No verificada | No verificada | `docs/compatibility/matrix.yml`; `docs/inventory/toba-baseline.md`; no existe prueba Toba en `backend/src/test` | BLOCKED_EXTERNAL — solicitar acceso autorizado al código/licencia de Toba 3.5.2, contratos ABI/CLI y una copia anonimizada con configuración/extensiones para pruebas diferenciales. |
+| Guaraní REST v1 (39 operaciones) | Adaptador de compatibilidad; todas las rutas del spec tienen implementación sintética | Forma basada en `docs/inventory/specs/guarani_v1.json`; modelos no validados campo por campo | No verificada; auth no declarada por el spec no prueba auth de instalación | No probada | `docs/COMPATIBILITY.md` §2; `docs/inventory/contratos-api.md`; run compat `20261204T154444Z-2457696-compat` (20 tests PASS) | PARTIAL |
+| Guaraní REST v2 (44 operaciones) | Adaptador de compatibilidad; incluye las 39 de v1 y 5 operaciones sólo v2 | Forma basada en `docs/inventory/specs/guarani_v2.json`; modelos no validados campo por campo | No verificada | No probada | `docs/COMPATIBILITY.md` §2; `docs/inventory/contratos-api.md`; run compat `20261204T154444Z-2457696-compat` (20 tests PASS) | PARTIAL |
+| Araucano, layout exportado | Exportación sintética de archivos 0, 1, 2, 3 y 13 | Layout local/provisional; no equivale al layout oficial | No aplica/verificada | No probada | `docs/COMPATIBILITY.md` §3 | PARTIAL |
+| Araucano oficial | Importación/exportación homologada | Especificación oficial y fixtures autorizados ausentes | No verificada | No verificada | `docs/COMPATIBILITY.md` §3 | BLOCKED_EXTERNAL — solicitar especificación/versionado oficial, ejemplos sintéticos autorizados y acceso a entorno de homologación/API/DB que corresponda. |
+| Wichi | Agregados | No hay contrato del producto | No verificada | No verificada | `docs/COMPATIBILITY.md` §5: tablero W02 propio, sin comparación de capacidades | BLOCKED_EXTERNAL — solicitar contrato de integración/versionado, esquema de agregados y API o copia anonimizada de DB con autorización para validación. |
+| Mapuche | Cargos | Sólo fuente sintética `FuenteOrigen.MAPUCHE` (`CARGO`) | No verificada | No verificada | `docs/COMPATIBILITY.md` §5 | BLOCKED_EXTERNAL — solicitar contrato/versionado de cargos, API o esquema DB y copia anonimizada autorizada para pruebas. |
+| Pilagá | Movimientos financieros | Sólo fuente sintética `FuenteOrigen.PILAGA` (`MOVIMIENTO_FINANCIERO`) | No verificada | No verificada | `docs/COMPATIBILITY.md` §5 | BLOCKED_EXTERNAL — solicitar contrato/versionado, esquema/API de movimientos y fixtures o copia anonimizada autorizada; sin transacciones financieras reales. |
+| Firma electrónica / HSM | Firma y validación de documentos | Sin contrato, perfil criptográfico ni interfaz HSM verificados | Credenciales/certificados no disponibles | No probada | `docs/UNIVERSIDADES_2027_B2_PLAN.md` §3.4 y §6; no se aporta evidencia de integración en `docs/COMPATIBILITY.md` | BLOCKED_EXTERNAL — solicitar contrato/API del proveedor, perfil de firma, certificados de prueba, licencia y HSM/sandbox autorizado. |
+| SSO institucional (SAML/OIDC) | Inicio/cierre de sesión federado | Sin metadata ni contrato institucional | No implementado; sólo autenticación local de demo | No probada | `docs/COMPATIBILITY.md` §5: SSO OIDC/SAML no implementado | BLOCKED_EXTERNAL — solicitar metadata/contrato del IdP, protocolo y claims/scopes acordados, credenciales de prueba y entorno autorizado. |
+
+La API Guaraní sintética no es un cliente hacia una instalación real. Ninguna fila `BLOCKED_EXTERNAL` debe interpretarse como compatibilidad probada ni habilita conexión a producción.
+
 ## 1. Compatibilidad con Guaraní y el framework Toba (fork)
 
 Fuente de requisito: `docs/SPEC.md` §4.1 (compat-first).

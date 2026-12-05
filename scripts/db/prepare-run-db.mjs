@@ -34,7 +34,7 @@ if (modo === 'create') {
   chmodSync(arg, 0o600);
   process.stdout.write(`${base.nombre}\n`);
 } else if (modo === 'drop') {
-  if (arg === undefined || !/^siu_[a-z0-9_]+$/.test(arg)) throw new Error('nombre de base invalido');
+  if (arg === undefined || !/^siu_[a-z0-9]{0,24}_[0-9a-f]{8}$/.test(arg)) throw new Error('nombre de base invalido');
   const cli = new pg.Client({ connectionString: admin });
   await cli.connect();
   try {

@@ -8,6 +8,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+source "$ROOT/scripts/lib/seguro.sh"
 SCRATCH="${SCRATCH:-/tmp/claude-1000/s/177901989971/scratchpad}"
 ACCION="${1:?up|rebuild|cmp|down}"; ID="${2:?id}"; PUERTO="${3:?puerto}"
 DB="dif_${ID//-/_}"
@@ -49,9 +50,9 @@ case "$ACCION" in
     fi
     echo "report=$R" ;;
   down)
-    if [[ -f "$PID_FILE" ]]; then kill "$(cat "$PID_FILE")" 2>/dev/null || true; rm -f "$PID_FILE"; fi
+    if [[ -f "$PID_FILE" ]]; then matar_pid_propio "$(cat "$PID_FILE")" "dist-$ID"; rm -f "$PID_FILE"; fi
     rm -rf "$ROOT/backend-node/dist-$ID"
-    "${PG[@]}" -d postgres -c "DROP DATABASE IF EXISTS $DB WITH (FORCE)" >/dev/null || true
+    soltar_db_propia "$DB" "${PG[@]}"
     echo "nodo $ID bajado" ;;
   *) echo "accion desconocida" >&2; exit 2 ;;
 esac

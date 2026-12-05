@@ -2,14 +2,14 @@
 
 Actualizado: 2026-12-04. SHAs de las pruebas de hoy: `5a7de33` (seguridad, benchmark, UI axe), `8ea2c0e` (upgrade V601/V602). Ambos difieren; cada gate cita su propio SHA.
 
-Regla: lo que figura como `NOT_RUN`, `NO_VERIFICADO` o `PARCIAL` no esta probado. Ningun gate se declara PASS sin corrida registrada y con exit real. Detalle por gate: `docs/STATUS.md` (matriz) y `docs/EVIDENCE.md`.
+Regla: lo que figura como `NOT_RUN`, `NO_VERIFICADO` o `PARCIAL` no esta probado. Ningun gate se declara PASS sin corrida registrada y con exit real. Detalle por gate: `docs/STATUS.md` (matriz) y `docs/EVIDENCE.md`. Node es el runtime operativo por defecto; Java es oráculo de referencia, no afirmación de compatibilidad.
 
 ## Fases
 
 | Fase | Descripcion | Estado |
 |---|---|---|
 | A | Consolidar backend Java (oraculo) y su tag baseline `baseline-java-b1v1` | En curso. Oraculo vivo en http://127.0.0.1:18090 |
-| B | Backend Node (Node 26 LTS objetivo, Fastify v5, TypeScript estricto, pg) por modulo | Parcial. `tsc` 0 errores; Vitest backend-node 611/611. Diferencial 176 pass / 4 diff / 0 gap: no cerrado (4 diferencias abiertas). Runtime por defecto NO cambiado |
+| B | Backend Node (Node 26 LTS objetivo, Fastify v5, TypeScript estricto, pg) por modulo | Parcial. `tsc` 0 errores; Vitest backend-node 611/611. Diferencial 176 pass / 4 diff / 0 gap: no cerrado (4 diferencias abiertas). Runtime operativo por defecto |
 | U | Upgrade Flyway y arquitectura ultraligera | Upgrade V601/V602 bajo V1100: `SIN_PERDIDA` con rollback U1501 (`docs/qa/UPGRADE-V601-2026-12-04.md`). V204/V402 no cubiertos en esta pasada. RAM y tiempo: NO MEDIDOS comparativamente |
 | C | Frontend y UI sobre la API propia | Axe 360/768/1440: 24/24 sin sesion. Rutas autenticadas NO VERIFICADAS (`docs/qa/UI-AXE-2026-12-04.md`) |
 | D | Compatibilidad Toba/Guarani y pruebas diferenciales | Diferencial Node vs oraculo Java operativo (176/4/0). Fork Toba: no existe en el repo. Paridad Toba NO afirmada |
@@ -68,6 +68,13 @@ Regla: lo que figura como `NOT_RUN`, `NO_VERIFICADO` o `PARCIAL` no esta probado
 - `make verify-batch [RUN_ID=<id>] [E2E=1]`: tsc, Vitest backend-node y frontend, diferencial; e2e con E2E=1
 - `make verify-batch-sha [ARGS=--sha SHA]`: el lote por SHA de antes
 - `make verify-backend|verify-frontend|verify-e2e|compat|baseline`
+- Operación y límites de Docker/backup/restore: [docs/runbook/RUNBOOK.md](runbook/RUNBOOK.md).
+
+## Trabajo documental B2
+
+- Alcance: runbook y reglas operativas; archivos modificados sin alterar estado de gates.
+- Evidencia de esta edición: `git diff --check` (ver resumen de unidad); no se ejecutaron gates ni pruebas de runtime.
+- Pendiente: reconciliar los resultados de gates solo con corridas nuevas y asociar sus artefactos; el checkout compartido sigue sujeto a otros workflows.
 - Pesado solo con flock (`/run/media/linsaftw/SDD/work/siu-heavy.lock`).
 
 ## Referencias

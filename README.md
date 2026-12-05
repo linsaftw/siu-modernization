@@ -40,6 +40,8 @@ Módulos del backend (un paquete por dominio):
 
 ## Puesta en marcha
 
+La operación disponible y sus límites están documentados en [docs/runbook/RUNBOOK.md](docs/runbook/RUNBOOK.md). El backend Node es el runtime operativo por defecto; Java queda como oráculo de referencia y no implica compatibilidad validada. Gates y resultados vigentes: [docs/PROJECT_STATE.md](docs/PROJECT_STATE.md) y [docs/STATUS.md](docs/STATUS.md).
+
 Quickstart (probado en esta pasada, HEAD `93d5b96`):
 
 ```sh

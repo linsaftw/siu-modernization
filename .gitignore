@@ -4,6 +4,8 @@ node_modules/
 target/
 frontend/node_modules/
 frontend/dist/
+backend-node/dist/
+backend-node/dist-*/
 .claude/worktrees/
 .claude/settings.local.json
 .claude/*.local.*

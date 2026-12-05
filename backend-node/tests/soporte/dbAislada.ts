@@ -16,10 +16,8 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
 const RAIZ_BACKEND_NODE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
-const RAIZ_REPO = path.resolve(RAIZ_BACKEND_NODE, '..');
 const DIRS_MIGRACIONES = [
-  path.join(RAIZ_REPO, 'backend', 'src', 'main', 'resources', 'db', 'migration'),
-  path.join(RAIZ_BACKEND_NODE, 'db', 'migrations'),
+  path.join(RAIZ_BACKEND_NODE, 'db', 'canonico'),
 ];
 
 export interface DbAislada {

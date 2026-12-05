@@ -1,4 +1,3 @@
-export JAVA_HOME ?= $(HOME)/.sdkman/candidates/java/25.0.5.1+2-tem
 COMPOSE ?= docker compose
 DEMO_COMPOSE_FILES ?=
 export DEMO_COMPOSE_FILES
@@ -11,7 +10,7 @@ ARGS ?=
 .DEFAULT_GOAL := help
 .PHONY: help doctor bootstrap env status status-json changed quick verify verify-backend verify-frontend verify-e2e \
         compat baseline benchmark checkpoint logs demo demo-urls demo-down seed compose-config reset-demo \
-        verify-batch verify-batch-sha _verify-batch-run stop-demo restore-demo
+        verify-batch verify-batch-sha _verify-batch-run stop-demo restore-demo stop
 
 help:
 	@echo "make doctor            herramientas, JDK 25, disco, lock, estado del repo"
@@ -41,6 +40,39 @@ help:
 
 doctor:
 	@$(DEV) doctor
+
+install-demo: env
+	@$(DEV) install-demo
+
+start:
+	@$(DEV) demo
+
+prod:
+	@$(DEV) prod
+
+test:
+	@$(DEV) test
+
+bench:
+	@$(DEV) benchmark
+
+backup-demo:
+	@scripts/db/backup.sh
+
+upgrade-preflight:
+	@node scripts/db/upgrade-qa-v601.mjs --preflight
+
+clean:
+	@$(DEV) clean
+
+clean-temp:
+	@$(DEV) clean-temp
+
+evidence:
+	@scripts/evidence.sh
+
+restore-demo:
+	@scripts/db/restore.sh $(ARGS)
 
 bootstrap: env
 	@$(DEV) bootstrap
@@ -98,14 +130,7 @@ verify-batch-sha: env compose-config
 stop-demo:
 	@$(DEV) demo-down
 
-# Verifica un snapshot sintetico (SNAPSHOT=<dir con sha256sums.txt>) antes de cualquier carga.
-# La carga real a la BD todavia no esta implementada: el target falla despues de verificar.
-restore-demo: env
-	@test -n "$(SNAPSHOT)" || (echo "uso: make restore-demo SNAPSHOT=<run-dir-sintetico> CONFIRM=yes"; exit 2)
-	@test "$(CONFIRM)" = "yes" || (echo "refusing: set CONFIRM=yes (la restauracion sera destructiva sobre la BD demo)"; exit 2)
-	@scripts/evidence/run.sh verify "$(SNAPSHOT)" || exit 1
-	@jq -e '.kind == "snapshot" and .synthetic == true' "$(SNAPSHOT)/manifest.json" >/dev/null || (echo "refusing: el snapshot no esta marcado sintetico"; exit 1)
-	@echo "restore-demo: hashes OK; carga a la BD demo NO implementada aun (ver docs/swarm/infra-requests.md)"; exit 3
+stop: stop-demo
 
 verify: env compose-config
 	@$(DEV) verify || { echo "make verify: FALLO (ver resumen arriba)"; exit 1; }

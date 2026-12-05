@@ -3,6 +3,9 @@ paths:
   - "backend/**"
 ---
 # Reglas backend (Java 25, Spring Boot 4.0.10)
+- Java es referencia/oráculo, no el runtime activo por defecto. No asumir equivalencia funcional por compilación.
+- Migraciones nuevas deben cumplir el rango, tener rollback y prueba de integración con PostgreSQL; no editar migraciones ya aplicadas.
+- Suites pesadas y Docker: un owner/lock global; sin ciclos de `up`/`down` por test ni limpieza global.
 
 - Paquete por modulo: `backend/src/main/java/ar/linsaftw/demo/<modulo>/`. Codigo compartido solo en `comun/` y solo el coordinador lo cambia.
 - Migracion nueva: `backend/src/main/resources/db/migration/V<rango>__<modulo>_<tema>.sql` y su `U<rango>__...sql` en `db/rollback/`. Rango segun CLAUDE.md.

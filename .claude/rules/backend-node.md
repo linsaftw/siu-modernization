@@ -3,6 +3,8 @@ paths:
   - "backend-node/**"
 ---
 # Reglas backend Node (Node 26 LTS, Fastify v5, pg, Vitest)
+- Node es el runtime activo por defecto. Java queda como oráculo de referencia; no afirmar paridad ni compatibilidad sin evidencia del gate aplicable.
+- Tareas Docker pesadas requieren un único owner y lock global. No reciclar el stack por prueba ni usar prune/limpieza global.
 
 - TypeScript estricto: `strict`, `noUncheckedIndexedAccess` y `exactOptionalPropertyTypes` (ver `backend-node/tsconfig.json`). No bajar estas opciones ni usar `any` sin justificarlo en el PR.
 - Paquete por modulo: `backend-node/src/modules/<modulo>/`. Codigo compartido solo en un directorio comun, y solo el coordinador lo cambia.
@@ -20,4 +22,5 @@ paths:
 - Tests: Vitest contra PostgreSQL 17 compartido; cada run crea su base aislada y la borra al terminar. Sin H2 ni mocks de la base para reglas de cupos o idempotencia.
 - Migraciones: mismos archivos `V<rango>__...sql` y `U<rango>__...sql` que Java, por rango de modulo (CLAUDE.md).
 - Verificar: solo en batch por SHA (`make verify-batch`). No ejecutar `vitest` completo por cada cambio; si hace falta un filtro, usar el filtro del archivo tocado.
+- No registrar resultados como PASS sin corrida, exit real, SHA y evidencia asociada; ver `docs/PROJECT_STATE.md`.
 - Dependencias: no tocar `package.json` ni `package-lock.json`; pedirlas en `docs/swarm/deps-requests.md`.
