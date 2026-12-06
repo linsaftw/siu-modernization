@@ -401,3 +401,12 @@ Evidencia: `.artifacts/b2-d51c368/` (resumen.json PASS).
 Pendiente (no PASS): [ACTUALIZADO 2026-12-05: REST Toba real 26/26 y CLI 60/60 con entorno completo, ver secciones posteriores] -50% tiempo sin demostrar, B05 sin definicion del usuario.
 
 Nota: comparativa acotada Java vs Node de 2026-12-05 (RAM -74% a -82%; latencia p50 -19% a -35%; verificacion no comparable): ver docs/perf/COMPARATIVA-JAVA-NODE.md.
+
+### PARIDAD-100: lote FINAL sobre SHA a3f703c (2026-12-05)
+Evidencia: `.artifacts/b2-a3f703c/` (resumen.json PASS; e2e.json/e2e.xml).
+- tsc exit 0; vitest backend 130 archivos / 968 tests; vitest frontend 20 / 225.
+- Diferencial vs oraculo Java (Node sin ARAUCANO_*/LOGIN_MAX_*): 202 casos (180 rutas base + 22 variantes), 0 diff, 0 gap, 0 sin_fixture.
+- E2E Playwright: 267/267, 0 omitidos, 0 flaky (incluye rutas-axe 360/768/1440).
+- Repos hermanos: siu-toba-node 2f73002 (CLI 60/60 con entorno completo; 48 handlers puros + 12 de entorno), siu-toba-modern 7216f341e (REST Toba 3.5.2 real 26/26, corrida 20261205T131123).
+- Rendimiento: docs/perf/COMPARATIVA-JAVA-NODE.md (RAM -74% a -82% RSS; latencia p50 -19% a -35%, p95 sin ventaja; verificacion no comparable).
+No PASS / abiertos: B05 (definicion de "reinicio" pendiente del usuario); -50% de tiempo de verificacion no demostrado; REST Toba solo 26 contratos; 12 comandos CLI requieren entorno (SIU_PAR_APP + PG; c26 invoca phpDocumentor real); linea 'Error Inesperado' del REST portada de la fuente sin captura; validador OpenAPI pedido (docs/swarm/deps-requests.md); C06 costo estimado, no medido del proveedor; .artifacts de siu-toba-modern con 17 archivos root (docs/swarm/infra-requests.md); host con Node 24.16, objetivo 26 sin verificar.
