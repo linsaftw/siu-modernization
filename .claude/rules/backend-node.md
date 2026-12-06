@@ -2,7 +2,8 @@
 paths:
   - "backend-node/**"
 ---
-# Reglas backend Node (Node 26 LTS, Fastify v5, pg, Vitest)
+# Reglas backend Node (objetivo Node 26 LTS, Fastify v5, pg, Vitest)
+- Objetivo: Node 26 LTS (imagen Docker fijada a 26.14.0 en `backend-node/Dockerfile`). El host de esta sesion tiene Node 24.16.0: no es evidencia de 26; verificar en el contenedor.
 - Node es el runtime activo por defecto. Java queda como oráculo de referencia; no afirmar paridad ni compatibilidad sin evidencia del gate aplicable.
 - Tareas Docker pesadas requieren un único owner y lock global. No reciclar el stack por prueba ni usar prune/limpieza global.
 

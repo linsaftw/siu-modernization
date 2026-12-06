@@ -1,91 +1,74 @@
 # Estado vivo del proyecto
 
-El dossier B2 consolidado está en `docs/release/DOSSIER-B2.md`; conserva límites de evidencia, compatibilidad PARTIAL y bloqueos externos.
+Actualizado: 2026-12-05. HEAD del repo al cerrar: `9aa9323` (el SHA final lo fija el `verify-batch`). Hermanos: `siu-toba-node` 2f73002, `siu-toba-modern` 7216f341e.
 
-Actualizado: 2026-12-04. SHAs de las pruebas de hoy: `5a7de33` (seguridad, benchmark, UI axe), `8ea2c0e` (upgrade V601/V602). Ambos difieren; cada gate cita su propio SHA.
-
-Regla: lo que figura como `NOT_RUN`, `NO_VERIFICADO` o `PARCIAL` no esta probado. Ningun gate se declara PASS sin corrida registrada y con exit real. Detalle por gate: `docs/STATUS.md` (matriz) y `docs/EVIDENCE.md`. Node es el runtime operativo por defecto; Java es oráculo de referencia, no afirmación de compatibilidad.
+Regla: lo que figura como `NO_VERIFICADO` o `PARCIAL` no esta probado. Cada cifra cita su SHA: las de 2026-12-05 son del lote `d51c368` (`docs/EVIDENCE.md`), no del HEAD actual. Detalle por gate: `docs/STATUS.md`. Node es el runtime operativo por defecto; Java es oraculo de referencia.
 
 ## Fases
 
 | Fase | Descripcion | Estado |
 |---|---|---|
-| A | Consolidar backend Java (oraculo) y su tag baseline `baseline-java-b1v1` | En curso. Oraculo vivo en http://127.0.0.1:18090 |
-| B | Backend Node (Node 26 LTS objetivo, Fastify v5, TypeScript estricto, pg) por modulo | Parcial. `tsc` 0 errores; Vitest backend-node 611/611. Diferencial 176 pass / 4 diff / 0 gap: no cerrado (4 diferencias abiertas). Runtime operativo por defecto |
-| U | Upgrade Flyway y arquitectura ultraligera | Upgrade V601/V602 bajo V1100: `SIN_PERDIDA` con rollback U1501 (`docs/qa/UPGRADE-V601-2026-12-04.md`). V204/V402 no cubiertos en esta pasada. RAM y tiempo: NO MEDIDOS comparativamente |
-| C | Frontend y UI sobre la API propia | Axe 360/768/1440: 24/24 sin sesion. Rutas autenticadas NO VERIFICADAS (`docs/qa/UI-AXE-2026-12-04.md`) |
-| D | Compatibilidad Toba/Guarani y pruebas diferenciales | Diferencial Node vs oraculo Java operativo (176/4/0). Fork Toba: no existe en el repo. Paridad Toba NO afirmada |
+| A | Oraculo Java y tag `baseline-java-b1v1` | En curso. Oraculo vivo en http://127.0.0.1:18090 |
+| B | Backend Node (objetivo Node 26 LTS; imagen fijada 26.14.0; host local 24.16.0) | tsc 0 errores; Vitest backend 940/940 (d51c368). Diferencial 202 casos (180 rutas base + 22 variantes), 0 diff, 0 gap (d51c368) |
+| C | Frontend sobre la API propia | Vitest 225/225 (d51c368). E2E Playwright 267/267 (incluye 27 rutas axe 360/768/1440). Axe autenticado: NO VERIFICADO en todas las rutas |
+| D | Compatibilidad Toba/Guarani | Diferencial Node vs oraculo: 180 rutas cubiertas. CLI Toba: 60/60 con handler real en entorno completo (48 puros + 12 de entorno). REST Toba 3.5.2 real: 26/26 contratos PASS contra Node (siu-toba-modern, corrida 20261205T131123; solo 26 contratos, no todo el REST; la linea de error inesperado esta portada de la fuente sin captura). Paridad Toba NO afirmada |
+| U | Upgrade Flyway y arquitectura ultraligera | Upgrade V601/V602 bajo V1100 `SIN_PERDIDA` (8ea2c0e). Perf acotada Java vs Node: RAM -74% a -82%, p50 -19% a -35%, p95 sin ventaja. Reduccion de tiempo de verificacion NO demostrada |
 
 ## Gates (matriz completa en `docs/STATUS.md`)
 
-| Gate | Veredicto | Motivo / evidencia |
+| Gate | Veredicto | Evidencia |
 |---|---|---|
-| tsc backend-node | PASS | `npx tsc --noEmit -p tsconfig.json`, 0 errores, 2026-12-04 |
-| Vitest backend-node | PASS | 611/611, 2026-12-04 |
-| Vitest frontend | PASS (ultima corrida registrada) | 188 tests, 14 archivos, run `20261204T044950Z-191409-frontend`, SHA `93d5b96` |
-| Diferencial API/DB | PARCIAL | 176 pass / 4 diff / 0 gap. Las 4 diferencias siguen abiertas |
-| Upgrade V601/V602 | PARCIAL | `SIN_PERDIDA` exit 0, run `upg601-r20261204164142`. Solo V601/V602 |
-| E2E Node | PARCIAL | 208 passed, 20 failed, 3 not run de 231. Causa principal: limitador de login (429) por logins por test. Gate 153/0 skips NO cumplido |
-| G03 100 concurrentes | PASS (Node) | 5/5 tests PostgreSQL 17, sin sobreventa (`docs/benchmarks/RESULTADOS-FINAL-2026-12-04.md`) |
-| UI axe 360/768/1440 | PARCIAL | 24/24 PASS, 0 serious/critical, solo rutas sin sesion |
-| Benchmark 10/100/500 VU vs baseline | MEDIDO | 0 errores; Node +41% rps a 10 VU, -14% a 100, empate a 500. RAM -66%. Ver RESULTADOS-FINAL |
-| SBOM / licencias / secretos | PASS (npm) | CycloneDX backend-node 61 / frontend 3, licencias MIT/BSD/ISC sin UNKNOWN, gitleaks 0 tras 6 falsos positivos justificados. Sin SBOM Java ni osv-scanner. Ver `docs/qa/SBOM-LICENCIAS-SECRETOS-2026-12-04.md` |
-| STRIDE | PARCIAL | 19 casos; 18 pasan y 1 falla (H-1 gap TAB/CR en tablero). H-2..H-7 abiertos |
-| Checkout limpio y demo | NO_VERIFICADO | Checkout compartido con cambios sin commit de otros workflows |
-| Digest Node 26 en ADR 0016 | PARCIAL | Node 26.14.0 LTS y digest `node:26-bookworm-slim` registrados; verificacion en esta pasada no repetida con `docker buildx imagetools inspect` |
-| compat (`make compat`) | FAIL esperado | 0 tests `*Compat*` / `*Toba*` |
-| toba (`make baseline`) | FAIL esperado | Sin reporte JUnit |
-| verify-batch (`make verify-batch`) | NO_VERIFICADO | Target nuevo, no ejecutado entero en esta pasada |
+| tsc backend-node | PASS | `npx tsc --noEmit -p tsconfig.json`, exit 0 (2026-12-05) |
+| Vitest backend / frontend | PASS | 940/940 y 225/225 (lote d51c368) |
+| Diferencial API/DB | PASS (lote) | 202 casos, 0 diff, 0 gap (d51c368). El 176/4/0 de 2026-12-04 es un SHA anterior |
+| E2E Playwright | PASS (lote) | 267/267, 0 omitidos, 0 flaky (d51c368) |
+| Cobertura de rutas | PASS | `scripts/diff/cobertura-rutas.sh` exit 0: 147 fuente, 0 faltantes, inventario 180 |
+| Rutas Guarani | PASS | `scripts/compat/generar-rutas-guarani.sh --check` exit 0 |
+| Licencias | PASS | `scripts/release/licencias.mts --check` exit 0 (2026-12-05) |
+| SBOM CycloneDX | PASS (npm) | backend-node 129 componentes, frontend 161 (regenerado 2026-12-05). Sin SBOM Java |
+| Upgrade V601/V602 | PARCIAL | `SIN_PERDIDA`. Solo V601/V602; V204/V402 no cubiertos |
+| G03 100 concurrentes | PASS (Java y Node, tests de integracion) | Sin carga HTTP k6 medida |
+| UI axe 360/768/1440 | PARCIAL | Solo rutas sin sesion (2026-12-04). Rutas autenticadas NO VERIFICADAS |
+| Benchmark 10/100/500 VU | PARCIAL | Comparativa acotada en `docs/perf/COMPARATIVA-JAVA-NODE.md` |
+| STRIDE | PARCIAL | 18 de 19 casos; H-1 abierto (gap TAB/CR en tablero) |
+| compat / baseline (Toba) | Ver `docs/qa/TOBA-CLI-AUDIT-B2.md` | CLI 60/60 con handler real; REST 26/26 contratos (corrida 20261205T131123) |
+| Digest Node 26 (ADR 0016) | PARCIAL | Digest registrado; no re-verificado con `docker buildx imagetools inspect` hoy |
+| Checkout limpio y demo | NO_VERIFICADO | Arbol compartido con cambios sin commit |
 
-## Worktrees
+## Pendientes honestos
 
-- Trabajo compartido: `/run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-modernization`. Revisar `git worktree list` antes de editar archivos compartidos.
+- B05: la definicion de "reinicio" espera al usuario. No hay criterio cerrado.
+- Tiempo de verificacion: -50% NO demostrado (no hay medicion comparable). RAM: medida acotada, no garantizada.
+- Latencia p95: sin ventaja Node frente a Java (`docs/perf/COMPARATIVA-JAVA-NODE.md`).
+- Validador OpenAPI/YAML pedido en `docs/swarm/deps-requests.md` (2026-12-05): pendiente del coordinador.
+- C06: costo estimado del proveedor de inferencia (ARK AI) no medido.
+- REST Toba 3.5.2 real: 26/26 contratos PASS contra Node (siu-toba-modern, corrida 20261205T131123; solo 26 contratos, no todo el REST; la linea de error inesperado esta portada de la fuente sin captura).
+- CLI Toba: los 12 handlers de entorno leen `siu-par-app` y PG (`127.0.0.1:55437`); sin ese entorno caen a replay. El replay compara capturas, no reimplementa la semantica Toba.
+- Herramientas faltantes: gitleaks, osv-scanner, cyclonedx CLI, `mvn` (SBOM Java).
+- Disco: `/` (raiz, donde esta el home) con 29 GB libres (94% de uso); unidad SDD con 202 GB libres. `../siu-toba-modern/.artifacts` ocupa 3,0 GB con 17 archivos root ilegibles: peticion en `docs/swarm/infra-requests.md`.
 
-## Blockers
+## Decisiones vigentes
 
-- Diferencial: 4 diferencias abiertas.
-- E2E: limitador de login (30/IP/15 min, tabla `acc_limite_tasa`) por logins por test. Arreglo: storageState desde global-setup.
-- Benchmark comparativo: requiere stack Java y Node levantados a la vez con DB propia.
-- Herramientas faltantes: gitleaks, osv-scanner, cyclonedx; `mvn` ausente para SBOM Java.
-- Checkout compartido: el gate "checkout limpio" depende de otros workflows.
-
-## Decisiones vigentes (2026-12-04)
-
-- Runtime: TypeScript estricto, Node 26.14.0 LTS, Fastify v5, pg, Vitest. Bun/Rust/Go solo con benchmark que lo justifique.
-- Base unica PostgreSQL 17, una instancia compartida con bases aisladas por run. SQL nativo, sin ORM.
+- Runtime: TypeScript estricto, Node 26 LTS (objetivo), Fastify v5, pg, Vitest. Bun/Rust/Go solo con benchmark que lo justifique.
+- Base unica PostgreSQL 17, instancia compartida con bases aisladas por run. SQL nativo, sin ORM.
 - Java y PHP: fuera del runtime principal cuando haya equivalencia verificada; perfiles de compat y referencia.
 - Inferencia ARK AI por env, sin modelos locales.
 - Integracion: un `make verify-batch` por RUN_ID (un flock, `.artifacts/<RUN_ID>/resumen.json`).
 
-## Proximo paso
-
-1. Diferencial: cerrar las 4 diferencias y volver a correr `scripts/diff/diff-routes.sh` (requiere `SIU_QA_ORACLE`, `SIU_QA_NODE`, `SIU_QA_CREDENCIALES`).
-2. E2E: reescribir logins por test a storageState y volver a correr hasta 153 casos, 0 skips.
-3. Ejecutar `make verify-batch RUN_ID=<id>` completo en un slot de carga pesada y registrar `resumen.json`.
-4. Instalar gitleaks, osv-scanner y cyclonedx en `/run/media/linsaftw/SDD/work/tools/` y repetir `scripts/security/scan.sh all`.
-
 ## Comandos
 
 - `make help`, `make status`, `make quick`, `make doctor`
-- `make verify-batch [RUN_ID=<id>] [E2E=1]`: tsc, Vitest backend-node y frontend, diferencial; e2e con E2E=1
-- `make verify-batch-sha [ARGS=--sha SHA]`: el lote por SHA de antes
-- `make verify-backend|verify-frontend|verify-e2e|compat|baseline`
-- Operación y límites de Docker/backup/restore: [docs/runbook/RUNBOOK.md](runbook/RUNBOOK.md).
-
-## Trabajo documental B2
-
-- Alcance: runbook y reglas operativas; archivos modificados sin alterar estado de gates.
-- Evidencia de esta edición: `git diff --check` (ver resumen de unidad); no se ejecutaron gates ni pruebas de runtime.
-- Pendiente: reconciliar los resultados de gates solo con corridas nuevas y asociar sus artefactos; el checkout compartido sigue sujeto a otros workflows.
-- Pesado solo con flock (`/run/media/linsaftw/SDD/work/siu-heavy.lock`).
+- `make verify-batch [RUN_ID=<id>] [E2E=1]`: tsc, Vitest backend-node y frontend, diferencial; E2E con `E2E=1`
+- `make verify-batch-sha [ARGS=--sha SHA]`
+- `make verify-backend`, `make verify-frontend`, `make verify-e2e`, `make compat`, `make baseline`
+- `make sbom` no existe: el SBOM y las licencias se regeneran con `scripts/release/sbom.sh` (SBOM via `scripts/security/sbom-node.sh`, luego `scripts/release/licencias.mts --check`)
+- Operacion y limites de Docker/backup/restore: `docs/runbook/RUNBOOK.md`.
 
 ## Referencias
 
-- Matriz de gates: `docs/STATUS.md`
-- Evidencia por caso: `docs/EVIDENCE.md`
-- Pruebas de hoy: `docs/qa/` (SEGURIDAD, UPGRADE-V601, E2E-FALLOS, UI-AXE, E2E-AXE)
-- Benchmarks: `docs/benchmarks/RESULTADOS-2026-12-04.md`
-- Requisitos y objetivo: `docs/GOAL.md`
-- Amenazas: `docs/STRIDE.md`
-- Decisiones: `docs/adr/` (ADR 0016 Node 26 LTS)
+- Matriz de gates: `docs/STATUS.md`. Evidencia por lote: `docs/EVIDENCE.md`
+- CLI Toba: `docs/qa/TOBA-CLI-AUDIT-B2.md`; paridad en `../siu-toba-node/docs/PARIDAD-CLI-NORMALIZACION.md`
+- Perf: `docs/perf/COMPARATIVA-JAVA-NODE.md`
+- Licencias y SBOM: `docs/release/LICENCIAS.md`
+- Decisiones: `docs/adr/` (ADR 0016 Node 26)
 - Reglas para agentes: `CLAUDE.md`, `.claude/rules/`

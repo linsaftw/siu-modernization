@@ -5,7 +5,7 @@ Ademas: compatibilidad drop-in con Toba (repo hermano `../siu-toba-modern`). Idi
 
 ## Mapa del repo
 
-- `backend-node/`: runtime principal. Node 26 LTS, Fastify v5, TypeScript estricto, `pg`, Vitest. Un directorio por modulo en `src/modules/` (`acceso`, `catalogo`, `inscripcion`, `notas`, `pagos`, `planning`, `preinscripcion`, `tablero`, `tickets`, `araucano`, `compat`, `interop`, `knowledge`).
+- `backend-node/`: runtime principal. Node 26 LTS (objetivo; imagen Docker fijada 26.14.0; el host local tiene 24.16.0), Fastify v5, TypeScript estricto, `pg`, Vitest. Un directorio por modulo en `src/modules/` (`acceso`, `catalogo`, `inscripcion`, `notas`, `pagos`, `planning`, `preinscripcion`, `tablero`, `tickets`, `araucano`, `compat`, `interop`, `knowledge`).
 - `backend/`: Java 25, Spring Boot 4.0.10, Maven Wrapper. Paquete raiz `ar.linsaftw.demo`, un paquete por modulo (`acceso`, `catalogo`, `comun`, `inscripcion`, `interop`, `notas`, `pagos`, `preinscripcion`, `simulador`, `tablero`, `tickets`, `araucano`). Oraculo de paridad hasta pasar el gate diferencial; despues solo perfil legacy de compatibilidad y referencia.
 - `backend/src/main/resources/db/migration/` (V...sql) y `db/rollback/` (U...sql): cada migracion tiene su `U` reversible.
 - `frontend/`: React + TypeScript + Vite. Un directorio por modulo en `frontend/src/features/<modulo>`.
@@ -28,7 +28,7 @@ Ademas: compatibilidad drop-in con Toba (repo hermano `../siu-toba-modern`). Idi
 
 ## Arquitectura ultraligera (vigente desde 2026-12-04)
 
-- Stack: TypeScript estricto sobre Node 26 LTS, Fastify v5 para HTTP, PostgreSQL 17 como unica base. Frontend React/Vite compilado a estatico; en produccion no hay servidor Node para el front.
+- Stack: TypeScript estricto sobre Node 26 LTS (objetivo), Fastify v5 para HTTP, PostgreSQL 17 como unica base. Frontend React/Vite compilado a estatico; en produccion no hay servidor Node para el front.
 - Monolito modular, sin microservicios. SQL nativo con `$n`, paginacion, streaming, pools limitados, backpressure. Sin ORM pesado.
 - Sin Redis, Elasticsearch ni servicios extra sin necesidad demostrada con medicion.
 - Java y PHP salen del runtime principal solo cuando la equivalencia funcional este verificada. Quedan como perfiles opcionales de compatibilidad y referencia.
@@ -85,8 +85,10 @@ Ademas: compatibilidad drop-in con Toba (repo hermano `../siu-toba-modern`). Idi
 - Compatibilidad Toba: `.claude/rules/toba-compat.md`. Datos y seguridad: `.claude/rules/security-data.md`.
 - Agentes: `.claude/agents/` (compat, ui, integration, qa). Skills: `.claude/skills/siu-*`.
 
-## Gates y lote de integracion (2026-12-04)
+## Gates y lote de integracion (2026-12-05)
 - Operacion e instalacion: seguir `docs/runbook/RUNBOOK.md`; Docker pesado tiene un owner y un lock global. No ejecutar ciclos `up`/`down` por prueba ni limpieza global.
+- Ultimo lote con evidencia (SHA d51c368, `docs/EVIDENCE.md`): tsc 0; Vitest backend 940/940; frontend 225/225; diferencial vs oraculo Java 202 casos (180 rutas base + 22 variantes), 0 diff, 0 gap; E2E Playwright 267/267. Cualquier cifra sobre otro SHA se revalida con `make verify-batch`.
+- Pendientes que no son PASS: REST Toba real: 26/26 contratos (solo 26 contratos); CLI Toba 60/60 con handler real solo con entorno sintetico (`SIU_PAR_APP` + PG); -50% tiempo de verificacion no demostrado; latencia p95 sin ventaja Node (`docs/perf/COMPARATIVA-JAVA-NODE.md`); B05 esperando definicion del usuario; C06 costo del proveedor no medido; validador OpenAPI en `docs/swarm/deps-requests.md`.
 - Estado real por gate: `docs/STATUS.md`. Estado vivo: `docs/PROJECT_STATE.md`. Nada es PASS sin corrida con exit real.
 - Lote: `make verify-batch [RUN_ID=<id>] [E2E=1]`: tsc, Vitest backend-node y frontend, diferencial; un flock (`HEAVY_LOCK`), evidencia en `.artifacts/<RUN_ID>/resumen.json`. E2E=1 suma `verify-e2e` (requiere docker).
 - Diferencial: exportar `SIU_QA_ORACLE`, `SIU_QA_NODE`, `SIU_QA_CREDENCIALES`; sin ellas el paso queda FAIL.
