@@ -4,7 +4,7 @@ Fecha: 2026-12-07. Titular: Juan Cruz Linsalata (LinsaFTW). Ejecutor: OpenCode G
 
 ## 1. Ubicación y artefactos
 - Raíz SIU: `/run/media/linsaftw/SDD/GitHub/LinsaFTW/SIU`.
-- Producto: `SIU/modern/siu-modernization` @ `6614ae1ad6f1cef3eca5fc65e2052fe58993b66f` (master, checkout limpio, pusheado a `origin/master` con exit 0).
+- Producto: `SIU/modern/siu-modernization` @ punto funcional verificado `6614ae1ad6f1cef3eca5fc65e2052fe58993b66f`; HEAD final = `git rev-parse HEAD` (master, checkout limpio, pusheado a `origin/master` con exit 0).
 - Toba Node: `SIU/modern/siu-toba-node` @ `1bfea69d551fd44ec3dae6bca9a1723c2b17b7cd` (commiteado; sin remoto: `Repository not found` en `linsaftw/siu-toba-node`).
 - Fork PHP: `SIU/modern/siu-toba-modern` @ `9a6f36260eec67e484d754882b1a2620ccbae077` (pusheado); worktrees: integration `1a3630738…` (pusheado) y v3.4.3 `2ece024d9…` (rama nueva `modernization/v3.4.3-b3`, pusheada); los demás sin cambios. Baseline externo `SDD/work/toba-baseline` intacto.
 - Remoto `upstream` de SIU-Toba nunca recibió push; el clon autorizado en `SIU/legacy/upstream/framework` sigue limpio.
@@ -48,4 +48,4 @@ Pool inicial 5, pico 5 simultáneos, 22 sesiones distintas registradas en el bac
 - Typecheck final verificado por el master: backend (`tsconfig.json`) y frontend (`tsconfig.app.json`) `tsc --noEmit` con 0 errores; `git diff --check` limpio; validador OpenAPI exit 0 (4 warnings de 501 esperados). Backlog 85 entradas válidas, 39 tickets verificados, ningún agente activo.
 - Revisión R02: **APTO_PARA_LOTE**. Los 4 hallazgos de R01 están corregidos y no hay regresiones ni migraciones/checksums tocados. Queda como P2 no bloqueante el cableado de `APPLYING/READY` con la store de estado.
 - Autorización del titular recibida: todo el trabajo local se commiteó y se pusheó sólo a remotos `origin` propios (exit 0 en `master`, `harness-compat`, `integration` y la rama nueva `v3.4.3-b3`). El checkout quedó limpio. Queda pendiente de publicación `siu-toba-node` porque no existe su remoto.
-- Sigue sin ejecutarse el lote pesado: `/` con 2,3 GB libres (EXT-14) por debajo de `MIN_GB=12`. G0–G5 permanecen STALE para el SHA `6614ae1`; el veredicto final y la demo se revalidan en ese SHA. El lote debe correrse con `SIU_HEAVY_LOCK` único y un solo owner pesado.
+- Sigue sin ejecutarse el lote pesado: `/` con 2,3 GB libres (EXT-14) por debajo de `MIN_GB=12`. G0–G5 permanecen STALE para el SHA final; el veredicto final y la demo se revalidan en `git rev-parse HEAD`. El lote debe correrse con `SIU_HEAVY_LOCK` único y un solo owner pesado.
