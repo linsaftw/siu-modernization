@@ -4,9 +4,10 @@ Fecha: 2026-12-07. Titular: Juan Cruz Linsalata (LinsaFTW). Ejecutor: OpenCode G
 
 ## 1. Ubicación y artefactos
 - Raíz SIU: `/run/media/linsaftw/SDD/GitHub/LinsaFTW/SIU`.
-- Producto: `SIU/modern/siu-modernization` @ `1baad9f94387b55a7608ab073c652ffacac5ebaf` (master).
-- Toba Node: `SIU/modern/siu-toba-node` @ `2f730027a5363d4ea791fdac55418151da708259`.
-- Fork PHP: `SIU/modern/siu-toba-modern` @ `7216f341e5f0c1136a91ebc5390df5cd1185c553`; 8 worktrees en `SIU/modern/.worktrees/` + baseline externo `SDD/work/toba-baseline`.
+- Producto: `SIU/modern/siu-modernization` @ `6614ae1ad6f1cef3eca5fc65e2052fe58993b66f` (master, checkout limpio, pusheado a `origin/master` con exit 0).
+- Toba Node: `SIU/modern/siu-toba-node` @ `1bfea69d551fd44ec3dae6bca9a1723c2b17b7cd` (commiteado; sin remoto: `Repository not found` en `linsaftw/siu-toba-node`).
+- Fork PHP: `SIU/modern/siu-toba-modern` @ `9a6f36260eec67e484d754882b1a2620ccbae077` (pusheado); worktrees: integration `1a3630738…` (pusheado) y v3.4.3 `2ece024d9…` (rama nueva `modernization/v3.4.3-b3`, pusheada); los demás sin cambios. Baseline externo `SDD/work/toba-baseline` intacto.
+- Remoto `upstream` de SIU-Toba nunca recibió push; el clon autorizado en `SIU/legacy/upstream/framework` sigue limpio.
 - Upstream autorizado: `SIU/legacy/upstream/framework` @ `04dda8aa74f57d06f4069735e36bc8e9a563b595`, 118 tags, licencia SHA256 `104abbaf…352f6`, 0 cambios.
 - Mandato: `docs/engineering/SIU_B3_MANDATO.md` (184 líneas, SHA256 `8f92120d3a986ff57d75b46b1b601f6e08ae80428288f67ab240e2215f3c633c`).
 - Backup de la mudanza: `/tmp/opencode/siu-backup-20261207` (8.132 archivos; 8.127 hashes verificados; 2 rutas duplicadas del propio backup; 1 artefacto generado ilegible por permisos).
@@ -46,4 +47,5 @@ Pool inicial 5, pico 5 simultáneos, 22 sesiones distintas registradas en el bac
 - Instalación: `make setup` con secretos ocultos y prueba timeboxed; migración one-shot antes de `/ready`; seed con preflight; estado fail-closed; `make prod` en corrección (W06: perfil real o fallo explícito).
 - Typecheck final verificado por el master: backend (`tsconfig.json`) y frontend (`tsconfig.app.json`) `tsc --noEmit` con 0 errores; `git diff --check` limpio; validador OpenAPI exit 0 (4 warnings de 501 esperados). Backlog 85 entradas válidas, 39 tickets verificados, ningún agente activo.
 - Revisión R02: **APTO_PARA_LOTE**. Los 4 hallazgos de R01 están corregidos y no hay regresiones ni migraciones/checksums tocados. Queda como P2 no bloqueante el cableado de `APPLYING/READY` con la store de estado.
-- Sigue sin ejecutarse el lote pesado: checkout con 106 rutas de trabajo local, `/` con 2,3 GB libres (EXT-14) y sin autorización para commitear ni limpiar el host. G0–G5 permanecen STALE; el veredicto final y la demo se revalidan en el SHA que se acepte. El lote debe correrse con `SIU_HEAVY_LOCK` único y un solo owner pesado.
+- Autorización del titular recibida: todo el trabajo local se commiteó y se pusheó sólo a remotos `origin` propios (exit 0 en `master`, `harness-compat`, `integration` y la rama nueva `v3.4.3-b3`). El checkout quedó limpio. Queda pendiente de publicación `siu-toba-node` porque no existe su remoto.
+- Sigue sin ejecutarse el lote pesado: `/` con 2,3 GB libres (EXT-14) por debajo de `MIN_GB=12`. G0–G5 permanecen STALE para el SHA `6614ae1`; el veredicto final y la demo se revalidan en ese SHA. El lote debe correrse con `SIU_HEAVY_LOCK` único y un solo owner pesado.

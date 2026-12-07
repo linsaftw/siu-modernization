@@ -1,5 +1,7 @@
 # Estado vivo del proyecto
 
+**Corte B3 post-commit (2026-12-07):** HEAD `6614ae1ad6f1cef3eca5fc65e2052fe58993b66f`, checkout limpio, pusheado a `origin/master` (exit 0). Hermanos: `siu-toba-node` `1bfea69d` (commiteado, sin remoto), `siu-toba-modern` `9a6f3626` (pusheado). Los lotes verdes citados abajo son **STALE** para este HEAD: no se re-corrió `verify-batch` después del commit. Detalle en `docs/engineering/DOSSIER-B3.md`.
+
 Actualizado: 2026-12-07. HEAD del repo: `1baad9f94387b55a7608ab073c652ffacac5ebaf`. Ultimo lote verde: `b2-a3f703c` (SHA `a3f703c5a1601fd5765bb6fdc083c1cd57ffb9c6`, `.artifacts/b2-a3f703c/resumen.json`). El HEAD difiere del lote solo en `docs/EVIDENCE.md`. Hermanos: `siu-toba-node` 2f73002, `siu-toba-modern` 7216f341e.
 
 Regla: lo que figura como `NO_VERIFICADO` o `PARCIAL` no esta probado. `VIGENTE` = ultima corrida verde con SHA y run-id; `STALE` = corrida en SHA anterior, requiere re-corrida en el HEAD; `HISTORICO` = registro anterior que no acredita el estado actual. Todas las cifras de este documento son del lote `b2-a3f703c` y estan STALE en `1baad9f` (sin re-corrida en esta pasada). Los lotes `d51c368` (940/940) y `6328a28` (933/933, diferencial 445) son historicos: sus numeros no son vigentes. Detalle por gate: `docs/STATUS.md`. Node es el runtime operativo por defecto; Java es oraculo de referencia.
