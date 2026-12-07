@@ -19,7 +19,7 @@ Archivos:
 
 ## Formula de ids html de efs (Toba 3.5.2 y 3.4.3)
 
-Rutas relativas a `php/nucleo/componentes/interface/` del framework. Entre paréntesis, 3.4.3 (worktree `siu-toba-worktrees/v3.4.3`).
+Rutas relativas a `php/nucleo/componentes/interface/` del framework. Entre paréntesis, 3.4.3 (worktree `SIU/modern/.worktrees/v3.4.3`).
 
 1. Prefijo de submit: `toba_ei_formulario.php:13` (`$_prefijo = 'form'`).
 2. Submit: `toba_ei.php:54` (`:53`): `$this->_submit = $this->_prefijo.'_'.$this->_id[1];`. `_id[1]` es `_info['objeto']` (`toba_componente.php:61`).
@@ -63,5 +63,5 @@ Consecuencia: el id html depende solo de `objeto` y `identificador`. No depende 
 ## Desviaciones y pendientes
 
 - Hooks y helpers en bash+jq (ver `docs/adr/0007-hooks-y-helpers-en-bash-jq.md` (ya registra la desviacion; no se creo ADR nueva para no duplicar)).
-- `siu-toba-worktrees/v3.4.3` tiene VERSION 3.4.1 pese a estar en el tag v3.4.3. Sin resolver.
+- `SIU/modern/.worktrees/v3.4.3` tiene VERSION 3.4.1 pese a estar en el tag v3.4.3. Sin resolver.
 - Sin corrida de 3.4.3 en `modern/diff/out`. Sin corrida de esquema, auth ni personalizacion. Ver `matrix.yml`.

@@ -11,7 +11,7 @@ Estado inicial: `/run/media/linsaftw/SDD` con 3.953.422.336 B libres (3,68 GiB).
 | `frontend/node_modules` | 158 M | Regenerable (`npm ci`), no se borra (rompe dev) |
 | `backend-node/node_modules` | 91 M | Idem |
 | `.claude/worktrees/` | 528 M → 6 M | Worktrees git de agentes; no se tocan (pueden tener cambios sin commit) |
-| `upstream/framework` | 264 M | Código vendorizado; no regenerable local, no se toca |
+| `../../legacy/upstream/framework` | 264 M | Código vendorizado; no regenerable local, no se toca |
 | `/work` (total) | 177 G | Fuera del repo; no se borra desde este paso |
 | Docker: imágenes | 58,25 G (13,26 G reclaimable) | Ver sección 3 |
 | Docker: contenedores parados | 4,49 G | Ver sección 3 |

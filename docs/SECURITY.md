@@ -95,15 +95,15 @@ Clasificación por grupo (evidencia verificada en sesión, sin imprimir valores)
 | `upstream/.../seguro_codigo/servidor.pkey`, `cliente.pkey` (ignorados) | private-key | 2 | **Sintético (allowlist)** | Par clave/certificado de prueba. Los `.crt` de la misma carpeta tienen emisor `OASIS Interop Test CA`, y cada clave coincide con el módulo de su certificado. |
 | `upstream/.../ef_captcha/ci_captcha.php` (ignorado) | generic-api-key | 2 | **Sintético (allowlist)** | `sitekey` y `pkey` de 40 caracteres con el prefijo de las claves de prueba públicas de reCAPTCHA. |
 | `upstream/.../jpgraph/imgdata_balls.inc.php` (ignorado) | square-access-token | 1 | **Falso positivo (allowlist)** | Fragmento de datos base64 de imagen. Contiene 33 ocurrencias de `EAAA` y ninguna del patrón `sq0atp`. |
-| `upstream/framework/php/3ros/simplesamlphp/config/config.php` (línea 95) y `translation.php` (líneas 13-14) (ignorados) | generic-api-key | 3 | **Revisado: no publicado. Rotar solo si estuvieron en uso** | Valores de 32 y 43 caracteres, sin patrón de placeholder (`change`, `example`, `secret`, etc.). No aparecen en archivos trackeados ni en la historia git. Son de terceros: no hay forma de probar que sean sintéticos, así que se tratan como secreto de despliegue. Titular: mantenedor del checkout `upstream/`. |
+| `../../legacy/upstream/framework/php/3ros/simplesamlphp/config/config.php` (línea 95) y `translation.php` (líneas 13-14) (ignorados) | generic-api-key | 3 | **Revisado: no publicado. Rotar solo si estuvieron en uso** | Valores de 32 y 43 caracteres, sin patrón de placeholder (`change`, `example`, `secret`, etc.). No aparecen en archivos trackeados ni en la historia git. Son de terceros: no hay forma de probar que sean sintéticos, así que se tratan como secreto de despliegue. Titular: mantenedor del checkout `upstream/`. |
 | `upstream/.../ajax/ci_ajax.php` línea 207 (ignorado) | generic-api-key | 1 | **Revisado: no publicado. Rotar solo si estuvo en uso** | Valor de 32 caracteres (la otra clave del par, de 16). Ninguno aparece en archivos trackeados ni en la historia git (`git grep -F` y scan de historia sin hits). No hay forma de confirmar que sea sintético porque el archivo es de terceros. Titular: mantenedor de `upstream/`. |
 | `upstream/.../exportaciones/arai_reportes/ejemplo_{xml,json}/curleame.sh` (ignorados) | curl-auth-user | 2 | **Revisado: credencial por defecto del producto, no publicada** | Usuario y clave idénticos, de 11 caracteres, apuntando a `localhost:8180` (JasperServer local). Coincide con el par por defecto público de JasperServer (verificado por comparación, sin imprimir el valor). No aparece en archivos trackeados ni en la historia. Riesgo: solo si un JasperServer de despliegue conserva ese par; verificar que no quede activo. Titular: mantenedor de `upstream/`. |
 
 Lista exacta propuesta para revisión o rotación por el titular (no se borró nada):
-1. `upstream/framework/php/3ros/simplesamlphp/config/config.php` (línea 95).
-2. `upstream/framework/php/3ros/simplesamlphp/config/translation.php` (líneas 13 y 14).
-3. `upstream/framework/proyectos/toba_referencia/php/componentes/ajax/ci_ajax.php` (línea 207).
-4. `upstream/framework/proyectos/toba_referencia/exportaciones/arai_reportes/ejemplo_xml/curleame.sh` y `ejemplo_json/curleame.sh` (línea 4).
+1. `../../legacy/upstream/framework/php/3ros/simplesamlphp/config/config.php` (línea 95).
+2. `../../legacy/upstream/framework/php/3ros/simplesamlphp/config/translation.php` (líneas 13 y 14).
+3. `../../legacy/upstream/framework/proyectos/toba_referencia/php/componentes/ajax/ci_ajax.php` (línea 207).
+4. `../../legacy/upstream/framework/proyectos/toba_referencia/exportaciones/arai_reportes/ejemplo_xml/curleame.sh` y `ejemplo_json/curleame.sh` (línea 4).
 
 Historia git: el único hallazgo es `f65e764d08` (`AccesoIntegracionTest.java:205`), el falso positivo de arriba. Está allowlisted. Con el `.gitleaks.toml` nuevo, la historia da 0.
 

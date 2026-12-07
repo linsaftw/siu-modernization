@@ -1,6 +1,12 @@
 import type { ReactNode } from 'react'
+import { BASE_APP, hrefRuta } from '../features/acceso/rutas'
 import { AccountSummary } from './AccountContext'
 import { MARCA_DEMO, type MarcaInstitucion } from './marca'
+
+// Enlaces externos, anclas y protocol-relative no llevan la base de despliegue.
+function hrefConBase(href: string): string {
+  return /^(?:[a-z][a-z\d+.-]*:|\/\/|#)/i.test(href) ? href : hrefRuta(href, BASE_APP)
+}
 
 export interface PortalShellProps {
   marca?: MarcaInstitucion
@@ -21,7 +27,7 @@ export function PortalShell({ marca = MARCA_DEMO, nav, children, idContenido = '
         </a>
         <header className="ui-shell__header">
           <div className="ui-shell__inner ui-row" style={{ justifyContent: 'space-between' }}>
-            <a className="ui-shell__brand" href="/">
+            <a className="ui-shell__brand" href={hrefRuta('/', BASE_APP)}>
               {marca.nombre}
             </a>
             <AccountSummary />
@@ -39,7 +45,7 @@ export function PortalShell({ marca = MARCA_DEMO, nav, children, idContenido = '
                 <ul className="ui-nav">
                   {marca.enlaces.map((enlace) => (
                     <li key={enlace.href}>
-                      <a className="ui-nav__item" href={enlace.href}>
+                      <a className="ui-nav__item" href={hrefConBase(enlace.href)}>
                         {enlace.etiqueta}
                       </a>
                     </li>

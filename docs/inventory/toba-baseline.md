@@ -1,6 +1,6 @@
 # Toba framework: baseline v3.4.3 vs v3.5.2 y plan de imagen Docker reproducible
 
-Fecha de relevamiento: 2026-12-03. Fuente: `upstream/framework` (solo lectura).
+Fecha de relevamiento: 2026-12-03. Fuente: `../../legacy/upstream/framework` (solo lectura).
 
 ## 0. Método y alcance
 
@@ -8,7 +8,7 @@ Fecha de relevamiento: 2026-12-03. Fuente: `upstream/framework` (solo lectura).
 - HEAD del clon local es `04dda8aa7` (rama `develop`), posterior a v3.5.2 y no incluido en este análisis. `docs/sources.yml` registra ese HEAD como `head` y los tags como `baseline_tag`/`latest_tag`.
 - Lectura con `git show`, `git ls-tree`, `git diff --name-status` y `git archive` hacia el directorio de trabajo temporal. No se hizo checkout del árbol principal ni se modificó `upstream/`.
 - Conteos hechos con `rg` sobre los árboles extraídos. Son aproximados donde se indica.
-- Nota de contradicción: la consigna pedía no ejecutar git y, al mismo tiempo, usar `git show`/`ls-tree`. Se aplicó lo segundo, en modo solo lectura, únicamente sobre `upstream/framework`.
+- Nota de contradicción: la consigna pedía no ejecutar git y, al mismo tiempo, usar `git show`/`ls-tree`. Se aplicó lo segundo, en modo solo lectura, únicamente sobre `../../legacy/upstream/framework`.
 
 ## 1. Requisitos PHP y Composer
 

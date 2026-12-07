@@ -2,6 +2,9 @@ openapi: 3.0.3
 info:
   title: Campus Abierto Demo - API propia v1
   version: 1.0.0-demo
+  license:
+    name: Apache-2.0
+    url: https://www.apache.org/licenses/LICENSE-2.0
   description: >
     API propia del demo bajo /api/demo/v1. Datos 100% sinteticos. Errores de dominio en JSON
     {codigo, mensaje} salvo los modulos que responden RFC 9457 (catalogo, pagos, y acta de notas en 403/404). Nunca bajo /rest/v1 ni /rest/v2.
@@ -16,12 +19,6 @@ components:
       in: cookie
       name: JSESSIONID
   schemas:
-    Error:
-      type: object
-      required: [codigo, mensaje]
-      properties:
-        codigo: { type: string }
-        mensaje: { type: string }
     EscalaActa:
       type: object
       required: [minimo, maximo, decimales, notaAprobacion]
@@ -181,10 +178,183 @@ components:
         status: { type: integer }
         error: { type: string }
         path: { type: string }
+    ErrorFabrica:
+      type: object
+      description: >
+        Cuerpo de error del modulo factory {codigo, mensaje}. Codigos: 400 SOLICITUD_INVALIDA,
+        403 PROHIBIDO o INSTITUCION_AUSENTE, 500 ERROR_INTERNO, 501 CAPACIDAD_NO_IMPLEMENTADA.
+        El 401 no lleva cuerpo: requiere sesion.
+      required: [codigo, mensaje]
+      properties:
+        codigo: { type: string }
+        mensaje: { type: string }
+    PresupuestoFabrica:
+      type: object
+      required: [limite, consumo, estado_costo, excedido]
+      properties:
+        limite: { type: string, nullable: true, description: Limite del informe; null si no esta declarado. }
+        consumo: { type: string, nullable: true, description: Consumo conocido; null si estado_costo es unknown. }
+        estado_costo: { type: string, enum: [unknown, partial, known] }
+        excedido: { type: boolean, nullable: true }
+    TareaPlanFabrica:
+      type: object
+      required: [id, owner, deps, paths]
+      properties:
+        id: { type: string }
+        owner: { type: string }
+        deps: { type: array, items: { type: string } }
+        paths: { type: array, items: { type: string } }
+    TapFabrica:
+      type: object
+      required: [tests, pass, fail, skipped]
+      properties:
+        tests: { type: integer, minimum: 0 }
+        pass: { type: integer, minimum: 0 }
+        fail: { type: integer, minimum: 0 }
+        skipped: { type: integer, minimum: 0 }
+    ResultadoRunFabrica:
+      type: object
+      required: [exitCode, timedOut, durationMs, tap]
+      properties:
+        exitCode: { type: integer, nullable: true, minimum: -255, maximum: 255 }
+        timedOut: { type: boolean }
+        durationMs: { type: integer, minimum: 0 }
+        tap: { $ref: '#/components/schemas/TapFabrica' }
+    BaselineFabrica:
+      type: object
+      description: Contadores de redgreen.json; nunca incluye la salida cruda de los tests.
+      required: [veredicto, etiqueta, motivo, test_hash, rojo, verde]
+      properties:
+        veredicto: { type: string, enum: [PASS, FAIL, INVALID] }
+        etiqueta: { type: string, enum: [synthetic, real] }
+        motivo: { type: string }
+        test_hash: { type: string, nullable: true }
+        rojo: { type: object, nullable: true, allOf: [{ $ref: '#/components/schemas/ResultadoRunFabrica' }] }
+        verde: { type: object, nullable: true, allOf: [{ $ref: '#/components/schemas/ResultadoRunFabrica' }] }
+    ArtefactoRevisionFabrica:
+      type: object
+      required: [path, sha256]
+      properties:
+        path: { type: string }
+        sha256: { type: string }
+    RevisionFabrica:
+      type: object
+      description: Solo campos verificables de pr-draft.md; el titulo libre nunca se publica.
+      required: [run_id, base_sha, head_sha, artifact_hash, revisor, decision, hallazgos, aprobada]
+      properties:
+        run_id: { type: string }
+        base_sha: { type: string }
+        head_sha: { type: string }
+        artifact_hash: { type: string }
+        revisor: { type: string, nullable: true }
+        decision: { type: string, enum: [APPROVE, REJECT], nullable: true }
+        hallazgos: { type: integer, nullable: true, minimum: 0 }
+        aprobada: { type: boolean }
+    FilaLicenciaFabrica:
+      type: object
+      required: [proyecto, licencia, componentes, clasificacion]
+      properties:
+        proyecto: { type: string }
+        licencia: { type: string }
+        componentes: { type: integer, minimum: 0 }
+        clasificacion: { type: string }
+    ControlFabrica:
+      type: object
+      required: [id, titulo, estado, evidencia, detalle]
+      properties:
+        id: { type: string }
+        titulo: { type: string }
+        estado: { type: string, enum: [activo] }
+        evidencia: { type: string }
+        detalle: { type: string }
+    PresupuestoFabricaRespuesta:
+      type: object
+      required: [disponible, run_id, motivo, presupuesto]
+      properties:
+        disponible: { type: boolean }
+        run_id: { type: string, nullable: true }
+        motivo: { type: string, nullable: true, description: 'Ausente de datos reales: nunca se devuelven valores simulados.' }
+        source: { type: string, nullable: true }
+        origen: { type: string, nullable: true }
+        presupuesto: { type: object, nullable: true, allOf: [{ $ref: '#/components/schemas/PresupuestoFabrica' }] }
+    DagFabricaRespuesta:
+      type: object
+      required: [disponible, run_id, motivo, total, offset, limit, tareas]
+      properties:
+        disponible: { type: boolean }
+        run_id: { type: string, nullable: true }
+        motivo: { type: string, nullable: true }
+        origen: { type: string, nullable: true }
+        base_sha: { type: string, nullable: true }
+        orden: { type: array, items: { type: string } }
+        total: { type: integer, minimum: 0 }
+        offset: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 1, maximum: 500 }
+        tareas:
+          type: array
+          items: { $ref: '#/components/schemas/TareaPlanFabrica' }
+    BaselineFabricaRespuesta:
+      type: object
+      required: [disponible, run_id, motivo, baseline]
+      properties:
+        disponible: { type: boolean }
+        run_id: { type: string, nullable: true }
+        motivo: { type: string, nullable: true }
+        origen: { type: string, nullable: true }
+        baseline: { type: object, nullable: true, allOf: [{ $ref: '#/components/schemas/BaselineFabrica' }] }
+    RevisionFabricaRespuesta:
+      type: object
+      required: [disponible, run_id, motivo, total, offset, limit, artefactos]
+      properties:
+        disponible: { type: boolean }
+        run_id: { type: string, nullable: true }
+        motivo: { type: string, nullable: true }
+        origen: { type: string, nullable: true }
+        revision: { type: object, nullable: true, allOf: [{ $ref: '#/components/schemas/RevisionFabrica' }] }
+        total: { type: integer, minimum: 0 }
+        offset: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 1, maximum: 500 }
+        artefactos:
+          type: array
+          items: { $ref: '#/components/schemas/ArtefactoRevisionFabrica' }
+    LicenciasFabricaRespuesta:
+      type: object
+      required: [disponible, motivo, origen, total, offset, limit, filas, componentes_sin_licencia, licencias_prohibidas]
+      properties:
+        disponible: { type: boolean }
+        motivo: { type: string, nullable: true }
+        origen: { type: string, description: 'docs/release/sbom-*.json' }
+        sboms: { type: integer, minimum: 0 }
+        total: { type: integer, minimum: 0 }
+        offset: { type: integer, minimum: 0 }
+        limit: { type: integer, minimum: 1, maximum: 500 }
+        filas:
+          type: array
+          items: { $ref: '#/components/schemas/FilaLicenciaFabrica' }
+        componentes_sin_licencia: { type: integer, minimum: 0 }
+        licencias_prohibidas: { type: integer, minimum: 0 }
+    ControlesFabricaRespuesta:
+      type: object
+      required: [disponible, motivo, origen, ejecuta_desde_api, controles, allowlist]
+      properties:
+        disponible: { type: boolean }
+        motivo: { type: string, nullable: true }
+        origen: { type: string }
+        ejecuta_desde_api: { type: boolean, enum: [false] }
+        controles:
+          type: array
+          items: { $ref: '#/components/schemas/ControlFabrica' }
+        allowlist:
+          type: object
+          required: [acciones_aprobadas, origen]
+          properties:
+            acciones_aprobadas: { type: array, items: { type: string } }
+            origen: { type: string }
 paths:
   /inscripcion/ofertas:
     get:
       summary: Ofertas de la institucion del alumno (filtro opcional por carrera)
+      operationId: listarOfertasInscripcion
       description: >
         El tenant y el alumno salen de la sesion. Con carreraId solo devuelve ofertas de esa carrera.
       parameters:
@@ -221,6 +391,7 @@ paths:
   /inscripcion/solicitudes:
     post:
       summary: Inscribirse en una oferta (idempotente por Idempotency-Key)
+      operationId: crearSolicitudInscripcion
       description: >
         201 = cupo confirmado (numeroRecibo informado); 202 = sin cupo, queda en lista de espera.
         Repetir la misma clave con el mismo cuerpo devuelve el mismo resultado con el header Idempotent-Replayed: true.
@@ -290,6 +461,7 @@ paths:
   /inscripcion/solicitudes/{id}/recibos:
     get:
       summary: Recibos de una solicitud del alumno (INSCRIPCION y ANULACION)
+      operationId: listarRecibosSolicitud
       parameters:
         - name: id
           in: path
@@ -321,6 +493,7 @@ paths:
   /notas/comisiones/{comisionId}/acta:
     get:
       summary: Acta de una comision (la mas reciente, o la del periodo indicado)
+      operationId: obtenerActaComision
       description: >
         Rol DOCENTE: solo comisiones cuyo docente titular es el usuario de la sesion (403 COMISION_NO_ASIGNADA
         en otro caso). Rol ADMIN: cualquier comision de su institucion.
@@ -354,6 +527,7 @@ paths:
   /catalogo/docentes/me/comisiones:
     get:
       summary: Oferta del docente autenticado
+      operationId: listarComisionesDocenteAutenticado
       description: Solo rol DOCENTE. El filtro sale de la sesion; no acepta parametros de docente.
       responses:
         '200':
@@ -380,6 +554,7 @@ paths:
   /tablero/agregados:
     get:
       summary: Agregados de retencion por carrera (W02)
+      operationId: obtenerAgregadosTablero
       description: >
         Rol ANALISTA o ADMINISTRADOR. Periodo obligatorio. Grupos con poblacion menor que k (k-anonimato)
         salen con suprimido true y sin cifras. La institucion es la de la sesion; si se envia `institucion`
@@ -417,6 +592,7 @@ paths:
   /pagos/sandbox/operaciones:
     get:
       summary: Operaciones fixture del sandbox de pagos (E01)
+      operationId: listarOperacionesSandboxPagos
       description: Rol ADMINISTRADOR o ANALISTA. Montos en centavos enteros.
       responses:
         '200':
@@ -437,6 +613,7 @@ paths:
   /pagos/sandbox/asientos:
     get:
       summary: Asientos contables fixture del sandbox de pagos (E01)
+      operationId: listarAsientosSandboxPagos
       description: Rol ADMINISTRADOR o ANALISTA. Un asiento por orden acreditada.
       responses:
         '200':
@@ -454,3 +631,310 @@ paths:
           description: Sin sesion; cuerpo vacio
         '403':
           description: Rol no permitido
+  /factory/presupuesto:
+    get:
+      summary: Limite y consumo del presupuesto del ultimo run (D03)
+      operationId: obtenerPresupuestoFabrica
+      description: >
+        Solo administrador con tenant de la institucion. Lee informe.json del ultimo run de scripts/factory.
+        Sin ejecuciones o sin artefacto valido, disponible false con motivo y presupuesto null; nunca datos simulados.
+      responses:
+        '200':
+          description: Presupuesto real del informe o estado de no disponibilidad
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PresupuestoFabricaRespuesta' }
+        '400':
+          description: Solicitud invalida (SOLICITUD_INVALIDA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '401':
+          description: Sin cuerpo; sesion requerida.
+        '403':
+          description: Sin rol administrador o sin tenant (PROHIBIDO, INSTITUCION_AUSENTE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '500':
+          description: Error interno del servidor (ERROR_INTERNO)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+  /factory/dag:
+    get:
+      summary: Plan del ultimo run con tareas paginadas (D01)
+      operationId: obtenerDagFabrica
+      description: >
+        Solo administrador con tenant. Lee plan.json del run real; expone base_sha, orden y tareas validadas.
+        Sin artefacto, disponible false con motivo y tareas vacias; nunca datos simulados.
+      parameters:
+        - name: offset
+          in: query
+          required: false
+          description: Desplazamiento entero no negativo; por defecto 0.
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          required: false
+          description: Tamano de pagina; por defecto 100, maximo 500.
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        '200':
+          description: Tareas del plan o estado de no disponibilidad
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DagFabricaRespuesta' }
+        '400':
+          description: offset o limit no enteros o fuera de rango (SOLICITUD_INVALIDA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '401':
+          description: Sin cuerpo; sesion requerida.
+        '403':
+          description: Sin rol administrador o sin tenant (PROHIBIDO, INSTITUCION_AUSENTE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '500':
+          description: Error interno del servidor (ERROR_INTERNO)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+  /factory/baseline:
+    get:
+      summary: Veredicto y contadores de redgreen.json del ultimo run (D02)
+      operationId: obtenerBaselineFabrica
+      description: >
+        Solo administrador con tenant. Publica veredicto, etiqueta, hash y contadores de las corridas roja y verde.
+        La salida cruda de los tests nunca se devuelve. Sin artefacto, disponible false con motivo y baseline null.
+      responses:
+        '200':
+          description: Baseline real del run o estado de no disponibilidad
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BaselineFabricaRespuesta' }
+        '400':
+          description: Solicitud invalida (SOLICITUD_INVALIDA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '401':
+          description: Sin cuerpo; sesion requerida.
+        '403':
+          description: Sin rol administrador o sin tenant (PROHIBIDO, INSTITUCION_AUSENTE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '500':
+          description: Error interno del servidor (ERROR_INTERNO)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+  /factory/revision:
+    get:
+      summary: Revision de pr-draft.md con SHA y artefactos paginados (D05/D06)
+      operationId: obtenerRevisionFabrica
+      description: >
+        Solo administrador con tenant. Lee pr-draft.md del run real; publica SHA verificables, decision y artefactos.
+        Sin artefacto valido, disponible false con motivo y artefactos vacios; nunca datos simulados.
+      parameters:
+        - name: offset
+          in: query
+          required: false
+          description: Desplazamiento entero no negativo; por defecto 0.
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          required: false
+          description: Tamano de pagina; por defecto 100, maximo 500.
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        '200':
+          description: Campos verificables de la revision o estado de no disponibilidad
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RevisionFabricaRespuesta' }
+        '400':
+          description: offset o limit no enteros o fuera de rango (SOLICITUD_INVALIDA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '401':
+          description: Sin cuerpo; sesion requerida.
+        '403':
+          description: Sin rol administrador o sin tenant (PROHIBIDO, INSTITUCION_AUSENTE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '500':
+          description: Error interno del servidor (ERROR_INTERNO)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+  /factory/licencias:
+    get:
+      summary: Inventario de licencias de los SBOM versionados (D05)
+      operationId: obtenerLicenciasFabrica
+      description: >
+        Solo administrador con tenant. Lee docs/release/sbom-*.json del repositorio, no artefactos del run.
+        Sin inventario legible, disponible false con motivo y filas vacias; nunca datos simulados.
+      parameters:
+        - name: offset
+          in: query
+          required: false
+          description: Desplazamiento entero no negativo; por defecto 0.
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: limit
+          in: query
+          required: false
+          description: Tamano de pagina; por defecto 100, maximo 500.
+          schema: { type: integer, minimum: 1, maximum: 500, default: 100 }
+      responses:
+        '200':
+          description: Filas del inventario o estado de no disponibilidad
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LicenciasFabricaRespuesta' }
+        '400':
+          description: offset o limit no enteros o fuera de rango (SOLICITUD_INVALIDA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '401':
+          description: Sin cuerpo; sesion requerida.
+        '403':
+          description: Sin rol administrador o sin tenant (PROHIBIDO, INSTITUCION_AUSENTE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '500':
+          description: Error interno del servidor (ERROR_INTERNO)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+  /factory/controles:
+    get:
+      summary: Controles declarados en el codigo y allowlist (D04)
+      operationId: obtenerControlesFabrica
+      description: >
+        Solo administrador con tenant. Expone los controles reales declarados en scripts/factory y la allowlist,
+        con ejecuta_desde_api false: la API solo lee artefactos, no ejecuta la fabrica.
+      responses:
+        '200':
+          description: Controles activos y allowlist
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ControlesFabricaRespuesta' }
+        '400':
+          description: Solicitud invalida (SOLICITUD_INVALIDA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '401':
+          description: Sin cuerpo; sesion requerida.
+        '403':
+          description: Sin rol administrador o sin tenant (PROHIBIDO, INSTITUCION_AUSENTE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '500':
+          description: Error interno del servidor (ERROR_INTERNO)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+  /factory/dag/dry-run:
+    get:
+      summary: Dry-run del DAG (sin implementar en la API)
+      operationId: consultarDryRunDagFabrica
+      description: >
+        Sin superficie real: la API solo lee artefactos y no ejecuta la CLI. Responde 501 con una accion concreta
+        (ejecutar localmente scripts/dev.sh factory plan <dag.json> sin --write). Nunca devuelve un resultado simulado.
+      responses:
+        '401':
+          description: Sin cuerpo; sesion requerida.
+        '403':
+          description: Sin rol administrador o sin tenant (PROHIBIDO, INSTITUCION_AUSENTE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '500':
+          description: Error interno del servidor (ERROR_INTERNO)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '501':
+          description: Capacidad no implementada (CAPACIDAD_NO_IMPLEMENTADA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+    post:
+      summary: Solicitar dry-run del DAG (sin implementar en la API)
+      operationId: solicitarDryRunDagFabrica
+      description: 'Igual que el GET: 501 con la accion local concreta, nunca un resultado simulado.'
+      responses:
+        '401':
+          description: Sin cuerpo; sesion requerida.
+        '403':
+          description: Sin rol administrador o sin tenant (PROHIBIDO, INSTITUCION_AUSENTE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '500':
+          description: Error interno del servidor (ERROR_INTERNO)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '501':
+          description: Capacidad no implementada (CAPACIDAD_NO_IMPLEMENTADA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+  /factory/cancelacion:
+    get:
+      summary: Estado de cancelacion (sin implementar en la API)
+      operationId: consultarCancelacionFabrica
+      description: >
+        Sin tabla de leases persistida ni permisos por tarea en el servidor: responde 501 con una accion concreta.
+        La cancelacion existe solo como funcion pura en scripts/factory/leases.mts; nunca se simula su resultado.
+      responses:
+        '401':
+          description: Sin cuerpo; sesion requerida.
+        '403':
+          description: Sin rol administrador o sin tenant (PROHIBIDO, INSTITUCION_AUSENTE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '500':
+          description: Error interno del servidor (ERROR_INTERNO)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '501':
+          description: Capacidad no implementada (CAPACIDAD_NO_IMPLEMENTADA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+    post:
+      summary: Solicitar cancelacion (sin implementar en la API)
+      operationId: solicitarCancelacionFabrica
+      description: 'Igual que el GET: 501 con la accion concreta, nunca una cancelacion simulada.'
+      responses:
+        '401':
+          description: Sin cuerpo; sesion requerida.
+        '403':
+          description: Sin rol administrador o sin tenant (PROHIBIDO, INSTITUCION_AUSENTE)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '500':
+          description: Error interno del servidor (ERROR_INTERNO)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }
+        '501':
+          description: Capacidad no implementada (CAPACIDAD_NO_IMPLEMENTADA)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorFabrica' }

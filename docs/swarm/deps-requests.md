@@ -45,6 +45,7 @@ Estado: pendientes. Ningún cambio aplicado. Origen: pasada de seguridad y licen
 - Uso: implementar `HasherClaves` (`backend-node/src/modules/acceso/recuperacion.ts`) con `hashear` y `coincide`. Bcrypt solo considera 72 bytes.
 - Estado: pendiente de coordinador; los tests de recuperacion usan un hasher falso.
 
-## Pedido: validador OpenAPI/YAML (2026-12-05)
+## Pedido: validador OpenAPI/YAML (2026-12-05) — RESUELTO fuera del repo
 - Necesidad: validar `contracts/demo-v1.yaml` con un parser YAML real y un linter OpenAPI 3.x (el test de contratos usa hoy un parser minimo).
 - Peticion exacta: agregar a `backend-node` como devDependency `yaml` y `@redocly/cli` (o `@apidevtools/swagger-parser`), y un script `npm run contratos:validar`. Solo el coordinador edita package.json/lockfile.
+- Resolucion (2026-12-05): RESUELTO fuera del repo. Herramienta en `/run/media/linsaftw/SDD/work/tools/openapi` (`@redocly/cli`, `yaml`), script `scripts/contratos/validar-openapi.sh`. No se tocaron `package.json` ni lockfiles; el script `npm run contratos:validar` no se agrega (no hace falta). Ver `docs/CONTRACTS.md`.

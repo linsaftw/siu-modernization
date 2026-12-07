@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { Button } from '../../ui'
 import { mensajeDe, pedir, type AsientoContableDto, type OperacionPagoDto } from '../docente/api'
 import { conciliar, formatearMonto, type ResultadoConciliacion } from './pagos'
 import '../docente/panel.css'
@@ -14,9 +15,13 @@ export default function Pagos() {
   const [operaciones, setOperaciones] = useState<OperacionPagoDto[] | null>(null)
   const [asientos, setAsientos] = useState<AsientoContableDto[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [intento, setIntento] = useState(0)
 
   useEffect(() => {
     let vigente = true
+    setError(null)
+    setOperaciones(null)
+    setAsientos(null)
     Promise.all([
       pedir<{ operaciones: OperacionPagoDto[] }>('/pagos/sandbox/operaciones'),
       pedir<{ asientos: AsientoContableDto[] }>('/pagos/sandbox/asientos'),
@@ -30,16 +35,32 @@ export default function Pagos() {
     return () => {
       vigente = false
     }
-  }, [])
+  }, [intento])
+
+  const reintentar = () => setIntento((n) => n + 1)
+  const titulo = 'Pagos y conciliación'
 
   if (error) {
     return (
-      <p role="alert" className="panel-error">
-        {error}
-      </p>
+      <section className="panel" aria-labelledby={`${id}-titulo`}>
+        <h1 id={`${id}-titulo`}>{titulo}</h1>
+        <p role="alert" className="panel-error">
+          No pudimos cargar las operaciones. {error} Revisá tu conexión e intentá de nuevo.
+        </p>
+        <p>
+          <Button onClick={reintentar}>Reintentar</Button>
+        </p>
+      </section>
     )
   }
-  if (!operaciones || !asientos) return <p role="status">Cargando operaciones…</p>
+  if (!operaciones || !asientos) {
+    return (
+      <section className="panel" aria-labelledby={`${id}-titulo`}>
+        <h1 id={`${id}-titulo`}>{titulo}</h1>
+        <p role="status">Cargando operaciones…</p>
+      </section>
+    )
+  }
 
   const conc: ResultadoConciliacion = conciliar(operaciones, asientos)
   const sinIncidencias =

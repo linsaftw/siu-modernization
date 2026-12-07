@@ -378,3 +378,39 @@
     transition: none !important;
   }
 }
+/* Evidencias C02-C06: subpaneles con texto redactado y citas enlazadas. */
+.kn__subpanel {
+  border-top: 1px dashed #cbd5e1;
+  padding-top: 0.6rem;
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.kn__subpanel p,
+.kn__preview {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.kn__cita--enlace {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.kn__preview {
+  border-left: 3px solid #94a3b8;
+  padding: 0.4rem 0.6rem;
+  background: #f8fafc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+}
+.kn__hilos {
+  margin: 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.kn__hilos li {
+  display: grid;
+  gap: 0.15rem;
+  overflow-wrap: anywhere;
+}

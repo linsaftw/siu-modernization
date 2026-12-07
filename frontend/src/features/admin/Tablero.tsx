@@ -106,7 +106,13 @@ export default function Tablero() {
         </p>
       )}
 
-      {filas && (
+      {filas && (filas.length === 0 ? (
+        <div className="ui-empty" role="status">
+          {carrera.trim()
+            ? `No hay agregados para el período ${periodo} y la carrera ${carrera.trim()}. Probá con otro período o quitá el filtro de carrera.`
+            : `No hay agregados para el período ${periodo}. Probá con otro período.`}
+        </div>
+      ) : (
         <>
           <div className="panel-tabla-wrap">
             <table className="panel-tabla">
@@ -135,7 +141,7 @@ export default function Tablero() {
             </button>
           </div>
         </>
-      )}
+      ))}
     </section>
   )
 }

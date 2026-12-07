@@ -283,7 +283,11 @@ export default function InscripcionPage() {
         ) : null}
 
         <Panel titulo="Oferta de comisiones">
-          <AsyncState estado={carreras === null ? 'cargando' : 'listo'} textoCargando="Cargando carreras…" textoVacio="">
+          <AsyncState
+            estado={carreras === null ? 'cargando' : carreras.length === 0 ? 'vacio' : 'listo'}
+            textoCargando="Cargando carreras…"
+            textoVacio="No hay carreras disponibles para inscribirte. Consultá con la institución cómo habilitar tu carrera."
+          >
             <FormField etiqueta="Carrera">
               {(control) => (
                 <select

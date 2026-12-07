@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { apiAcceso, ErrorApi } from '../api/alumnoApi'
 import { evaluarClave, LONGITUD_MAXIMA_CLAVE } from '../dominio/clave'
+import { BASE_APP, hrefRuta } from '../../acceso/rutas'
 import { Button, FormField, PageHeader, Panel, PortalShell, Status } from '../../../ui'
 
 /** Mensaje idéntico exista o no la cuenta: evita enumerar usuarios (G04). */
@@ -147,7 +148,7 @@ function RestablecerClave({ token }: { token: string }) {
         <PageHeader titulo="Clave actualizada" />
         <Panel titulo="Siguiente paso">
           <Status tipo="exito">Ya podés ingresar con tu clave nueva.</Status>
-          <a className="ui-button ui-button--primario" href="/ingresar">
+          <a className="ui-button ui-button--primario" href={hrefRuta('/ingresar', BASE_APP)}>
             Ir a ingresar
           </a>
         </Panel>
@@ -163,7 +164,7 @@ function RestablecerClave({ token }: { token: string }) {
           {erroresEnvio.length > 0 ? <Status tipo="error">{erroresEnvio.join(' ')}</Status> : null}
           {error ? (
             <Status tipo="error">
-              {error} <a href="/recuperar-acceso">Pedir enlace nuevo</a>
+              {error} <a href={hrefRuta('/recuperar-acceso', BASE_APP)}>Pedir enlace nuevo</a>
             </Status>
           ) : null}
           <FormField

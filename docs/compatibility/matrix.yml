@@ -65,7 +65,7 @@ filas:
 
   - id: toba-3.4.3-baseline
     producto: "SIU-Toba framework (release 3.4.3)"
-    version: "v3.4.3 (worktree siu-toba-worktrees/v3.4.3, e7efa797e). Su archivo VERSION dice 3.4.1: discrepancia sin resolver"
+    version: "v3.4.3 (worktree SIU/modern/.worktrees/v3.4.3, e7efa797e). Su archivo VERSION dice 3.4.1: discrepancia sin resolver"
     php: "8.3 (imagen siu-toba-baseline:3.4.3 local, digest no registrado)"
     pg: "NOT_RUN"
     esquema: "NOT_RUN"

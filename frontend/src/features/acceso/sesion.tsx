@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react'
 import {
   AccountProvider,
   AuthPanel,
+  Button,
   FormField,
   PageHeader,
   PortalShell,
@@ -24,10 +25,16 @@ interface Sesion {
   rol: string
 }
 
-type Estado = { tipo: 'cargando' } | { tipo: 'sin-sesion' } | { tipo: 'activa'; sesion: Sesion }
+type Estado =
+  | { tipo: 'cargando' }
+  | { tipo: 'sin-sesion' }
+  | { tipo: 'error-red' }
+  | { tipo: 'activa'; sesion: Sesion }
 
 export function RequiereSesion({ roles, ruta, children }: { roles: string[]; ruta: string; children: ReactNode }) {
   const [estado, setEstado] = useState<Estado>({ tipo: 'cargando' })
+  const [intento, setIntento] = useState(0)
+  const idError = useId()
 
   useEffect(() => {
     let vigente = true
@@ -35,20 +42,29 @@ export function RequiereSesion({ roles, ruta, children }: { roles: string[]; rut
       .then(async (respuesta) => {
         if (!vigente) return
         // 401 vence la sesion: se vuelve al ingreso (no se trata como 200 vacio).
-        if (!respuesta.ok) {
+        if (respuesta.status === 401) {
           setEstado({ tipo: 'sin-sesion' })
           return
         }
-        const sesion = (await respuesta.json()) as Sesion
-        setEstado({ tipo: 'activa', sesion })
+        // Un fallo de red o del servidor no es una sesion vencida: se ofrece reintento.
+        if (!respuesta.ok) {
+          setEstado({ tipo: 'error-red' })
+          return
+        }
+        try {
+          const sesion = (await respuesta.json()) as Sesion
+          if (vigente) setEstado({ tipo: 'activa', sesion })
+        } catch {
+          if (vigente) setEstado({ tipo: 'error-red' })
+        }
       })
       .catch(() => {
-        if (vigente) setEstado({ tipo: 'sin-sesion' })
+        if (vigente) setEstado({ tipo: 'error-red' })
       })
     return () => {
       vigente = false
     }
-  }, [])
+  }, [intento])
 
   if (estado.tipo === 'cargando') {
     return (
@@ -59,6 +75,22 @@ export function RequiereSesion({ roles, ruta, children }: { roles: string[]; rut
   }
   if (estado.tipo === 'sin-sesion') {
     return <IngresarPage onIngreso={(sesion) => setEstado({ tipo: 'activa', sesion })} />
+  }
+  if (estado.tipo === 'error-red') {
+    return (
+      <PortalShell idContenido="contenido-error-sesion">
+        <section aria-labelledby={idError}>
+          <h1 id={idError}>No pudimos verificar tu sesión</h1>
+          <p role="alert">
+            Hay un problema de conexión con el servidor. No enviamos tus datos ni salimos del portal. Revisá tu conexión
+            e intentá de nuevo.
+          </p>
+          <p>
+            <Button onClick={() => setIntento((n) => n + 1)}>Reintentar</Button>
+          </p>
+        </section>
+      </PortalShell>
+    )
   }
   if (!roles.includes(estado.sesion.rol)) {
     return (

@@ -121,13 +121,14 @@ export default function Simulador() {
         </label>
       </div>
 
-      <div role="status" aria-live="polite">
-        {resultado.ok ? null : (
-          <p role="alert" className="panel-error">
-            {resultado.error}
-          </p>
-        )}
-      </div>
+      {resultado.ok ? null : (
+        <p role="alert" className="panel-error">
+          No se pudo simular el escenario. {resultado.error} Revisá los valores ingresados y volvé a probar.
+        </p>
+      )}
+      <p role="status" aria-live="polite" className="ui-field__ayuda">
+        {resultado.ok ? 'Escenario válido: el resultado se actualizó.' : ''}
+      </p>
 
       {resultado.ok && (
         <section aria-labelledby={`${id}-resultado`}>

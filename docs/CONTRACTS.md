@@ -47,3 +47,12 @@ Cada spec listada abajo es la fuente de verdad de su superficie. `scripts/compat
 - Conocimiento: `contracts/knowledge-v1.yaml` (OpenAPI 3, fuera de la auditoria de paridad).
 - Guarani /rest v1: `docs/inventory/specs/guarani_v1.json` (Swagger 2.0, basePath `/guarani/rest/v1`).
 - Guarani /rest v2: `docs/inventory/specs/guarani_v2.json` (Swagger 2.0, basePath `/guarani/rest/v2`).
+
+## Validar contracts/demo-v1.yaml (OpenAPI 3.x)
+
+- Herramienta fuera del repo: `/run/media/linsaftw/SDD/work/tools/openapi` (`@redocly/cli` + `yaml`). No se usa `package.json` ni lockfiles del repo.
+- Instalar (una vez): `mkdir -p /run/media/linsaftw/SDD/work/tools/openapi && cd $_ && npm init -y && npm i @redocly/cli yaml`.
+- Lint: `scripts/contratos/validar-openapi.sh [CONTRATO]`. Exit 0 = sin errores (avisos no fallan); exit 2 = herramienta o contrato ausente, con mensaje de instalacion. Ruta alternativa: `SIU_OPENAPI_TOOLS=<dir>`.
+- Estado medido 2026-12-05: antes 0 errores / 10 avisos (falta `info.license`, 8 operaciones sin `operationId`, componente `Error` sin uso); despues 0 errores / 0 avisos.
+- Test de respuestas: `cd backend-node && SIU_TEST_DB_ADMIN_URL=<url PG 17> npx vitest run tests/contratos` (10/10). Sin base de test el test falla al arrancar.
+- Rutas: `scripts/diff/cobertura-rutas.sh` debe salir 0.

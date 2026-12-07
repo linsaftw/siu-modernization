@@ -1,7 +1,8 @@
 // Pantalla del modulo knowledge: radar academico, biblioteca con DOI, consulta con citas o abstencion,
 // cola de revision de aportes, retractacion y cuotas visibles. Datos sinteticos.
-import { useId, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type RefObject } from 'react'
 import {
+  borrarAportes,
   buscar,
   crearAporte,
   crearEdicion,
@@ -11,6 +12,7 @@ import {
   retractarAporte,
   revisarAporte,
   type AporteDto,
+  type CitaDto,
   type ClaimDto,
   type FragmentoDto,
   type RegistroFuenteDto,
@@ -32,10 +34,13 @@ import {
   cuotaVisible,
   etiquetaRespuesta,
   filtrarBiblioteca,
+  hrefDoi,
   puedeRevisar,
   validarDoi,
+  vistaPreviaPii,
   type Scope,
 } from './logica'
+import { BASE_APP, hrefRuta } from '../acceso/rutas'
 import './knowledge.css'
 
 type FuenteLocal = RegistroFuenteDto & { id: string; disciplina: string }
@@ -69,6 +74,8 @@ export default function KnowledgePage() {
   const [consumo, setConsumo] = useState<Consumo>({ llamadas: 0, respuestas429: 0 })
   const [mensaje, setMensaje] = useState<Mensaje>(undefined)
   const [estadoSesion, setEstadoSesion] = useState(false)
+  const [solicitudActiva, setSolicitudActiva] = useState(false)
+  const ctrlSolicitud = useRef<AbortController | null>(null)
 
   const cuota = cuotaVisible(LIMITES_REFERENCIA.llamadasDia, consumo.llamadas)
 
@@ -78,8 +85,31 @@ export default function KnowledgePage() {
     setMensaje({ tipo: 'error', texto: mensajeErrorKnowledge(e) })
   }
 
+  function cancelarSolicitud() {
+    ctrlSolicitud.current?.abort()
+    ctrlSolicitud.current = null
+    setSolicitudActiva(false)
+    setMensaje({
+      tipo: 'ok',
+      texto: 'Solicitud cancelada. No se reintentó; la cuota efectiva la informa el backend.',
+    })
+  }
+
+  async function borrarAportesSesion() {
+    try {
+      const r = await borrarAportes()
+      setAportes([])
+      setMensaje({
+        tipo: 'ok',
+        texto: `Borrado de aportes: ${r.aportesBorrados} aportes y ${r.revisionesBorradas} revisiones suprimidos; epoch ${r.epoch}.`,
+      })
+    } catch (e) {
+      registrar(e)
+    }
+  }
+
   return (
-    <main id="contenido" className="kn" aria-labelledby="kn-titulo">
+    <section id="kn-contenido" className="kn" aria-labelledby="kn-titulo">
       <header className="kn__cabecera">
         <h1 id="kn-titulo">Conocimiento académico</h1>
         <p>Datos sintéticos. Las respuestas citan solo fuentes autorizadas para el alcance elegido.</p>
@@ -95,7 +125,7 @@ export default function KnowledgePage() {
 
       {estadoSesion && (
         <div role="alert" className="kn__aviso">
-          La sesión venció. <a href="/ingresar">Volver a ingresar</a>.
+          La sesión venció. <a href={hrefRuta('/ingresar', BASE_APP)}>Volver a ingresar</a>.
         </div>
       )}
 
@@ -150,6 +180,15 @@ export default function KnowledgePage() {
           onLlamada={(r429) =>
             setConsumo((c) => ({ llamadas: c.llamadas + 1, respuestas429: c.respuestas429 + (r429 ? 1 : 0) }))
           }
+          ctrlSolicitud={ctrlSolicitud}
+          onSolicitud={setSolicitudActiva}
+          onCancelada={() => {
+            setSolicitudActiva(false)
+            setMensaje({
+              tipo: 'ok',
+              texto: 'Solicitud cancelada. No se reintentó; la cuota efectiva la informa el backend.',
+            })
+          }}
         />
         <AportesPanel
           aportes={aportes}
@@ -159,6 +198,7 @@ export default function KnowledgePage() {
           memberId={memberId}
           onError={registrar}
           onOk={setMensaje}
+          onBorrar={borrarAportesSesion}
         />
       </div>
 
@@ -177,8 +217,18 @@ export default function KnowledgePage() {
           {cuota.agotada && <strong className="kn__alerta"> Cuota agotada.</strong>}
         </p>
         <p>Respuestas rechazadas por cuota (429) en esta sesión: {consumo.respuestas429}.</p>
+        <section className="kn__subpanel" aria-labelledby="kn-cancelar-t">
+          <h3 id="kn-cancelar-t">Cancelación de cuota</h3>
+          <p>
+            «Preguntar con citas» usa AbortController: cancelar interrumpe la solicitud en curso y evita reintentos.
+            Si el backend ya la procesó, la cuota puede haberse consumido; el estado real lo informa el backend.
+          </p>
+          <button type="button" className="kn__boton kn__boton--sec" onClick={cancelarSolicitud} disabled={!solicitudActiva}>
+            Cancelar solicitud en curso
+          </button>
+        </section>
       </section>
-    </main>
+    </section>
   )
 }
 
@@ -199,12 +249,16 @@ function RadarPanel({
 }: PanelProps & { fuentes: FuenteLocal[]; disciplina: string }) {
   const filas = useMemo(() => agruparRadar(fuentes.map((f) => ({ disciplina: f.disciplina, version: f.version }))), [fuentes])
   const [enviando, setEnviando] = useState(false)
+  const [edicion, setEdicion] = useState<{ claveEdicion?: string; generacion?: number; creada?: boolean } | undefined>(
+    undefined,
+  )
 
   async function crearEd() {
     setEnviando(true)
     try {
       const versiones = fuentes.map((f) => f.doiCrudo)
       const r = await crearEdicion(scope, scopeId, disciplina, versiones)
+      setEdicion({ claveEdicion: r.claveEdicion, generacion: r.generacion, creada: r.creada })
       onOk({ tipo: 'ok', texto: r.creada === false ? 'Ya existía una edición con esa clave.' : 'Edición creada.' })
     } catch (e) {
       onError(e)
@@ -251,6 +305,21 @@ function RadarPanel({
       <button type="button" className="kn__boton" onClick={crearEd} disabled={enviando || fuentes.length === 0}>
         {enviando ? 'Creando edición…' : 'Crear edición con estas fuentes'}
       </button>
+      <section className="kn__subpanel" aria-labelledby="kn-edicion-t">
+        <h3 id="kn-edicion-t">Edición común compartida</h3>
+        <p>
+          El backend reutiliza la edición con la misma clave (scope, scopeId, disciplina y versión): todos los miembros
+          autorizados del scope ven la misma generación.
+        </p>
+        {edicion ? (
+          <p className="kn__codigo">
+            Clave: {edicion.claveEdicion ?? '—'} · Generación: {edicion.generacion ?? 1} ·{' '}
+            {edicion.creada === false ? 'existente' : 'creada'}
+          </p>
+        ) : (
+          <p className="kn__ayuda">Sin edición creada en esta sesión.</p>
+        )}
+      </section>
     </section>
   )
 }
@@ -277,6 +346,7 @@ function BibliotecaPanel({
   const [retractacion, setRetractacion] = useState<string>('NONE')
   const [errorDoi, setErrorDoi] = useState<string | undefined>(undefined)
   const [filtro, setFiltro] = useState('')
+  const [descartados, setDescartados] = useState<number | undefined>(undefined)
   const [enviando, setEnviando] = useState(false)
   const visibles = useMemo(() => filtrarBiblioteca(fuentes, filtro), [fuentes, filtro])
 
@@ -304,6 +374,7 @@ function BibliotecaPanel({
     setEnviando(true)
     try {
       const r = await ingerirFuentes(scope, scopeId, disciplina, pendientes)
+      setDescartados(r.descartados ?? 0)
       const nuevas: FuenteLocal[] = pendientes.map((p) => ({ ...p, id: nuevoId('f'), disciplina }))
       setFuentes((prev) => [...prev, ...nuevas])
       setPendientes([])
@@ -401,6 +472,13 @@ function BibliotecaPanel({
         </div>
       )}
 
+      <section className="kn__subpanel" aria-labelledby="kn-dedupe-t">
+        <h3 id="kn-dedupe-t">Deduplicación de fuentes</h3>
+        <p>El backend descarta registros repetidos por (DOI canónico, versión) y conserva una sola versión.</p>
+        <p>
+          Fuentes descartadas como duplicadas en esta sesión: <strong>{descartados ?? 0}</strong>.
+        </p>
+      </section>
       <label className="kn__campo">
         <span>Filtrar biblioteca</span>
         <input type="search" value={filtro} onChange={(e) => setFiltro(e.target.value)} />
@@ -424,17 +502,25 @@ function BibliotecaPanel({
   )
 }
 
+type HiloLocal = { id: string; pregunta: string; estado: string; citas: CitaDto[] }
 function ConsultaPanel({
   scope,
   scopeId,
   onError,
   onLlamada,
+  ctrlSolicitud,
+  onSolicitud,
+  onCancelada,
 }: Omit<PanelProps, 'onOk'> & {
   onLlamada: (r429: boolean) => void
+  ctrlSolicitud: RefObject<AbortController | null>
+  onSolicitud: (activa: boolean) => void
+  onCancelada: () => void
 }) {
   const [consulta, setConsulta] = useState('')
   const [fragmentos, setFragmentos] = useState<FragmentoDto[] | undefined>(undefined)
   const [respuesta, setRespuesta] = useState<RespuestaDto | undefined>(undefined)
+  const [hilos, setHilos] = useState<HiloLocal[]>([])
   const [cargando, setCargando] = useState<'buscar' | 'responder' | undefined>(undefined)
 
   const texto = consulta.trim()
@@ -452,16 +538,34 @@ function ConsultaPanel({
   }
 
   async function ejecutarResponder() {
+    const ctrl = new AbortController()
+    ctrlSolicitud.current = ctrl
+    onSolicitud(true)
     setCargando('responder')
     try {
-      const r = await responder(scope, scopeId, texto)
+      const r = await responder(scope, scopeId, texto, ctrl.signal)
       onLlamada(false)
       setRespuesta(r)
+      setHilos((prev) => [
+        {
+          id: nuevoId('h'),
+          pregunta: texto,
+          estado: r.estado,
+          citas: (r.claims ?? []).flatMap((c) => c.citas),
+        },
+        ...prev,
+      ])
     } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') {
+        onCancelada()
+        return
+      }
       const status = (e as { status?: number }).status
       onLlamada(status === 429)
       onError(e)
     } finally {
+      if (ctrlSolicitud.current === ctrl) ctrlSolicitud.current = null
+      onSolicitud(false)
       setCargando(undefined)
     }
   }
@@ -470,6 +574,10 @@ function ConsultaPanel({
     <section id="kn-consulta" className="kn__panel" aria-labelledby="kn-con-t">
       <h2 id="kn-con-t">Consulta</h2>
       <p>La respuesta solo incluye afirmaciones con cita. Si no hay evidencia, el sistema se abstiene.</p>
+      <p>
+        Citas resolubles con enlace a la fuente: cada referencia abre el DOI canónico devuelto por el backend. No se
+        abre ningún proveedor externo automáticamente.
+      </p>
       <label className="kn__campo">
         <span>Pregunta</span>
         <textarea value={consulta} maxLength={MAX_CONSULTA} rows={3} onChange={(e) => setConsulta(e.target.value)} />
@@ -487,7 +595,7 @@ function ConsultaPanel({
       </div>
 
       <div aria-live="polite" className="kn__resultado">
-        {respuesta && <RespuestaView r={respuesta} />}
+        {respuesta && <RespuestaView r={respuesta} fragmentos={fragmentos ?? []} />}
         {fragmentos && (
           <div>
             <h3>Fragmentos autorizados ({fragmentos.length})</h3>
@@ -496,7 +604,7 @@ function ConsultaPanel({
             ) : (
               <ul className="kn__lista">
                 {fragmentos.map((f, i) => (
-                  <li key={f.id ?? i}>
+                  <li key={f.id ?? f.ref ?? i}>
                     <span>{f.texto}</span>
                     {f.doi && <span className="kn__codigo">{f.doi}</span>}
                   </li>
@@ -506,11 +614,51 @@ function ConsultaPanel({
           </div>
         )}
       </div>
+      <section className="kn__subpanel" aria-labelledby="kn-hilos-t">
+        <h3 id="kn-hilos-t">Historial de threads</h3>
+        <p>
+          Hilos de esta sesión: el backend no expone persistencia de hilos, por eso cada entrada guarda la pregunta, el
+          estado y las citas devueltas por la respuesta real.
+        </p>
+        {hilos.length === 0 ? (
+          <p className="kn__vacio">Sin hilos en esta sesión.</p>
+        ) : (
+          <ol className="kn__hilos">
+            {hilos.map((h) => (
+              <li key={h.id}>
+                <span>{h.pregunta}</span>
+                <span className="kn__codigo">
+                  {h.estado}
+                  {h.citas.length > 0 ? ` · ${h.citas.map((c) => `[${c.ref}] ${c.doi}`).join(' · ')}` : ' · sin citas'}
+                </span>
+              </li>
+            ))}
+          </ol>
+        )}
+      </section>
+      <section className="kn__subpanel" aria-labelledby="kn-aislamiento-t">
+        <h3 id="kn-aislamiento-t">Verificación de fuga cross-tenant</h3>
+        <p>
+          Controles del contrato: la ACL se evalúa antes de recuperar y antes de leer caché; la clave de caché incluye
+          tenant, scope, scopeId y epoch; revocar una membresía eleva el epoch e invalida entradas previas; un tenant
+          distinto responde 403 TENANT_CRUZADO. Esta pantalla no consulta datos de otro tenant y no ejecuta una prueba
+          cross-tenant desde el navegador.
+        </p>
+      </section>
     </section>
   )
 }
 
-function RespuestaView({ r }: { r: RespuestaDto }) {
+function RespuestaView({ r, fragmentos }: { r: RespuestaDto; fragmentos: FragmentoDto[] }) {
+  const titulos = useMemo(
+    () =>
+      new Map(
+        fragmentos
+          .filter((f) => f.ref !== undefined)
+          .map((f) => [f.ref as string, f.tituloFuente ?? f.titulo ?? f.doi ?? (f.ref as string)]),
+      ),
+    [fragmentos],
+  )
   return (
     <article className={`kn__respuesta kn__respuesta--${r.estado.toLowerCase()}`} aria-label="Respuesta">
       <h3>{etiquetaRespuesta(r.estado)}</h3>
@@ -523,11 +671,28 @@ function RespuestaView({ r }: { r: RespuestaDto }) {
           {(r.claims ?? []).map((c: ClaimDto, i) => (
             <li key={i}>
               {c.texto}{' '}
-              {c.citas.map((cita) => (
-                <span key={cita} className="kn__cita">
-                  [{cita}]
-                </span>
-              ))}
+              {c.citas.map((cita, j) => {
+                const href = hrefDoi(cita.doi)
+                const titulo = titulos.get(cita.ref)
+                const clave = `${cita.ref}-${j}`
+                return href ? (
+                  <a
+                    key={clave}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="kn__cita kn__cita--enlace"
+                    aria-label={`Abrir fuente ${cita.doi}${titulo ? `: ${titulo}` : ''}`}
+                    title={titulo}
+                  >
+                    [{cita.ref}]
+                  </a>
+                ) : (
+                  <span key={clave} className="kn__cita">
+                    [{cita.ref}]
+                  </span>
+                )
+              })}
             </li>
           ))}
         </ol>
@@ -544,14 +709,23 @@ function AportesPanel({
   memberId,
   onError,
   onOk,
+  onBorrar,
 }: PanelProps & {
   aportes: AporteLocal[]
   setAportes: (f: AporteLocal[] | ((prev: AporteLocal[]) => AporteLocal[])) => void
   memberId: string
+  onBorrar: () => Promise<void>
 }) {
   const [body, setBody] = useState('')
   const [licencia, setLicencia] = useState<string>('CC-BY-4.0')
   const [enviando, setEnviando] = useState(false)
+  const [borrando, setBorrando] = useState(false)
+  const [bloqueoPii, setBloqueoPii] = useState(false)
+  const alertaPii = useRef<HTMLParagraphElement>(null)
+  const vista = useMemo(() => vistaPreviaPii(body), [body])
+  useEffect(() => {
+    if (bloqueoPii) alertaPii.current?.focus()
+  }, [bloqueoPii])
 
   async function publicar(e: FormEvent) {
     e.preventDefault()
@@ -559,6 +733,11 @@ function AportesPanel({
       onOk({ tipo: 'error', texto: 'El aporte no puede estar vacío.' })
       return
     }
+    if (vista.detectada) {
+      setBloqueoPii(true)
+      return
+    }
+    setBloqueoPii(false)
     setEnviando(true)
     try {
       const a: AporteDto = await crearAporte(scope, scopeId, body.trim(), licencia)
@@ -575,6 +754,17 @@ function AportesPanel({
     }
   }
 
+  async function borrar() {
+    setBorrando(true)
+    try {
+      await onBorrar()
+      setBody('')
+      setBloqueoPii(false)
+    } finally {
+      setBorrando(false)
+    }
+  }
+
   return (
     <section id="kn-aportes" className="kn__panel" aria-labelledby="kn-ap-t">
       <h2 id="kn-ap-t">Aportes y cola de revisión</h2>
@@ -582,7 +772,15 @@ function AportesPanel({
       <form onSubmit={publicar} className="kn__form" noValidate>
         <label className="kn__campo">
           <span>Texto del aporte</span>
-          <textarea value={body} maxLength={MAX_APORTE} rows={4} onChange={(e) => setBody(e.target.value)} />
+          <textarea
+            value={body}
+            maxLength={MAX_APORTE}
+            rows={4}
+            onChange={(e) => {
+              setBody(e.target.value)
+              setBloqueoPii(false)
+            }}
+          />
         </label>
         <label className="kn__campo">
           <span>Licencia</span>
@@ -596,6 +794,32 @@ function AportesPanel({
           {enviando ? 'Enviando…' : 'Enviar aporte'}
         </button>
       </form>
+      <section className="kn__subpanel" aria-labelledby="kn-pii-t">
+        <h3 id="kn-pii-t">Vista previa de PII</h3>
+        <p>
+          Detección local con las mismas categorías del backend. Solo se muestra el texto redactado; ningún dato se
+          envía a un proveedor externo y el backend vuelve a bloquear con PII_BLOQUEADA.
+        </p>
+        <p>
+          Categorías detectadas: <strong>{vista.categorias.join(', ') || 'ninguna'}</strong>.
+        </p>
+        <blockquote className="kn__preview">{vista.vistaPrevia || 'Sin texto para previsualizar.'}</blockquote>
+        {bloqueoPii && (
+          <p role="alert" tabIndex={-1} ref={alertaPii} className="kn__error">
+            No se envió el aporte: quitá los datos personales detectados antes de reintentar.
+          </p>
+        )}
+      </section>
+      <section className="kn__subpanel" aria-labelledby="kn-borrado-t">
+        <h3 id="kn-borrado-t">Borrado de aportes</h3>
+        <p>
+          La ruta /borrado-sujeto suprime los aportes y revisiones del miembro autenticado en el tenant, eleva el epoch
+          de ACL y anonimiza su auditoría; devuelve solo conteos.
+        </p>
+        <button type="button" className="kn__boton kn__boton--sec" onClick={borrar} disabled={borrando}>
+          {borrando ? 'Borrando…' : 'Borrar aportes de la sesión'}
+        </button>
+      </section>
 
       {aportes.length === 0 ? (
         <p className="kn__vacio">Sin aportes en esta sesión.</p>

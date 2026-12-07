@@ -17,9 +17,9 @@ Fecha de relevamiento: 2026-12-03. Fuentes: `gh api` de solo lectura sobre la or
 | Último tag | `v3.5.2` (commit `acb20a86516c55df7e968641479d4cf0bbe06229`) |
 | Baseline previo | `v3.4.3` / `e7efa797e776ae82ae7f5acdadb6ed1a220110ca`: NO verificado en esta pasada |
 | Archivo | `licencia.txt` (raíz) |
-| SHA256 local (`upstream/framework/licencia.txt`) | `104abbaf689cb9dd951f38cf702bde7c178e159cbe7e7ab217d22be2c47352f6` |
+| SHA256 local (`../../legacy/upstream/framework/licencia.txt`) | `104abbaf689cb9dd951f38cf702bde7c178e159cbe7e7ab217d22be2c47352f6` |
 | Blob GitHub `licencia.txt` (develop y `v3.5.2`) | `a304ba99ee51ad661ff504fc0e2c889f63931587`, 3070 bytes. Igual en tag y develop. |
-| SHA256 `upstream/framework/composer.lock` | `0a105cdaf54447474c99cbb3ef5aa8acc383844c1818c5854a1e7712f0d9dcda` |
+| SHA256 `../../legacy/upstream/framework/composer.lock` | `0a105cdaf54447474c99cbb3ef5aa8acc383844c1818c5854a1e7712f0d9dcda` |
 | Detección GitHub | `license: null` (licencia propia, no SPDX). `package.json`: `"license": "SEE LICENSE IN licencia.txt"`. `composer.json`: sin campo `license`. |
 | Tipo | Licencia propia "LICENCIA DE USO" (Ministerio de Educación, Ciencia y Tecnología, en adelante el Licenciante). No es OSI. |
 
@@ -37,7 +37,7 @@ Implicancias para redistribución:
 - No hay base para relicenciar el framework bajo MIT u otra licencia. Un fork tiene que seguir bajo SIU-TOBA.
 - Tag y develop tienen la misma licencia (mismo blob). El baseline `v3.4.3` falta verificarlo.
 
-Licencias de dependencias del framework (`upstream/framework/composer.lock`, 63 paquetes de producción y 7 de desarrollo):
+Licencias de dependencias del framework (`../../legacy/upstream/framework/composer.lock`, 63 paquetes de producción y 7 de desarrollo):
 
 | Licencia | Paquetes (ejemplos) | Nota de redistribución |
 |---|---|---|

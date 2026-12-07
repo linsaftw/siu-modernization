@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import type { AppConfig } from '../config/index.js';
 import type { ConnectablePool } from '../db/pool.js';
@@ -39,6 +40,86 @@ import { identidadAlumnoDesde } from '../../modules/acceso/identidad.js';
 
 export const HEALTH_PATH = '/api/demo/v1/health';
 export const READY_PATH = '/api/demo/v1/health/ready';
+
+export type ManifiestoMigraciones =
+  | { readonly ok: true; readonly versiones: readonly number[] }
+  | { readonly ok: false; readonly id: string; readonly motivo: string };
+
+export type DecisionMigraciones = {
+  readonly listo: boolean;
+  readonly id?: string;
+  readonly motivo?: string;
+  readonly faltantes?: readonly number[];
+  readonly duplicados?: readonly number[];
+};
+
+const RUTA_MANIFESTO = new URL('../../../db/canonico/manifest.sha256.json', import.meta.url);
+const ID_MANIFESTO = 'ERR_MANIFIESTO_MIGRACIONES';
+
+/** Lee el conjunto de versiones canonicas. Si falla, la decision debe cerrarse. */
+export function leerVersionesCanonicas(ruta: string | URL = RUTA_MANIFESTO): ManifiestoMigraciones {
+  const invalido = (motivo: string): ManifiestoMigraciones => ({ ok: false, id: ID_MANIFESTO, motivo });
+  let contenido: string;
+  try {
+    contenido = readFileSync(ruta, 'utf8');
+  } catch {
+    return invalido('manifiesto de migraciones ilegible');
+  }
+  let datos: unknown;
+  try {
+    datos = JSON.parse(contenido);
+  } catch {
+    return invalido('manifiesto de migraciones invalido');
+  }
+  if (!Array.isArray(datos) || datos.length === 0) return invalido('manifiesto sin migraciones');
+  const versiones: number[] = [];
+  for (const entrada of datos) {
+    const nombre = typeof entrada === 'object' && entrada !== null && 'file' in entrada
+      ? String((entrada as { file: unknown }).file)
+      : '';
+    const coincide = /^V(\d+)__.+\.sql$/.exec(nombre);
+    if (coincide?.[1] === undefined) return invalido('entrada de migracion invalida en el manifiesto');
+    versiones.push(Number(coincide[1]));
+  }
+  if (new Set(versiones).size !== versiones.length) return invalido('versiones duplicadas en el manifiesto');
+  return { ok: true, versiones };
+}
+
+export const MANIFIESTO_MIGRACIONES: ManifiestoMigraciones = leerVersionesCanonicas();
+
+/** Valida el CONJUNTO de versiones aplicadas; un conteo correcto con huecos no basta. */
+export function evaluarMigraciones(
+  aplicadas: readonly (string | number)[] | undefined,
+  manifiesto: ManifiestoMigraciones = MANIFIESTO_MIGRACIONES,
+): DecisionMigraciones {
+  if (!manifiesto.ok) return { listo: false, id: manifiesto.id, motivo: manifiesto.motivo };
+  if (aplicadas === undefined || aplicadas.length === 0) {
+    return { listo: false, id: 'ERR_MIGRACIONES_AUSENTES', motivo: 'sin migraciones aplicadas' };
+  }
+  const numeros: number[] = [];
+  for (const valor of aplicadas) {
+    const texto = String(valor ?? '');
+    if (!/^\d+$/.test(texto)) {
+      return { listo: false, id: 'ERR_MIGRACIONES_INVALIDAS', motivo: 'version de migracion invalida en el historial' };
+    }
+    numeros.push(Number(texto));
+  }
+  const vistos = new Set(numeros);
+  if (vistos.size !== numeros.length) {
+    const duplicados = numeros.filter((numero, indice) => numeros.indexOf(numero) !== indice);
+    return {
+      listo: false,
+      id: 'ERR_MIGRACIONES_DUPLICADAS',
+      motivo: 'versiones duplicadas en el historial',
+      duplicados: [...new Set(duplicados)].sort((a, b) => a - b),
+    };
+  }
+  const faltantes = manifiesto.versiones.filter((version) => !vistos.has(version));
+  if (faltantes.length > 0) {
+    return { listo: false, id: 'ERR_MIGRACIONES_INCOMPLETAS', motivo: 'migraciones incompletas', faltantes };
+  }
+  return { listo: true };
+}
 
 const PREFIJO_API = '/api/demo/v1/';
 const CSP_SEGURIDAD = [
@@ -182,24 +263,47 @@ export function buildServer(options: BuildServerOptions): FastifyInstance {
     servicio: 'siu-backend-node',
   }));
 
-  // Ready: la base responde y hay migraciones aplicadas. Sin detalle de error hacia afuera (no filtra DSN ni SQL).
+  // Ready: el CONJUNTO de versiones canonicas esta aplicado. Sin DSN, SQL ni stacktrace hacia afuera.
   app.get(READY_PATH, async (_request, reply) => {
     if (options.pool === undefined) {
-      return reply.code(503).send({ estado: 'no-listo', motivo: 'sin base de datos configurada' });
+      return reply.code(503).send({
+        estado: 'no-listo',
+        id: 'ERR_BASE_DATOS',
+        motivo: 'sin base de datos configurada',
+      });
     }
     try {
       const r = await options.pool.query(
-        "SELECT count(*)::int AS total, max(version::int) AS ultima FROM flyway_schema_history WHERE success AND version ~ '^[0-9]+$'",
+        "SELECT version FROM flyway_schema_history WHERE success = true AND version ~ '^[0-9]+$'",
         [],
       );
-      const fila = r.rows[0] as { total: number; ultima: number | null } | undefined;
-      if (fila === undefined || fila.total === 0) {
-        return reply.code(503).send({ estado: 'no-listo', motivo: 'sin migraciones aplicadas' });
+      const aplicadas: (string | number)[] = r.rows.map((fila) => {
+        const version = (fila as { version?: unknown }).version;
+        return typeof version === 'string' || typeof version === 'number' ? version : String(version);
+      });
+      const decision = evaluarMigraciones(aplicadas);
+      if (!decision.listo) {
+        return reply.code(503).send({
+          estado: 'no-listo',
+          id: decision.id ?? 'ERR_MIGRACIONES',
+          motivo: decision.motivo ?? 'base de datos no lista',
+          ...(decision.faltantes === undefined ? {} : { faltantes: decision.faltantes }),
+          ...(decision.duplicados === undefined ? {} : { duplicados: decision.duplicados }),
+        });
       }
-      return { estado: 'ok', servicio: 'siu-backend-node', baseDatos: 'ok', migraciones: { total: fila.total, ultima: fila.ultima } };
+      const ultima = Math.max(...aplicadas.map((version) => Number(version)));
+      return {
+        estado: 'ok',
+        servicio: 'siu-backend-node',
+        baseDatos: 'ok',
+        migraciones: {
+          total: MANIFIESTO_MIGRACIONES.ok ? MANIFIESTO_MIGRACIONES.versiones.length : 0,
+          ultima,
+        },
+      };
     } catch (error) {
       registrarFalloReady(app, error);
-      return reply.code(503).send({ estado: 'no-listo', motivo: 'base de datos no disponible' });
+      return reply.code(503).send({ estado: 'no-listo', id: 'ERR_BASE_DATOS', motivo: 'base de datos no disponible' });
     }
   });
 

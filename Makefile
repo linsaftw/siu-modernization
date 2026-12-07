@@ -8,13 +8,15 @@ RUN ?=
 ARGS ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help doctor bootstrap env status status-json changed quick verify verify-backend verify-frontend verify-e2e \
+.PHONY: help doctor bootstrap env setup status status-json changed quick verify verify-backend verify-frontend verify-e2e \
         compat baseline benchmark checkpoint logs demo demo-urls demo-down seed compose-config reset-demo \
         verify-batch verify-batch-sha _verify-batch-run stop-demo restore-demo stop
 
 help:
 	@echo "make doctor            herramientas Node, disco, Docker opcional, lock y estado"
 	@echo "make bootstrap         .env sintetico + npm ci del frontend (con lock)"
+	@echo "make setup             configura .env (secretos ocultos, 0600) y prueba DB con timeout"
+	@echo "                       exit setup: 0 ok, 2 dato/cancelado, 3 timeout, 4 DNS, 5 TLS, 6 auth, 7 version, 8 permisos, 9 otro"
 	@echo "make status            rama, SHA, dirty y gates por SHA (PASS/FAIL/STALE/DIRTY/NONE)"
 	@echo "make status-json       lo mismo en JSON"
 	@echo "make changed           archivos cambiados por area (ARGS='--base master')"
@@ -37,6 +39,11 @@ help:
 	@echo "make verify-batch-sha [ARGS=--sha SHA]  un build por SHA para el lote (comportamiento anterior)"
 	@echo "make stop-demo         alias explicito de demo-down (sin -v)"
 	@echo "make restore-demo SNAPSHOT=<dir> CONFIRM=yes  verifica snapshot sintetico (carga pendiente)"
+	@echo "make prod              perfil productivo: valida y despliega, o falla con exit 2 sin prometer inicio"
+	@echo "                       requiere SIU_PROD_CONFIRM=yes, SIU_PROD_PROFILE=production, SIU_PROD_TLS=terminated,"
+	@echo "                       SIU_PROD_PUBLIC_URL=https://..., secretos por entorno o SIU_PROD_ENV_FILE 0600,"
+	@echo "                       COMPOSE_PROJECT_NAME no demo y backup con .sha256 verificado; sin seeds demo"
+	@echo "                       detener: bash scripts/prod.sh stop (down sin -v); pruebas: bash scripts/prod.sh --self-test"
 
 doctor:
 	@$(DEV) doctor
@@ -47,8 +54,10 @@ install-demo: env
 start:
 	@$(DEV) demo
 
+# B3-W06: perfil productivo controlado. scripts/prod.sh falla con exit 2 y nombra lo que falta;
+# nunca imprime exito falso. No depende de `env` (evita crear un .env demo).
 prod:
-	@$(DEV) prod
+	@bash scripts/prod.sh
 
 test:
 	@$(DEV) test
@@ -81,6 +90,13 @@ bootstrap: env
 env:
 	@test -f .env || (cp .env.example .env && echo "created .env from .env.example (synthetic demo values)")
 
+# B3-W05: configuracion interactiva + prueba de conexion timeboxed (sin Docker, sin leer datos).
+# Codigos de salida compartidos con scripts/db/probar-conexion.mjs; ver help.
+setup:
+	@bash scripts/setup.sh || { rc=$$?; echo "make setup: configuracion NO lista (exit $$rc)"; exit $$rc; }
+	@node scripts/db/probar-conexion.mjs || { rc=$$?; echo "make setup: .env listo, pero conexion FALLO (exit $$rc); revise el mensaje y, si aplica, levante DB con make demo."; exit $$rc; }
+	@echo "make setup: configuracion lista y conexion verificada (exit 0)"
+
 status:
 	@$(DEV) status
 
@@ -97,18 +113,38 @@ compose-config: env
 	@$(COMPOSE) -f docker-compose.yml -f docker-compose.node.yml config -q && echo "compose config: ok"
 
 # Un batch = un build por SHA; reusa PASS del SHA si existe (ver scripts/dev.sh verify-batch).
-# Lote de integracion: un flock, un RUN_ID, un resumen.json. Pasos finitos; el lock lo toma el propio make.
+# Lote de integracion: UN solo owner pesado en SIU_HEAVY_LOCK (default <git-common-dir>/siu-heavy.lock),
+# la misma ruta que dev.sh, test-db.sh y upgrade-historico-test.sh. Sin espera infinita: falla cerrado con exit 76.
+# Nota: GNU make devuelve 2 cuando una recipe falla; el mensaje del lock senala el exit 76 de la causa.
 #   make verify-batch                       tsc + vitest backend-node + vitest frontend + diferencial (+ e2e con E2E=1)
 #   make verify-batch RUN_ID=<id> E2E=1     run propio y e2e Playwright (requiere docker)
 #   Diferencial: exporta SIU_QA_ORACLE, SIU_QA_NODE, SIU_QA_CREDENCIALES; sin ellas el paso queda FAIL (exit 2).
-HEAVY_LOCK ?= /run/media/linsaftw/SDD/work/siu-heavy.lock
+SIU_HEAVY_LOCK ?= $(shell c=$$(git rev-parse --git-common-dir 2>/dev/null || true); if [ -z "$$c" ]; then printf '%s\n' '.artifacts/heavy.lock'; elif [ "$${c#/}" != "$$c" ]; then printf '%s\n' "$$c/siu-heavy.lock"; else printf '%s\n' "$(CURDIR)/$$c/siu-heavy.lock"; fi)
+export SIU_HEAVY_LOCK
+SIU_HEAVY_LOCK_TIMEOUT ?= 5
+export SIU_HEAVY_LOCK_TIMEOUT
 RUN_ID ?= batch-$(shell date -u +%Y%m%dT%H%M%SZ)
 E2E ?= 0
 
 verify-batch: env
 	@mkdir -p .artifacts/$(RUN_ID)
-	@flock "$(HEAVY_LOCK)" $(MAKE) --no-print-directory _verify-batch-run RUN_ID=$(RUN_ID) E2E=$(E2E); r=$$?; \
-	 echo "verify-batch: resumen en .artifacts/$(RUN_ID)/resumen.json (exit $$r)"; exit $$r
+	@set -u; lock="$(SIU_HEAVY_LOCK)"; timeout="$(SIU_HEAVY_LOCK_TIMEOUT)"; \
+	if [ "$${DEV_HEAVY_HELD:-0}" = 1 ]; then \
+	  echo "verify-batch: lock reentrante (owner pesado ya activo: $$lock)"; \
+	  $(MAKE) --no-print-directory _verify-batch-run RUN_ID=$(RUN_ID) E2E=$(E2E); r=$$?; \
+	else \
+	  command -v flock >/dev/null 2>&1 || { echo "verify-batch: falta flock (exit 76)" >&2; exit 76; }; \
+	  case "$$timeout" in ''|*[!0-9]*) echo "verify-batch: SIU_HEAVY_LOCK_TIMEOUT debe ser positivo (exit 76)" >&2; exit 76;; esac; \
+	  [ "$$timeout" -gt 0 ] || { echo "verify-batch: SIU_HEAVY_LOCK_TIMEOUT debe ser positivo (exit 76)" >&2; exit 76; }; \
+	  mkdir -p "$$(dirname "$$lock")" 2>/dev/null || { echo "verify-batch: no se pudo crear el directorio del lock (exit 76)" >&2; exit 76; }; \
+	  : >>"$$lock" 2>/dev/null || { echo "verify-batch: lock no escribible: $$lock (exit 76)" >&2; exit 76; }; \
+	  ( exec 9>>"$$lock"; \
+	    flock -w "$$timeout" 9 || { echo "verify-batch: no se pudo tomar $$lock en $$timeout s; otro owner pesado activo; no se espera ni se borra (exit 76)" >&2; exit 76; }; \
+	    export DEV_HEAVY_HELD=1; \
+	    $(MAKE) --no-print-directory _verify-batch-run RUN_ID=$(RUN_ID) E2E=$(E2E); \
+	  ); r=$$?; \
+	fi; \
+	echo "verify-batch: resumen en .artifacts/$(RUN_ID)/resumen.json (exit $$r)"; exit $$r
 
 _verify-batch-run:
 	@set -u; R=.artifacts/$(RUN_ID); : > $$R/steps.txt; export DEV_HEAVY_HELD=1; \

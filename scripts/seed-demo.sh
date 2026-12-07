@@ -28,6 +28,37 @@ if ! "${COMPOSE[@]}" ps --status running --services 2>/dev/null | grep -qx db; t
   exit 1
 fi
 
+# B3-W01C: nunca sembrar sobre un esquema incompleto. Reutiliza evaluarMigraciones()
+# del servidor (mismo manifiesto y conjunto de versiones); el history lo escribe
+# scripts/db/migrar.mjs bajo lock, un seed aislado no cuenta.
+versiones=$(psql_db -At 2>/dev/null <<'SQL' || printf 'ERROR'
+SELECT version::text FROM flyway_schema_history
+ WHERE success = true AND version ~ '^[0-9]+$' ORDER BY version::int;
+SQL
+)
+if [ "$versiones" = "ERROR" ]; then
+  echo "seed-demo: no se pudo leer el historial de migraciones. No se siembra." >&2
+  echo "seed-demo: ejecuta 'make demo' o 'docker compose run --rm migracion' (scripts/db/migrar.mjs)." >&2
+  exit 1
+fi
+if ! printf '%s\n' "$versiones" | "${COMPOSE[@]}" exec -T app node -e '
+const fs = require("node:fs");
+import("/app/backend-node/dist/platform/http/server.js")
+  .then(({ evaluarMigraciones }) => {
+    const aplicadas = fs.readFileSync(0, "utf8").split("\n").map((s) => s.trim()).filter(Boolean);
+    const decision = evaluarMigraciones(aplicadas);
+    if (!decision.listo) {
+      console.error(`${decision.id ?? "ERR_MIGRACIONES"}: ${decision.motivo ?? "esquema incompleto"}`);
+      process.exit(1);
+    }
+  })
+  .catch(() => process.exit(1));
+' 2>/dev/null; then
+  echo "seed-demo: validacion de esquema fallida. No se siembra." >&2
+  echo "seed-demo: ejecuta 'make demo' o 'docker compose run --rm migracion' (scripts/db/migrar.mjs); diagnostico: docker compose logs --no-color migracion app" >&2
+  exit 1
+fi
+
 psql_db <<'SQL'
 CREATE TABLE IF NOT EXISTS public.demo_seed_history (
     file       text PRIMARY KEY,

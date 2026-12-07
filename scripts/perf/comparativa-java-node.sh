@@ -2,14 +2,45 @@
 # Comparativa acotada Java (oraculo, contenedor siu-diff-java-2) vs Node (nodo.sh bm 18370).
 # Mide: RSS/HWM/PSS por proceso en reposo y tras cargas 10/100/500 concurrentes con curl+xargs -P;
 # arranque de Node hasta health; percentiles p50/p95 por nivel. No toca backend-node/src ni el oraculo.
-# Uso (bajo lock):
-#   flock -w 900 /run/media/linsaftw/SDD/work/heavy.lock env SIU_QA_CREDENCIALES=<cred.json> SCRATCH=<dir> \
-#     scripts/perf/comparativa-java-node.sh
+# Lock: el script toma SIU_HEAVY_LOCK (default <git-common-dir>/siu-heavy.lock), el mismo que dev.sh,
+#   Makefile, test-db.sh y upgrade-historico-test.sh. NO envolver con un flock externo: si otro owner
+#   pesado ya tiene el lock, exportar DEV_HEAVY_HELD=1 (reentrancia) en vez de tomar un segundo lock.
+#   Sin lock en SIU_HEAVY_LOCK_TIMEOUT segundos (5 por defecto) falla cerrado con exit 76.
+# Uso:
+#   env SIU_QA_CREDENCIALES=<cred.json> SCRATCH=<dir> scripts/perf/comparativa-java-node.sh
 # Salida: .artifacts/perf-comparativa-<UTC>/ (mem.jsonl, lat-*.txt, resumen.jsonl, node-arranque.log)
 set -euo pipefail
 export LC_ALL=C
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+
+# Lock global unico: mismo default y reentrancia que dev.sh; fail-closed (exit 76).
+SIU_HEAVY_LOCK="${SIU_HEAVY_LOCK:-}"
+SIU_HEAVY_LOCK_TIMEOUT="${SIU_HEAVY_LOCK_TIMEOUT:-5}"
+if [ -z "$SIU_HEAVY_LOCK" ]; then
+  common=$(git -C "$ROOT" rev-parse --git-common-dir 2>/dev/null) || common=""
+  case "$common" in
+    "") SIU_HEAVY_LOCK="$ROOT/.artifacts/heavy.lock" ;;
+    /*) SIU_HEAVY_LOCK="$common/siu-heavy.lock" ;;
+    *)  SIU_HEAVY_LOCK="$ROOT/$common/siu-heavy.lock" ;;
+  esac
+fi
+heavy_lock() {
+  [ "${DEV_HEAVY_HELD:-0}" = 1 ] && return 0  # reentrante: owner pesado ya activo, sin segundo lock
+  command -v flock >/dev/null 2>&1 || { echo "comparativa: falta flock; no se ejecuta nada pesado (exit 76)" >&2; exit 76; }
+  case "$SIU_HEAVY_LOCK_TIMEOUT" in ''|*[!0-9]*) echo "comparativa: SIU_HEAVY_LOCK_TIMEOUT debe ser positivo (exit 76)" >&2; exit 76;; esac
+  [ "$SIU_HEAVY_LOCK_TIMEOUT" -gt 0 ] || { echo "comparativa: SIU_HEAVY_LOCK_TIMEOUT debe ser positivo (exit 76)" >&2; exit 76; }
+  mkdir -p "$(dirname "$SIU_HEAVY_LOCK")" 2>/dev/null || { echo "comparativa: no se pudo crear el directorio de $SIU_HEAVY_LOCK (exit 76)" >&2; exit 76; }
+  : >>"$SIU_HEAVY_LOCK" 2>/dev/null || { echo "comparativa: lock no escribible: $SIU_HEAVY_LOCK (exit 76)" >&2; exit 76; }
+  exec 9>>"$SIU_HEAVY_LOCK"
+  if ! flock -w "$SIU_HEAVY_LOCK_TIMEOUT" 9; then
+    echo "comparativa: no se pudo tomar $SIU_HEAVY_LOCK en ${SIU_HEAVY_LOCK_TIMEOUT}s; otro owner pesado activo; no se espera ni se borra (exit 76)" >&2
+    exit 76
+  fi
+  export DEV_HEAVY_HELD=1
+}
+heavy_lock
+
 CRED="${SIU_QA_CREDENCIALES:?falta SIU_QA_CREDENCIALES (cred.json)}"
 SCRATCH="${SCRATCH:?falta SCRATCH (directorio temporal de sesion)}"
 CONT="${CONT:-siu-diff-java-2}"

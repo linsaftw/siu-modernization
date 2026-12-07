@@ -5,6 +5,9 @@
 #      scripts/diff/nodo.sh cmp <id> <puerto>      (corre el comparador y resume por prefijo en $PREFIJO si existe)
 #      scripts/diff/nodo.sh down <id> <puerto>     (para SOLO tu proceso, borra dist-<id> y la DB)
 # Sin pkill -f. No toca el oraculo (18090) ni la DB siu_diff_java.
+# Lock: este script NO toma lock propio; recibe el lock externo del owner pesado que lo invoca
+#   (SIU_HEAVY_LOCK, default <git-common-dir>/siu-heavy.lock, con DEV_HEAVY_HELD=1 si el owner es dev.sh).
+#   No envolverlo con un segundo flock: eso podria invertir el orden de adquisicion del lock.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

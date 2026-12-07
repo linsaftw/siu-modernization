@@ -45,7 +45,7 @@ export function mensajeErrorKnowledge(e: unknown): string {
   }
 }
 
-async function enviar<T>(ruta: string, cuerpo?: unknown): Promise<T> {
+async function enviar<T>(ruta: string, cuerpo?: unknown, signal?: AbortSignal): Promise<T> {
   const cabeceras: Record<string, string> = { Accept: 'application/json' }
   if (cuerpo !== undefined) cabeceras['Content-Type'] = 'application/json'
   Object.assign(cabeceras, await cabeceraCsrf())
@@ -55,6 +55,7 @@ async function enviar<T>(ruta: string, cuerpo?: unknown): Promise<T> {
     credentials: 'same-origin',
     headers: cabeceras,
     body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo),
+    signal,
   })
 
   if (!respuesta.ok) {
@@ -72,10 +73,26 @@ async function enviar<T>(ruta: string, cuerpo?: unknown): Promise<T> {
   return (await respuesta.json()) as T
 }
 
-export type FragmentoDto = { id?: string; texto: string; doi?: string; titulo?: string }
-export type ClaimDto = { texto: string; citas: string[] }
+export type FragmentoDto = {
+  id?: string
+  ref?: string
+  texto: string
+  doi?: string
+  titulo?: string
+  tituloFuente?: string
+}
+export type CitaDto = { ref: string; doi: string }
+export type ClaimDto = { texto: string; citas: CitaDto[] }
 export type RespuestaDto = { estado: RespuestaEstado; motivo?: string; claims?: ClaimDto[] }
 export type AporteDto = { id: string; estado?: string; revision?: number }
+export type ResultadoBorrado = {
+  estado: string
+  aportesBorrados: number
+  revisionesBorradas: number
+  membresiasBorradas: number
+  auditoriasAnonimizadas: number
+  epoch: number
+}
 export type RegistroFuenteDto = {
   doiCrudo: string
   version: string
@@ -89,8 +106,8 @@ export function buscar(scope: Scope, scopeId: string, consulta: string): Promise
   return enviar('/search', { scope, scopeId, consulta })
 }
 
-export function responder(scope: Scope, scopeId: string, consulta: string): Promise<RespuestaDto> {
-  return enviar('/answers', { scope, scopeId, consulta })
+export function responder(scope: Scope, scopeId: string, consulta: string, signal?: AbortSignal): Promise<RespuestaDto> {
+  return enviar('/answers', { scope, scopeId, consulta }, signal)
 }
 
 export function ingerirFuentes(
@@ -107,7 +124,7 @@ export function crearEdicion(
   scopeId: string,
   disciplina: string,
   versiones: string[],
-): Promise<{ id?: string; creada?: boolean }> {
+): Promise<{ id?: string; claveEdicion?: string; generacion?: number; creada?: boolean }> {
   return enviar('/editions', { scope, scopeId, disciplina, versiones })
 }
 
@@ -125,4 +142,8 @@ export function revisarAporte(
 
 export function retractarAporte(id: string): Promise<{ estado?: string; revision?: number; epoch?: number }> {
   return enviar(`/contributions/${encodeURIComponent(id)}/retraction`)
+}
+/** Supresion del sujeto autenticado: borra aportes y revisiones del tenant y anonimiza su auditoria. */
+export function borrarAportes(): Promise<ResultadoBorrado> {
+  return enviar('/borrado-sujeto', {})
 }

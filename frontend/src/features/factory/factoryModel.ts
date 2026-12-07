@@ -1,6 +1,16 @@
 // Modelo puro del panel de fabrica: valida el informe JSON de `scripts/dev.sh factory report` sin React.
 // El origen se muestra siempre: "fixture-sintetico" o "evidencia-real". Nunca se mezclan.
 
+import type {
+  Baseline,
+  Control,
+  Presupuesto,
+  RespuestaBaseline,
+  RespuestaDag,
+  RespuestaLicencias,
+  RespuestaRevision,
+} from './api.js';
+
 export type OrigenInforme = 'fixture-sintetico' | 'evidencia-real';
 
 export interface InformeFabrica {
@@ -85,4 +95,77 @@ export function etiquetaCosto(c: InformeFabrica['metrics']['cost']): string {
   if (c.status === 'unknown') return 'desconocido (sin costos registrados)';
   if (c.status === 'partial') return `parcial: ${c.known_total} (faltan ${c.unknown_count})`;
   return c.known_total;
+}
+/** D03: solo se afirma control si el informe trae un limite; nunca se inventa uno. */
+export function etiquetaPresupuesto(m: InformeFabrica['metrics']): string {
+  const consumo = m.cost.status === 'unknown' ? 'desconocido' : m.cost.known_total;
+  const estado = m.budget.exceeded === true ? 'limite superado'
+    : m.budget.exceeded === false ? 'dentro del limite'
+      : 'sin verificacion de limite';
+  return `limite ${m.budget.limit}; consumo ${consumo}; ${estado}`;
+}
+
+// Texto único para ausencias declaradas por la API (501 o disponible:false). Nunca se completa
+// con el mensaje crudo del servidor: puede incluir trazas o rutas internas.
+export const SIN_CAPACIDAD = 'capacidad no disponible en esta versión';
+
+export function etiquetaPaginacion(
+  offset: number | null | undefined,
+  limit: number | null | undefined,
+  total: number | null | undefined,
+): string {
+  if (!esNumero(offset) || !esNumero(limit) || !esNumero(total)) return 'sin paginación verificable';
+  if (total === 0) return '0 de 0';
+  return `mostrando ${offset + 1}-${Math.min(offset + limit, total)} de ${total}`;
+}
+
+/** D03 desde el endpoint real; devuelve null cuando el servidor no entrego presupuesto. */
+export function etiquetaPresupuestoReal(p: Presupuesto | null): string | null {
+  if (p === null) return null;
+  const consumo = p.estado_costo === 'unknown' || p.consumo === null ? 'desconocido' : p.consumo;
+  const estado = p.excedido === true ? 'limite superado'
+    : p.excedido === false ? 'dentro del limite'
+      : 'sin verificacion de limite';
+  return `limite ${p.limite ?? 'sin limite'}; consumo ${consumo}; ${estado}`;
+}
+
+export function etiquetaDag(d: RespuestaDag): string {
+  if (!d.disponible) return SIN_CAPACIDAD;
+  const orden = (d.orden ?? []).slice(0, 8).join(' → ') || 'sin orden';
+  const tareas = d.tareas.slice(0, 8)
+    .map((t: RespuestaDag['tareas'][number]) => t.id).join(', ') || 'sin tareas';
+  return `${d.tareas.length} de ${d.total} tareas (${etiquetaPaginacion(d.offset, d.limit, d.total)}); `
+    + `orden ${orden}; tareas ${tareas}; base SHA ${d.base_sha ?? 'sin SHA'}`;
+}
+
+function etiquetaRun(r: { tap: { pass: number; tests: number; fail: number }; exitCode: number | null } | null, nombre: string): string {
+  if (r === null) return `${nombre} sin ejecución`;
+  return `${nombre} ${r.tap.pass}/${r.tap.tests} pass, ${r.tap.fail} fail, exit ${r.exitCode ?? 'sin código'}`;
+}
+
+export function etiquetaBaseline(b: RespuestaBaseline): string {
+  if (!b.disponible || b.baseline === null) return SIN_CAPACIDAD;
+  const dato: Baseline = b.baseline;
+  return `veredicto ${dato.veredicto}, etiqueta ${dato.etiqueta}, test_hash ${dato.test_hash ?? 'sin hash'}; `
+    + `${etiquetaRun(dato.rojo, 'rojo')}; ${etiquetaRun(dato.verde, 'verde')}`;
+}
+
+export function etiquetaRevision(r: RespuestaRevision): string {
+  if (!r.disponible || r.revision === null) return SIN_CAPACIDAD;
+  return `SHA ${r.revision.head_sha || r.revision.artifact_hash || 'sin SHA'}; `
+    + `decisión ${r.revision.decision ?? 'sin decisión'}; `
+    + `${r.total} artefactos (${etiquetaPaginacion(r.offset, r.limit, r.total)}); `
+    + `aprobada para este SHA: ${r.revision.aprobada_para_este_sha ? 'sí' : 'no'}`;
+}
+
+export function etiquetaLicencias(l: RespuestaLicencias): string {
+  if (!l.disponible) return SIN_CAPACIDAD;
+  return `${l.sboms ?? 0} SBOM; ${l.total} componentes; ${l.componentes_sin_licencia} sin licencia; `
+    + `${l.licencias_prohibidas} licencias prohibidas; ${etiquetaPaginacion(l.offset, l.limit, l.total)}`;
+}
+
+/** D04: se afirma únicamente el control declarado en código, con su evidencia; nunca un secreto. */
+export function etiquetaControl(c: Control | undefined, nombre: string): string {
+  if (c === undefined || c.estado !== 'activo') return `${nombre}: ${SIN_CAPACIDAD}`;
+  return `${nombre}: control ${c.estado} declarado en ${c.evidencia}; la API no ejecuta la prueba`;
 }

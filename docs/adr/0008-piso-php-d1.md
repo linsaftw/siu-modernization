@@ -10,7 +10,7 @@ Estado: aceptada como piso provisional (2026-12-03). Pendiente de verificación 
 
 ## Decisión
 
-- **Piso D1 = PHP 8.3** para cualquier imagen o runner de la capa compat que se construya desde `upstream/framework`.
+- **Piso D1 = PHP 8.3** para cualquier imagen o runner de la capa compat que se construya desde `../../legacy/upstream/framework`.
 - La capa de compatibilidad de release (Guaraní 3.23) se prueba además con su baseline declarado. Si el baseline requiere 8.1, se agrega una imagen 8.1 separada; no se baja el piso global.
 - `upstream/docker-php` (imágenes 8.2 a 8.5 alpine) es referencia; no se publica como imagen propia sin revisar su licencia (sin archivo LICENSE, ver `docs/sources.yml`).
 

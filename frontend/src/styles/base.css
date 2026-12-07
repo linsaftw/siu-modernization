@@ -6,7 +6,8 @@
   color: var(--ui-color-texto);
   background: var(--ui-color-fondo);
   min-height: 100svh;
-  overflow-x: hidden;
+  /* Sin overflow-x oculto en la raiz: eso haria que scrollWidth == clientWidth aunque
+     un contenido real desborde. Cada contenedor con tabla ancha gestiona su propio scroll. */
   -webkit-font-smoothing: antialiased;
 }
 

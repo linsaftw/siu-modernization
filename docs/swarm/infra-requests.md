@@ -60,15 +60,15 @@ Acciones de GitHub en `ci.yml` fijadas por commit SHA: checkout v5, setup-java v
 
 ## Pedido 2026-12-05: limpiar .artifacts de siu-toba-modern (permisos root)
 
-- Ruta: `/run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-toba-modern/.artifacts` (3,0 GB).
+- Ruta: `/run/media/linsaftw/SDD/GitHub/LinsaFTW/SIU/modern/siu-toba-modern/.artifacts` (3,0 GB).
 - Problema: 17 entradas root no legibles por el usuario `linsaftw` (`find ... ! -readable` = 17). Impiden limpiar espacio desde el repo.
-- Peticion exacta (requiere sudo del dueno, no ejecutado por el agente): `sudo rm -rf /run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-toba-modern/.artifacts`
-- Alternativa si se quieren conservar evidencias: `sudo chown -R linsaftw:linsaftw /run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-toba-modern/.artifacts` y luego borrar solo lo viejo.
+- Peticion exacta (requiere sudo del dueno, no ejecutado por el agente): `sudo rm -rf /run/media/linsaftw/SDD/GitHub/LinsaFTW/SIU/modern/siu-toba-modern/.artifacts`
+- Alternativa si se quieren conservar evidencias: `sudo chown -R linsaftw:linsaftw /run/media/linsaftw/SDD/GitHub/LinsaFTW/SIU/modern/siu-toba-modern/.artifacts` y luego borrar solo lo viejo.
 - Motivo: la raiz (`/`, donde esta el home) tiene 29 GB libres al 94
 ## Pedido 2026-12-05: limpiar .artifacts de siu-toba-modern (permisos root)
 
-- Ruta: `/run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-toba-modern/.artifacts` (3,0 GB).
+- Ruta: `/run/media/linsaftw/SDD/GitHub/LinsaFTW/SIU/modern/siu-toba-modern/.artifacts` (3,0 GB).
 - Problema: 17 entradas root no legibles por `linsaftw` (`find ... ! -readable` = 17). Impiden limpiar espacio desde el repo.
-- Peticion exacta (requiere sudo del dueno; el agente no la ejecuto): `sudo rm -rf /run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-toba-modern/.artifacts`
-- Alternativa si se quieren conservar evidencias: `sudo chown -R linsaftw:linsaftw /run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-toba-modern/.artifacts` y luego borrar solo lo viejo.
+- Peticion exacta (requiere sudo del dueno; el agente no la ejecuto): `sudo rm -rf /run/media/linsaftw/SDD/GitHub/LinsaFTW/SIU/modern/siu-toba-modern/.artifacts`
+- Alternativa si se quieren conservar evidencias: `sudo chown -R linsaftw:linsaftw /run/media/linsaftw/SDD/GitHub/LinsaFTW/SIU/modern/siu-toba-modern/.artifacts` y luego borrar solo lo viejo.
 - Motivo: la raiz `/` (donde esta el home) tiene 29 GB libres con uso del 94 por ciento. La guarda de `scripts/dev.sh` usa MIN_GB=12 y aun no se alcanza, pero conviene liberar antes.

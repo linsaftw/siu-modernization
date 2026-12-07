@@ -1,16 +1,16 @@
 # Matriz B/C/D y flujos transversales — B2
 
-Corte documental: 2026-12-05. Reconciliado fila por fila contra el archivo de test real (no por ID). Lote de referencia: SHA 6328a286f8705b556035394fb9d26e50569f9c84 (`.artifacts/b2-6328a28`): tsc exit 0; vitest backend 127 archivos, 933/933 passed; vitest frontend exit 0; E2E 267 tests, 0 failures; diferencial pass 445, diff 0, gap 0; veredicto PASS. Los tests de `scripts/factory/tests/*.test.mts` no estan en ese lote: se corrieron el 2026-12-05 con `node --test scripts/factory/tests/*.test.mts` (exit 0) y `node scripts/release/licencias.mts --check` (exit 0).
+Corte documental reconciliado el 2026-12-07. Reconciliado fila por fila contra el archivo de test real (no por ID). Lote verde vigente: `b2-a3f703c` (SHA `a3f703c5a1601fd5765bb6fdc083c1cd57ffb9c6`, `.artifacts/b2-a3f703c/resumen.json`): tsc exit 0; vitest backend 130 archivos, 968/968; vitest frontend 20 archivos, 225/225; E2E 267/267, 0 fallos; diferencial 202 casos (180 rutas base + 22 variantes), 0 diff, 0 gap, 0 sin_fixture; veredicto PASS. El HEAD actual es `1baad9f94387b55a7608ab073c652ffacac5ebaf` y difiere del lote solo en `docs/EVIDENCE.md`: todos los PASS de esta matriz quedan STALE en el HEAD (sin re-corrida). El lote 6328a28 (933/933, diferencial 445) y el lote d51c368 (940/940) son HISTORICOS y sus cifras no son vigentes. Los tests de `scripts/factory/tests/*.test.mts` no estan en el lote: se corrieron el 2026-12-05 con `node --test scripts/factory/tests/*.test.mts` (exit 0) y `node scripts/release/licencias.mts --check` (exit 0).
 
-Regla aplicada: PASS = test dedicado con aserciones sobre el criterio literal, archivo existente, y pasado en el lote 6328a28 o en la corrida de la fecha. Los tests E2E `B0N:`/`C0N:`/`D0N:` (3 viewports cada uno, 267 en total) solo acreditan navegacion y axe WCAG 2.2 AA; no cuentan como prueba del criterio.
+Regla aplicada: PASS = test dedicado con aserciones sobre el criterio literal, archivo existente, y pasado en el lote `b2-a3f703c` o en la corrida de la fecha, siempre con la salvedad STALE en `1baad9f`. Los tests E2E `B0N:`/`C0N:`/`D0N:` (3 viewports cada uno, 267 en total) solo acreditan navegacion y axe WCAG 2.2 AA; no cuentan como prueba del criterio.
 
-| ID | Requisito (SPEC) | Flujo | Tests verificados (archivo: tests) | Evidencia SHA 6328a28 | Estado final | Que falta / nota |
+| ID | Requisito (SPEC) | Flujo | Tests verificados (archivo: tests) | Evidencia lote `b2-a3f703c` (STALE en HEAD) | Estado final | Que falta / nota |
 |---|---|---|---|---|---|---|
 | B01 | Importacion CSV, preview, validacion y errores | Cargar CSV sintetico, previsualizar y rechazar datos invalidos | `backend-node/tests/planning/B01-B05_cohortes_http.test.ts` (preview valido, preview con errores por linea, importar con errores = 422 sin snapshot); `backend-node/tests/planning/matriz-B01-B06.test.ts` bloque B01 (7: BOM/CRLF, cabecera invalida, comillas y formula, sin PII en error, limite de bytes) | Pasan en el lote (planning HTTP 14/14, matriz 16/16) | PASS | Ninguno |
 | B02 | Cohortes y metricas con denominadores explicitos | Cargar cohorte y distinguir datos desconocidos | `backend-node/tests/planning/matriz-B01-B06.test.ts` bloque B02 (3: UNKNOWN en no elegible no bloquea, 3 de 4 = 75,00%, desconocidos separados); `backend-node/tests/planning/calculo.test.ts` (14, pasan; etiquetado "B01" por ID) | Pasan en el lote; HTTP B02 1/1 en corrida 2026-12-05 (`backend-node/tests/planning/B02-cohorte-unknown-http.test.ts`: importar con UNKNOWN = 201, elegibles 6, desconocidos 2 aparte, porcentaje null, corte persistido igual) | PASS | Ninguno |
 | B03 | Tablero as-of/stale, historia, filtros y exportacion | Consultar corte historico, filtrar y exportar | `backend-node/tests/planning/B01-B05_cohortes_http.test.ts` bloque B03 (5: as-of, obsoleto por stale_after_days, historia por rango, export con formula neutralizada y sin student_id, K_MINIMO < 5) | Pasan en el lote | PASS | Export es agregado; no es el tablero completo de `tests/tablero/*` |
 | B04 | RBAC por ambito, aislamiento y XSS | Acceso permitido/denegado por ambito y contenido hostil | `backend-node/tests/planning/B01-B05_cohortes_http.test.ts` bloque B04 (3: 401/403 por rol, ANALISTA permitido, otro tenant 404); `matriz-B01-B06.test.ts` bloque B04 (3: XSS escapado, fail-closed sin ACL, ACL ajena corta antes de cache) | Pasan en el lote | PASS | Ninguno |
-| B05 | Reinicio y hash reproducibles | Reiniciar operacion y comparar hash | `backend-node/tests/planning/B01-B05_cohortes_http.test.ts` bloque B05 (3: reinicio repetible con mismo hash, hash independiente del orden del CSV, payload alterado = 409 HASH_DIVERGENTE); `matriz-B01-B06.test.ts` bloque B05 (hash SHA-256 estable) | Pasan en el lote | PARCIAL | Interpretacion de "reinicio" pendiente de confirmacion del usuario. Hoy = recalculo desde filas persistidas (V1220 `b_cohort_snapshot`), no reinicio de proceso ni job de operacion |
+| B05 | Reinicio y hash reproducibles | Reiniciar operacion y comparar hash | `backend-node/tests/planning/b05-reinicio.db.test.ts` (criterio 1: reinicio de proceso con persistencia, cierre de app y pool y reapertura en proceso nuevo reproduce hash y resultado; criterio 2: re-ejecucion determinista, mismo hash y resultado con distinto orden y otra importacion); `B01-B05_cohortes_http.test.ts` bloque B05 (3: reinicio repetible, hash independiente del orden, payload alterado = 409 HASH_DIVERGENTE); `matriz-B01-B06.test.ts` bloque B05 (hash SHA-256 estable) | PASS en la corrida de 2026-12-05 (`vitest run tests/planning/b05-reinicio.db.test.ts`: 2/2, exit 0; tsc exit 0) | PASS (PENDIENTE DE CONFIRMAR POR EL USUARIO) | Definicion elegida en `docs/qa/B05-DEFINICION-REINICIO.md`; el usuario debe confirmarla. Sin job de operacion ni scheduler de reinicio |
 | B06 | Escenarios con supuestos transparentes y sin doble conteo | Crear escenario, revisar supuestos y resultados | `backend-node/tests/planning/b06-escenarios.db.test.ts` (6: sin doble conteo por persona en dos fuentes, base x tasa exacta sin extrapolar, 422 sin supuesto de tasa, supresion k=5, supuestos idempotentes con 409 si cambian, aislamiento por institucion 404); `backend-node/tests/planning/b06-escenarios.test.ts` (3: tasa decimal, referencia opaca, tope de lote) | Pasan en el lote (b06 DB 6/6, unit 3/3) | PASS | Codigo en `backend-node/src/modules/planning/escenarios/` (existe; la auditoria B decia "SIN_TEST" por error) |
 | C01 | Corpus sintetico, fuentes citables y licencias | Ingerir corpus y presentar fuentes | `backend-node/tests/knowledge/knowledge.test.ts` bloque C01 (linea 76: DOI canonico, dedupe, licencia abierta, retractada, SSRF, retry acotado) | Pasa en el lote (knowledge.test.ts 27/27) | PASS | Prueba en memoria; el E2E `C01:` no cuenta |
 | C02 | ACL por institucion/docente antes de retrieval y cache | Consultar con ambito autorizado y denegado | `backend-node/tests/knowledge/C02-acl-antes-de-recuperacion.test.ts` (7: sin membresia no hay recuperacion ni lectura de cache, tenant cruzado, scope invalido, PRIVATE, revocacion sin servir cache) | Pasa en el lote (7/7) | PASS | Ninguno |
@@ -33,9 +33,10 @@ Regla aplicada: PASS = test dedicado con aserciones sobre el criterio literal, a
 
 ## Resumen B/C/D (18 filas)
 
-- PASS: 17 (B01, B02, B03, B04, B06, C01, C02, C03, C04, C05, C06, D01, D02, D03, D04, D05, D06)
-- PARCIAL: 1 (B05)
+- PASS en el lote `b2-a3f703c`: 17 (B01, B02, B03, B04, B06, C01, C02, C03, C04, C05, C06, D01, D02, D03, D04, D05, D06)
+- PARCIAL: 1 (B05, pendiente de confirmacion del usuario)
 - GAP / FAIL: 0
+- Veredicto de vigencia: todas las filas quedan STALE en `1baad9f` (el lote corrio sobre `a3f703c`; sin re-corrida en el HEAD).
 
 Filas que subieron frente al estado previo de esta matriz: B01-B04 y B06 (SIN_TEST a PASS), B02 (SIN_TEST a PARCIAL), C01, C03 (SIN_TEST a PASS), C02 (PARCIAL a PASS), C04 (CUBIERTO_BACKEND a PASS), C05 (PARCIAL a PASS), C06 (SIN_TEST a PARCIAL), D01-D06 (PARCIAL a PASS). Ninguna fila bajo.
 
@@ -43,9 +44,16 @@ Correcciones frente a las auditorias: la auditoria B marcaba B05 como PASS (ahor
 
 ## Hallazgos de producto abiertos (no bloquean PASS de la fila indicada)
 
-- B05: interpretacion de "reinicio" pendiente de confirmacion del usuario.
+- B05: interpretacion de "reinicio" pendiente de confirmacion del usuario; PASS provisional con dos criterios documentados en `docs/qa/B05-DEFINICION-REINICIO.md`.
 - Los tests E2E de B/C/D (axe) no prueban criterios funcionales; no se deben contar como evidencia.
+
+## Bloqueos externos y prerequisitos de re-corrida
+
+- Checkout limpio: el arbol de `1baad9f` tiene 28 rutas modificadas sin commit de otros workflows; G5 depende de integrarlas antes de correr.
+- Disco: `/` tiene 2,5 GB libres, por debajo de `MIN_GB=12`; el lote pesado no arranca con esa guarda.
+- Herramientas ausentes: gitleaks, trufflehog, osv-scanner, CycloneDX CLI y `k6`. `mvn` y JDK 25 sí están presentes (JDK por defecto 21, fijar `JAVA_HOME`).
 
 ## Next (una unidad por fila no PASS)
 
 - B05: confirmar con el usuario la interpretacion de "reinicio"; luego, si el alcance es reinicio de operacion, implementar y probar; si no, cerrar la fila con la definicion actual.
+- Re-correr el lote sobre `1baad9f` una vez integrados los cambios y liberado el disco; hasta entonces ninguna fila es PASS en el HEAD.

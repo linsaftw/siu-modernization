@@ -32,6 +32,34 @@ export function validarDoi(doi: string): string | undefined {
   if (!PATRON_DOI.test(t)) return 'El DOI debe tener la forma 10.NNNN/sufijo.'
   return undefined
 }
+/** Enlace resoluble a la fuente autorizada: solo el DOI canonico, sin consulta ni datos del miembro. */
+export function hrefDoi(doi: string): string | undefined {
+  const canonico = doi.trim().toLowerCase()
+  if (!PATRON_DOI.test(canonico)) return undefined
+  return `https://doi.org/${canonico.split('/').map(encodeURIComponent).join('/')}`
+}
+// Mismos patrones conservadores que el backend (pii.ts): la vista previa es local, no llama a ningun proveedor.
+const PATRONES_PII: readonly { readonly categoria: CategoriaPii; readonly fuente: string }[] = [
+  { categoria: 'EMAIL', fuente: '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}' },
+  { categoria: 'DOCUMENTO', fuente: '\\b\\d{2}-?\\d{8}-?\\d\\b' },
+  { categoria: 'TELEFONO', fuente: '(\\+?\\d[\\d\\s-]{7,}\\d)' },
+  { categoria: 'DOCUMENTO', fuente: '\\b\\d{7,8}\\b' },
+  { categoria: 'TELEFONO', fuente: '(?:\\+\\d{1,3}[\\s-]?)?(?:\\(?\\d{2,4}\\)?[\\s-]?)\\d{3,4}[\\s-]?\\d{4}\\b' },
+]
+export type CategoriaPii = 'EMAIL' | 'TELEFONO' | 'DOCUMENTO'
+export type VistaPii = { detectada: boolean; categorias: CategoriaPii[]; vistaPrevia: string }
+/** Muestra una vista previa redactada y las categorias detectadas antes de enviar el aporte. */
+export function vistaPreviaPii(texto: string): VistaPii {
+  const categorias: CategoriaPii[] = []
+  let vistaPrevia = texto
+  for (const p of PATRONES_PII) {
+    const re = new RegExp(p.fuente, 'g')
+    if (!re.test(texto)) continue
+    if (!categorias.includes(p.categoria)) categorias.push(p.categoria)
+    vistaPrevia = vistaPrevia.replace(new RegExp(p.fuente, 'g'), `[${p.categoria}]`)
+  }
+  return { detectada: categorias.length > 0, categorias, vistaPrevia }
+}
 
 export type CuotaVisible = {
   limite: number

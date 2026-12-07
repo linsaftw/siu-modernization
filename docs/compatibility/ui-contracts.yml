@@ -11,8 +11,8 @@
 version: 1
 fuentes:
   addendum: "addendum del usuario (resumen), 2026-12-03"
-  toba_3_5_2: "/run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-toba-modern (rama modernization/harness-compat, HEAD 6219e6127, VERSION 3.5.2)"
-  toba_3_4_3: "/run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-toba-worktrees/v3.4.3 (HEAD e7efa797e, git describe v3.4.3; el archivo VERSION dice 3.4.1, discrepancia anotada)"
+  toba_3_5_2: "/run/media/linsaftw/SDD/GitHub/LinsaFTW/SIU/modern/siu-toba-modern (rama modernization/harness-compat, HEAD 6219e6127, VERSION 3.5.2)"
+  toba_3_4_3: "/run/media/linsaftw/SDD/GitHub/LinsaFTW/SIU/modern/.worktrees/v3.4.3 (HEAD e7efa797e, git describe v3.4.3; el archivo VERSION dice 3.4.1, discrepancia anotada)"
 
 guarani_3w_unsam:
   sistema: "Guarani 3w (UNSAM)"

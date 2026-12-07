@@ -3,7 +3,7 @@ STATUS: DONE
 
 Plan seccion 5: crear docs/qa/MATRIZ-REQUISITOS-TESTS.md requisito(G01-G07,A01,W01-W03,E01,AI01)->archivo de test real (rg en backend-node/tests, frontend, e2e). Cada fila con ruta verificada que exista; marca SIN_TEST si no hay. No inventes rutas.
 
-REGLAS: trabaja directo tu mismo sin delegar; repo /run/media/linsaftw/SDD/GitHub/LinsaFTW/siu-modernization; sin git/docker/python/sleep; datos sinteticos; no inventes compatibilidad (VERIFIED/PARTIAL/BLOCKED_EXTERNAL); al terminar cambia STATUS a DONE y agrega 5 lineas (archivos, comando+salida real, next).
+REGLAS: trabaja directo tu mismo sin delegar; repo /run/media/linsaftw/SDD/GitHub/LinsaFTW/SIU/modern/siu-modernization; sin git/docker/python/sleep; datos sinteticos; no inventes compatibilidad (VERIFIED/PARTIAL/BLOCKED_EXTERNAL); al terminar cambia STATUS a DONE y agrega 5 lineas (archivos, comando+salida real, next).
 
 Resumen:
 Archivos cambiados: `docs/qa/MATRIZ-REQUISITOS-TESTS.md`, esta unidad.

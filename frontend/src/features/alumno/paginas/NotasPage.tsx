@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { apiNotas, ErrorApi } from '../api/alumnoApi'
 import { ESCALA_DEMO, ETIQUETA_CONDICION, esAprobada, formatearNota, type RegistroNota } from '../dominio/notas'
-import { AsyncState, Button, DataTable, PageHeader, Panel, PortalShell, Status, type ColumnaTabla } from '../../../ui'
+import { Button, DataTable, PageHeader, Panel, PortalShell, Status, type ColumnaTabla } from '../../../ui'
 
 type Filtro = 'todas' | 'aprobadas' | 'pendientes'
 
@@ -26,7 +26,7 @@ const COLUMNAS: ColumnaTabla<RegistroNota>[] = [
 
 export default function NotasPage() {
   const [registros, setRegistros] = useState<RegistroNota[] | null>(null)
-  // Sin ruta de notas para el alumno el error es esperado: se muestra como estado "No disponible".
+  // Sin ruta de notas para el alumno el error es esperado: se anuncia como alerta, no como info.
   const [noDisponible, setNoDisponible] = useState<string | null>(null)
   const [filtro, setFiltro] = useState<Filtro>('todas')
 
@@ -60,7 +60,9 @@ export default function NotasPage() {
 
       <Panel titulo="Calificaciones">
         {noDisponible ? (
-          <Status tipo="info">No disponible. {noDisponible}</Status>
+          <Status tipo="error">
+            No pudimos cargar tus notas. {noDisponible} Volvé a intentar en unos minutos.
+          </Status>
         ) : (
           <>
             <div className="ui-row" role="group" aria-label="Filtrar calificaciones">
@@ -75,7 +77,14 @@ export default function NotasPage() {
                 </Button>
               ))}
             </div>
-            <AsyncState estado={estado} textoCargando="Cargando tus notas…" textoVacio="Todavía no hay notas cargadas.">
+            <p role="status" aria-live="polite" className="ui-field__ayuda">
+              {estado === 'cargando'
+                ? 'Cargando tus notas…'
+                : estado === 'vacio'
+                  ? 'Todavía no hay notas cargadas.'
+                  : `Calificaciones disponibles: ${visibles.length}.`}
+            </p>
+            {estado === 'listo' && (
               <DataTable
                 caption="Calificaciones por materia y período"
                 columnas={COLUMNAS}
@@ -83,7 +92,7 @@ export default function NotasPage() {
                 claveFila={(r) => `${r.espacio}-${r.periodo}-${r.codigo}`}
                 vacio={<p style={{ margin: 0 }}>No hay calificaciones para este filtro.</p>}
               />
-            </AsyncState>
+            )}
           </>
         )}
       </Panel>

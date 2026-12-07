@@ -2,6 +2,10 @@
 
 Corte: 2026-12-03. Commits tomados de `git log` del repo (HEAD al momento de esta revisión: `e427d3d`; `941232e` y `d70d7e5` existen en el historial). Los resultados vienen de `.artifacts/` y de `backend/target/surefire-reports/`, no de corridas nuevas: esta pasada no ejecutó tests ni la demo. Cuando un campo dice "no ejecutado", es eso.
 
+## Resumen ejecutivo reconciliado (2026-12-07)
+
+El lote verde vigente es `b2-a3f703c` (SHA `a3f703c5a1601fd5765bb6fdc083c1cd57ffb9c6`; `.artifacts/b2-a3f703c/resumen.json`): tsc 0; vitest backend 968/968 en 130 archivos; vitest frontend 225/225 en 20; diferencial 202 casos (180 rutas base + 22 variantes), 0 diff, 0 gap, 0 sin_fixture; E2E 267/267; todos los exit 0. El HEAD actual `1baad9f94387b55a7608ab073c652ffacac5ebaf` difiere del lote solo en este archivo: la evidencia del lote es VIGENTE, pero los gates están STALE en el HEAD (sin re-corrida). Las secciones históricas se conservan íntegras; las cifras `940/940` de `d51c368` y `445` del diferencial en `6328a28` son HISTÓRICAS y no acreditan el estado actual. Los bloqueos para re-correr son el checkout compartido, `/` con 2,5 GB libres (menor que `MIN_GB=12`) y la ausencia de gitleaks, trufflehog, osv-scanner, CycloneDX CLI y `k6`.
+
 ## B2: lote final sobre SHA `aabc7ef` (2026-12-05)
 
 Todo sobre el mismo SHA `aabc7efb257cbe7ebe8cb5e42fc1150dbde00594`. Evidencia en `.artifacts/b2-aabc7ef/` (no versionada).
@@ -403,7 +407,7 @@ Pendiente (no PASS): [ACTUALIZADO 2026-12-05: REST Toba real 26/26 y CLI 60/60 c
 Nota: comparativa acotada Java vs Node de 2026-12-05 (RAM -74% a -82%; latencia p50 -19% a -35%; verificacion no comparable): ver docs/perf/COMPARATIVA-JAVA-NODE.md.
 
 ### PARIDAD-100: lote FINAL sobre SHA a3f703c (2026-12-05)
-Evidencia: `.artifacts/b2-a3f703c/` (resumen.json PASS; e2e.json/e2e.xml).
+Evidencia: `.artifacts/b2-a3f703c/` (run-id `b2-a3f703c`, resumen.json PASS; e2e.json/e2e.xml). Veredicto del lote: PASS y VIGENTE. En el HEAD `1baad9f94387b55a7608ab073c652ffacac5ebaf` queda STALE: no hubo re-corrida y solo cambió este archivo respecto del lote.
 - tsc exit 0; vitest backend 130 archivos / 968 tests; vitest frontend 20 / 225.
 - Diferencial vs oraculo Java (Node sin ARAUCANO_*/LOGIN_MAX_*): 202 casos (180 rutas base + 22 variantes), 0 diff, 0 gap, 0 sin_fixture.
 - E2E Playwright: 267/267, 0 omitidos, 0 flaky (incluye rutas-axe 360/768/1440).

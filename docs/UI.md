@@ -5,7 +5,7 @@ Estado: **especificación**. A 2026-12-03 no hay tokens `--ui-*` ni clases `.ui-
 ## Reglas de origen
 
 - Marca propia: **Campus Abierto Demo**. Sin logo, paleta, tipografía, íconos ni CSS de SIU, Guaraní, Araucano ni Toba. Ninguna captura de sistemas SIU se usa como referencia visual.
-- Los assets y estilos del `framework` Toba (`upstream/framework`) no se importan. Son referencia de comportamiento, no fuente de CSS.
+- Los assets y estilos del `framework` Toba (`../../legacy/upstream/framework`) no se importan. Son referencia de comportamiento, no fuente de CSS.
 - El frontend no declara afiliación con SIU. Textos y pie de página lo dicen en es-AR.
 - Todo dato de pantalla es sintético (semilla 2027, `fixtures/`).
 

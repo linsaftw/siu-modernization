@@ -1,13 +1,13 @@
 # Propiedad de rutas por slot (plan B1 V1, seccion 4).
 # Regla: un slot solo escribe en sus paths. Lo ajeno se pide por docs/swarm/*-requests.md
-# y lo integra el slot 50. Rutas relativas a la raiz del repo.
+# y lo integra el slot 50. Rutas relativas a la raiz del repo; las que empiezan con ../ apuntan a los repos hermanos reales del workspace.
 # Los paths de Java (backend/) quedan congelados como oraculo: ningun slot 06-45 lo edita.
 # Slots 01-05 (preflight) y 46-50 (QA/infra/integracion) se listan para trazabilidad.
 
 version: 1
 baseline_java: backend/
 node_root: backend-node/
-toba_runtime_root: toba-runtime/
+toba_runtime_root: ../siu-toba-node/packages/
 slots:
   "01": { area: "repos-git-snapshot", paths: ["docs/swarm/units/01-*"] }
   "02": { area: "inventario-baseline", paths: ["docs/inventory/", "docs/node/baseline/"] }
@@ -34,13 +34,13 @@ slots:
   "23": { area: "frontend-shell-acceso", paths: ["frontend/src/features/acceso/", "frontend/src/app/shell/"] }
   "24": { area: "frontend-alumno", paths: ["frontend/src/features/alumno/"] }
   "25": { area: "frontend-docente-admin-tablero", paths: ["frontend/src/features/docente/", "frontend/src/features/admin/", "frontend/src/features/tablero/"] }
-  "26": { area: "toba-core-simbolos", paths: ["toba-runtime/core/"] }
-  "27": { area: "toba-metadata-persistencia", paths: ["toba-runtime/metadata/", "toba-runtime/persistence/"] }
-  "28": { area: "toba-seguridad-firma-bridge", paths: ["toba-runtime/security/", "toba-runtime/bridge/"] }
-  "29": { area: "toba-cli-install", paths: ["toba-runtime/cli/"] }
-  "30": { area: "toba-ui-assets", paths: ["toba-runtime/ui/"] }
-  "31": { area: "toba-rest-protocolo", paths: ["toba-runtime/rest/"] }
-  "32": { area: "toba-diferencial-baseline", paths: ["toba-runtime/diff/", "toba-runtime/baseline-php/"] }
+  "26": { area: "toba-core-simbolos", paths: ["../siu-toba-node/packages/core/"] }
+  "27": { area: "toba-metadata-persistencia", paths: ["../siu-toba-node/packages/metadata/", "../siu-toba-node/packages/metadata/src/sql-store.ts"] }
+  "28": { area: "toba-seguridad-firma-bridge", paths: ["../siu-toba-node/packages/security/", "../siu-toba-node/packages/security/src/signing-bridge.ts"] }
+  "29": { area: "toba-cli-install", paths: ["../siu-toba-node/packages/cli/"] }
+  "30": { area: "toba-ui-assets", paths: ["../siu-toba-node/packages/ui/"] }
+  "31": { area: "toba-rest-protocolo", paths: ["../siu-toba-node/packages/rest/"] }
+  "32": { area: "toba-diferencial-baseline", paths: ["../siu-toba-node/packages/cli/parity/", "../siu-toba-modern/modern/diff/"] }
   "33": { area: "planning-pdi-fuentes", paths: ["backend-node/src/modules/planning/pdi/", "backend-node/src/modules/planning/fuentes/"] }
   "34": { area: "planning-csv-cohortes", paths: ["backend-node/src/modules/planning/csv/", "backend-node/src/modules/planning/calculo/"] }
   "35": { area: "planning-informes-review", paths: ["backend-node/src/modules/planning/informes/", "backend-node/src/modules/planning/review/"] }

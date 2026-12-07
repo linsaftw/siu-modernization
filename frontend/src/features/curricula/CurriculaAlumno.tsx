@@ -145,7 +145,7 @@ export default function CurriculaAlumno() {
     }
   }
 
-  const estadoCarreras = carreras === null && !error ? 'cargando' : 'listo'
+  const estadoCarreras = carreras === null && !error ? 'cargando' : carreras?.length === 0 ? 'vacio' : 'listo'
 
   return (
     <section className="panel curricula" aria-labelledby={`${id}-titulo`}>
@@ -156,7 +156,11 @@ export default function CurriculaAlumno() {
 
       {error ? <Status tipo="error">{error}</Status> : null}
 
-      <AsyncState estado={estadoCarreras} textoCargando="Cargando carreras…" textoVacio="">
+      <AsyncState
+        estado={estadoCarreras}
+        textoCargando="Cargando carreras…"
+        textoVacio="No hay carreras disponibles para consultar el plan de estudios. Consultá con la institución."
+      >
         {carreras ? (
           <div className="panel-filtros">
             <FormField etiqueta="Carrera">
@@ -198,7 +202,11 @@ export default function CurriculaAlumno() {
         ) : null}
       </AsyncState>
 
-      <AsyncState estado={cargandoPlan ? 'cargando' : 'listo'} textoCargando="Cargando plan…" textoVacio="">
+      <AsyncState
+        estado={cargandoPlan ? 'cargando' : error || plan ? 'listo' : 'vacio'}
+        textoCargando="Cargando plan…"
+        textoVacio="Elegí una carrera con planes disponibles para ver sus materias y sus correlativas."
+      >
         {plan && grupos.length === 0 ? <p>Este plan todavía no tiene materias cargadas.</p> : null}
 
         {plan && grupos.length > 0 ? (

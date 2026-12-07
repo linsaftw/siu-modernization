@@ -1,21 +1,24 @@
 import { useEffect, useState } from 'react'
-import { AsyncState, DataTable, PageHeader } from '../../ui'
+import { AsyncState, Button, DataTable, PageHeader } from '../../ui'
 import { mensajeDe, pedir, type ComisionDocenteDto } from './api'
 import './panel.css'
 
 export default function Oferta() {
   const [comisiones, setComisiones] = useState<ComisionDocenteDto[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [intento, setIntento] = useState(0)
 
   useEffect(() => {
     let vigente = true
+    setError(null)
+    setComisiones(null)
     pedir<{ comisiones: ComisionDocenteDto[] }>('/catalogo/docentes/me/comisiones')
       .then((r) => vigente && setComisiones(r.comisiones))
       .catch((e: unknown) => vigente && setError(mensajeDe(e)))
     return () => {
       vigente = false
     }
-  }, [])
+  }, [intento])
 
   const estado = error ? 'error' : comisiones === null ? 'cargando' : 'listo'
 
@@ -25,7 +28,8 @@ export default function Oferta() {
       <AsyncState
         estado={estado}
         textoCargando="Cargando comisiones…"
-        textoError={error ?? undefined}
+        textoError={`No pudimos cargar tus comisiones. ${error ?? 'Revisá tu conexión e intentá de nuevo.'}`}
+        accionError={<Button onClick={() => setIntento((n) => n + 1)}>Reintentar</Button>}
         textoVacio="No tenés comisiones asignadas en este período."
       >
         <DataTable

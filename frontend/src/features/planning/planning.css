@@ -47,17 +47,45 @@
 }
 
 .planning-form label,
-.planning-archivo {
+.planning-archivo,
+.planning-form-label,
+.planning-filtros label {
   display: grid;
   gap: 0.25rem;
   min-width: 0;
   flex: 1 1 12rem;
 }
 
-.planning-form input {
+.planning-form-label {
+  max-width: 16rem;
+}
+.planning-form input,
+.planning-form-label input,
+.planning-filtros select {
   min-width: 0;
   width: 100%;
   padding: 0.45rem;
+}
+.planning-filtros {
+  display: grid;
+  gap: 0.75rem;
+  border: 1px solid currentColor;
+  padding: 0.75rem;
+  min-width: 0;
+}
+.planning-filtros label {
+  max-width: 18rem;
+}
+.planning-filtros input[type='radio'] {
+  width: auto;
+  margin-right: 0.35rem;
+}
+.planning-evidencia {
+  display: grid;
+  gap: 0.5rem;
+}
+.planning-evidencia code {
+  overflow-wrap: anywhere;
 }
 
 .planning-boton {
@@ -68,6 +96,9 @@
 
 .planning-boton:focus-visible,
 .planning-form input:focus-visible,
+.planning-form-label input:focus-visible,
+.planning-filtros select:focus-visible,
+.planning-filtros input:focus-visible,
 .planning-archivo input:focus-visible {
   outline: 3px solid currentColor;
   outline-offset: 2px;

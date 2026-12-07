@@ -247,7 +247,13 @@
 
 /* Tabla: en pantallas angostas cada fila se apila con data-label por celda */
 .ui-table-wrap {
+  box-sizing: border-box;
   width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  /* overflow-x:auto hace que overflow-y compute a auto; el padding reserva el espacio del
+     anillo de foco (grosor 2 px + desfase 2 px) para que no se recorte en los bordes. */
+  padding: var(--ui-space-1);
   overflow-x: auto;
 }
 

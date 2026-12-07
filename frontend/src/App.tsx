@@ -22,8 +22,8 @@ import PlanningPage from './features/planning/PlanningPage'
 import { MARCA_DEMO, PageHeader, PortalShell, PublicNav } from './ui'
 
 // Mapa de rutas sin router externo. Las rutas se comparan sin base path; los href llevan la base (BASE_URL).
-// Las pantallas del shell publico y de trabajo usan PortalShell (un solo main). Las pantallas de
-// preinscripcion/inscripcion/notas/recuperacion dibujan su propio main y van "crudas" con skip-link propio.
+// Todas las pantallas usan PortalShell (un solo main y un solo enlace "Saltar al contenido"),
+// incluidas preinscripcion, inscripcion, notas y recuperacion de acceso.
 
 const ENLACES: { ruta: string; etiqueta: string }[] = [
   { ruta: '/preinscripcion', etiqueta: 'Preinscripción' },
@@ -74,18 +74,6 @@ function NoEncontrada() {
   )
 }
 
-// Pantalla que dibuja su propio main: solo se agrega el skip-link.
-function Cruda({ children }: { children: ReactNode }) {
-  return (
-    <>
-      <a className="saltar-contenido" href="#contenido">
-        Saltar al contenido
-      </a>
-      {children}
-    </>
-  )
-}
-
 const DOCENTE = ['DOCENTE', 'ADMIN']
 const ADMIN = ['ADMIN']
 const ANALISTA = ['ANALISTA', 'ADMIN']
@@ -104,23 +92,11 @@ function resolver(ruta: string): ReactNode {
     case '/ingresar':
       return <IngresarPage />
     case '/preinscripcion':
-      return (
-        <Cruda>
-          <PreinscripcionPage />
-        </Cruda>
-      )
+      return <PreinscripcionPage />
     case '/inscripcion':
-      return (
-        <Cruda>
-          <InscripcionPage />
-        </Cruda>
-      )
+      return <InscripcionPage />
     case '/notas':
-      return (
-        <Cruda>
-          <NotasPage />
-        </Cruda>
-      )
+      return <NotasPage />
     case '/curricula':
       return (
         <PortalShell nav={<NavPublica ruta="/curricula" />}>
@@ -128,11 +104,7 @@ function resolver(ruta: string): ReactNode {
         </PortalShell>
       )
     case '/recuperar-acceso':
-      return (
-        <Cruda>
-          <RecuperacionAccesoPage />
-        </Cruda>
-      )
+      return <RecuperacionAccesoPage />
     case '/interop':
       return (
         <RequiereSesion roles={ANALISTA} ruta={ruta}>

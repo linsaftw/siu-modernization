@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Entrada unica de build, test, demo y estado. Ver docs/DEVELOPMENT.md.
-# Reglas: lo pesado va con flock unico, guarda de disco y run-id propio.
+# Reglas: UN solo owner pesado a la vez. Lock global en SIU_HEAVY_LOCK (default <git-common-dir>/siu-heavy.lock),
+# compartido con Makefile, test-db.sh y upgrade-historico-test.sh; si no se puede tomar, falla cerrado (exit 76).
 # Un gate solo queda PASS con exit 0 + reporte legible + tests > 0 + 0 fallos (ver judge).
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT" || exit 70
 ART="$ROOT/.artifacts"
+SIU_HEAVY_LOCK="${SIU_HEAVY_LOCK:-}"              # unica ruta inyectable; compartida por los cuatro entrypoints
+SIU_HEAVY_LOCK_TIMEOUT="${SIU_HEAVY_LOCK_TIMEOUT:-5}"  # segundos; sin espera indefinida
 MIN_GB="${MIN_GB:-12}"          # espacio libre minimo en / y en el volumen del repo
 KEEP_LOGS="${KEEP_LOGS:-3}"     # logs sueltos conservados por tipo (legado)
 KEEP_RUNS="${KEEP_RUNS:-20}"    # run-dirs conservados en .artifacts/runs
@@ -72,8 +75,9 @@ guard() {  # aborta si falta disco; limpia solo lo propio antes
   done
 }
 
-heavy_lock_path() {  # lock REPO-GLOBAL: vive en el git-common-dir (compartido por todos los worktrees)
+heavy_lock_path() {  # lock REPO-GLOBAL: SIU_HEAVY_LOCK o <git-common-dir>/siu-heavy.lock (shared worktrees)
   local common
+  [ -n "$SIU_HEAVY_LOCK" ] && { printf '%s\n' "$SIU_HEAVY_LOCK"; return 0; }
   common=$(git -C "$ROOT" rev-parse --git-common-dir 2>/dev/null) || common=""
   case "$common" in
     "") printf '%s\n' "$ART/heavy.lock" ;;
@@ -82,12 +86,21 @@ heavy_lock_path() {  # lock REPO-GLOBAL: vive en el git-common-dir (compartido p
   esac
 }
 
-heavy_lock() {  # un solo proceso pesado a la vez, entre agentes, worktrees y sesiones. Se toma PRIMERO (antes de guard, clean, recursos, compose)
-  [ "${DEV_HEAVY_HELD:-0}" = 1 ] && return 0  # el owner del batch ya lo tiene (verify-batch)
+heavy_lock() {  # un solo owner pesado; se toma PRIMERO (antes de guard, clean, recursos y compose)
+  [ "${DEV_HEAVY_HELD:-0}" = 1 ] && return 0  # reentrante: el owner ya tiene el lock
   local lock; lock=$(heavy_lock_path)
-  mkdir -p "$(dirname "$lock")" "$ART"
-  exec 9>"$lock"
-  flock -n 9 || { echo "[lock] otro run pesado activo ($lock); esperando" >&2; flock 9; }
+  if ! command -v flock >/dev/null 2>&1; then echo "[lock] falta flock; no se ejecuta nada pesado (exit 76)" >&2; exit 76; fi
+  if [[ ! "$SIU_HEAVY_LOCK_TIMEOUT" =~ ^[0-9]+$ ]] || [ "$SIU_HEAVY_LOCK_TIMEOUT" -le 0 ]; then
+    echo "[lock] SIU_HEAVY_LOCK_TIMEOUT debe ser un entero positivo (exit 76)" >&2; exit 76
+  fi
+  mkdir -p "$(dirname "$lock")" "$ART" 2>/dev/null || { echo "[lock] no se pudo crear el directorio de $lock (exit 76)" >&2; exit 76; }
+  if ! : >>"$lock" 2>/dev/null; then echo "[lock] lock no escribible: $lock (exit 76)" >&2; exit 76; fi
+  exec 9>>"$lock"
+  if ! flock -w "$SIU_HEAVY_LOCK_TIMEOUT" 9; then
+    echo "[lock] no se pudo tomar $lock en ${SIU_HEAVY_LOCK_TIMEOUT}s; otro owner pesado activo; no se espera ni se borra (exit 76)" >&2
+    exit 76
+  fi
+  export DEV_HEAVY_HELD=1
 }
 
 new_run_id() {  # <gate>: id unico por gate. RUN_BASE (run_all) o RUN_ID del entorno -> <base>-<gate>
@@ -206,7 +219,7 @@ run_gate() {  # run_gate <gate>: deja run-dir, <gate>.json y gates/<gate>.json; 
       rglob="$rdir/e2e-junit.xml"
       # El stack se reconstruye con el hash del arbol frontend/ y el contenedor web debe llevar ese mismo label.
       export FRONTEND_TREE_HASH; FRONTEND_TREE_HASH=$(frontend_hash)
-      cmd="docker compose -p '$COMPOSE_PROJECT_NAME' up -d --build --wait && bash '$ROOT/scripts/dev.sh' _check-bundle '$COMPOSE_PROJECT_NAME' '$FRONTEND_TREE_HASH' && (cd e2e && NODE_PATH='$ROOT/frontend/node_modules' E2E_BASE_URL='http://localhost:$DEMO_WEB_PORT' E2E_JUNIT_FILE='$rdir/e2e-junit.xml' npx playwright test); rc=\$?; docker compose -p '$COMPOSE_PROJECT_NAME' down --remove-orphans >/dev/null 2>&1; docker volume rm -f '$DEMO_DB_VOLUME' >/dev/null 2>&1; exit \$rc";;
+      cmd="docker compose -p '$COMPOSE_PROJECT_NAME' up -d --build --wait && bash '$ROOT/scripts/dev.sh' _check-bundle '$COMPOSE_PROJECT_NAME' '$FRONTEND_TREE_HASH' && (cd e2e && NODE_PATH='$ROOT/frontend/node_modules' E2E_BASE_URL='http://localhost:$DEMO_WEB_PORT' E2E_JUNIT_FILE='$rdir/e2e-junit.xml' npx playwright test); rc=\$?; docker compose -p '$COMPOSE_PROJECT_NAME' down --remove-orphans >/dev/null 2>&1; exit \$rc";;
     toba)
       # baseline.sh escribe SUMMARY.txt, no JUnit: sin reporte => FAIL hasta cablear el reporte
       rglob="$TOBA_DIR/modern/build/junit/*.xml"
@@ -418,9 +431,32 @@ cmd_bootstrap() {
   return $rc
 }
 
+demo_ready() {  # B3-W01: comprueba /ready dentro de app; sin stacktrace ni credenciales
+  local rc=0
+  docker compose exec -T app node -e '
+    fetch("http://127.0.0.1:" + (process.env.PORT || 8080) + "/api/demo/v1/health/ready")
+      .then((r) => { if (!r.ok) { console.error("HTTP " + r.status); process.exit(1); } })
+      .catch(() => { console.error("sin respuesta de /ready"); process.exit(1); });
+  ' >/dev/null 2>&1 || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    echo "demo: backend NO listo (/ready no respondio 200); no se ejecuta el seed." >&2
+    echo "demo: diagnostico: docker compose logs --no-color migracion app" >&2
+    echo "demo: tras corregir, reintenta: make demo" >&2
+    return "$rc"
+  fi
+  echo "demo: /ready ok (esquema y migraciones verificados)"
+}
+
 cmd_demo() {  # build con hash del frontend: nunca se levanta un bundle viejo
   export FRONTEND_TREE_HASH; FRONTEND_TREE_HASH=$(frontend_hash)
-  docker compose up -d --build --wait --wait-timeout 300 && bash "$ROOT/scripts/seed-demo.sh" && cmd_demo_urls
+  if ! docker compose up -d --build --wait --wait-timeout 300; then
+    echo "demo: compose no alcanzo healthy/ready; no se ejecuta el seed." >&2
+    echo "demo: diagnostico: docker compose logs --no-color migracion app" >&2
+    return 1
+  fi
+  demo_ready || return 1
+  bash "$ROOT/scripts/seed-demo.sh" || return 1
+  cmd_demo_urls
 }
 
 cmd_demo_urls() {  # puertos y proyecto leidos de .env (o del entorno), no de defaults fijos
@@ -497,6 +533,7 @@ uso: scripts/dev.sh <comando>
 H
 }
 
+if [[ "${BASH_SOURCE[0]}" == "${0}" ]]; then  # sourceable para tests focales: no despacha al importar
 case "${1:-help}" in
   status)           shift; cmd_status "$@" ;;
   changed)          shift; cmd_changed "$@" ;;
@@ -529,9 +566,11 @@ case "${1:-help}" in
   demo-urls)        cmd_demo_urls ;;
   factory)          shift; exec node "$ROOT/scripts/factory/cli.mts" "$@" ;;  # fabrica D: plan|check-base|event|report|redgreen|pr-draft
   _check-bundle)    shift; cmd_check_bundle "$@" ;;
+  _demo-ready)      demo_ready ;;
   fake)             run_gate fake ;;
   verify|all)       run_all ;;
   _fake)            fake_run "${2:?}" ;;
   help|-h|--help)   usage ;;
   *)                usage; exit 2 ;;
 esac
+fi
